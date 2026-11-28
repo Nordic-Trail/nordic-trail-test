@@ -1690,11 +1690,15 @@ html.nt-page-scroll-locked,body.nt-page-scroll-locked{overflow:hidden!important;
   });
   syncVisualViewport();
   if(map)window.NTMainViewport=Object.freeze({
-    read(){const p=map.getCenter();return {lat:p.lat,lon:p.lng,zoom:map.getZoom()};},
+    read(){const p=map.getCenter();return {lat:p.lat,lon:p.lng,zoom:map.getZoom(),osmLayers:Object.fromEntries(Object.entries(osmChecks).map(([kind,input])=>[kind,input.checked]))};},
     apply(view){
       if(!view||![view.lat,view.lon,view.zoom].every(Number.isFinite)||Math.abs(view.lat)>85.051129||Math.abs(view.lon)>180||view.zoom<0||view.zoom>19)return false;
       map.invalidateSize({pan:false,animate:false});
       map.setView([view.lat,view.lon],view.zoom,{animate:false});
+      if(view.osmLayers){
+        for(const [kind,input] of Object.entries(osmChecks))input.checked=view.osmLayers[kind]===true;
+        if(Object.values(osmChecks).some(input=>input.checked)&&!osmPack)void ensureOsmPack().then(result=>{if(result)setOsmVisible();});else setOsmVisible();
+      }
       return true;
     }
   });
