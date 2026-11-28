@@ -99,3 +99,9 @@ Użytkownik zatwierdził pozostanie przy Valhalli na etapie budowy i testów wew
 - Zatwierdzona zasada UX: osadzony planer otwiera się z czystą mapą, bez automatycznego wczytywania ostatniej wyprawy. Zapisane wyprawy dostępne przez Moje trasy. Zamknięcie z niezapisanymi zmianami wymaga potwierdzenia.
 - Commity ed848111 i 101d8b2f: nowy cykl otwierania i zamykania planera; zachowanie archiwum, widoku i budżetu zapytań.
 - PASS: użytkownik potwierdził czysty widok po zamknięciu i ponownym otwarciu planera z wcześniej wczytaną wyprawą. Ostrzeżenie o niezapisanych zmianach i otwarcie archiwum po zmianie wymagają jeszcze testu regresji.
+
+## Regresja cyklu planera — 28.11.2026
+- PASS na Samsungu: przy próbie zamknięcia planera po dodaniu punktu wyświetlono ostrzeżenie o niezapisanych zmianach z opcjami Anuluj i OK.
+- PASS: czysty planer po ponownym otwarciu; początkowo lista Moje trasy była pusta. Nowo zapisana wyprawa Test 28.11 pozostała dostępna po zamknięciu i ponownym otwarciu planera.
+- PASS: przycisk Otwórz przywrócił zapisaną wyprawę, dwa znaczniki i dopasowany widok mapy, z komunikatem o otwarciu. Nie oceniano dokładności geometrii śladu ani osobno zachowania przycisku Anuluj na podstawie zrzutu. Nie potwierdzono przyczyny początkowo pustego archiwum.
+- Kolejny etap: wyświetlanie pilotażowych oznaczeń OSM wewnątrz planera, przy zachowaniu rozróżnienia obserwacji i ograniczeń oraz istniejących warstw.
