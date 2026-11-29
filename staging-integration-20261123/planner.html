@@ -1314,7 +1314,8 @@ function addPickedWaypoint(lat,lon,name){
  if(isGoal){pick(false);setSheet('compact');autoCalculate();}
  else if(isStart){if(!activeMode)activeMode=pendingMode==='walk'?'walk':'drive';pick(false);setSheet('compact');}
  else{pick(true);}
- fit();updateQuick();
+ // Preserve viewport while placing start/intermediate points; completed routes retain overview.
+ if(isGoal)fit();updateQuick();
  message('notice',isGoal?'Cel dodany. Sprawdź wynik obliczenia przebiegu trasy.':isStart?'Dodano start. Wybierz Samochód lub Pieszo, następnie Punkt pośredni lub Cel.':'Dodano punkt pośredni. Dodaj kolejny albo wybierz Cel.');
  return true;
 }
