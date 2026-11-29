@@ -37,3 +37,6 @@ Propozycje do zatwierdzenia/testów: kontrastowe punkty trasy, priorytet nad OSM
 - docs/staging-osm-observations-integration.md (historyczny opis izolowanego pilotażu)
 - przewodnik/index.html
 - Historia GitHub i zatwierdzenia użytkownika w rozmowach. Rejestr początkowy nie jest pełnym audytem wszystkich historycznych ustaleń.
+
+## Wdrożenie poprawki STAGING — 29.11.2026
+Commit 6be93d83b107fb018baaa00de6d0eef525e4fe4a: kontrastowe niebieskie punkty trasy 36 px, biała obwódka, większe cyfry, spójne grupy i nagłówek Warstwy mapy. Odczyt kodu po zapisie potwierdził zmianę; test wizualny oczekuje. Mechanizm zgody na routing pozostaje bez zmian do weryfikacji prywatności. Nie wymaga nowych zapytań routingowych do testu znaczników.
