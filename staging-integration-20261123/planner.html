@@ -82,6 +82,16 @@ h3{font-size:15px;margin:13px 0 6px}
 #route-modes button span{font-size:10px}
 #route-modes button.active{background:#42664c;outline:3px solid #efffdc;outline-offset:2px;box-shadow:0 0 0 2px #173a28,0 0 14px #e4ffd177}
 .sheet-chrome{display:none}
+@media(min-width:801px){
+ #planner-sheet .sheet-chrome{display:block;padding:12px;border:1px solid #78917f;border-radius:12px;background:rgba(28,51,37,.68);margin-bottom:10px}
+ #planner-sheet .sheet-handle,#planner-sheet #sheet-close-all{display:none}
+ #planner-sheet .sheet-heading{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;margin-bottom:10px}
+ #sheet-prompt{font-size:12px;color:#e2eddd}
+ #planner-sheet .quick-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+ #planner-sheet .quick-history{display:grid;grid-template-columns:1fr 1fr 2fr;gap:5px;margin-top:6px}
+ #planner-sheet .quick-actions button,#planner-sheet .quick-history button{min-width:0;min-height:44px;padding:5px 2px;font-size:12px;white-space:normal}
+ #planner-sheet .quick-actions button.active{outline:2px solid white}
+}
 @media(max-width:800px){
  html,body{min-height:100%;overscroll-behavior:none}
  header{position:absolute;top:0;left:0;right:0;z-index:500;background:rgba(18,42,29,.76);backdrop-filter:blur(4px)}
@@ -312,7 +322,7 @@ html.nt-embedded .nt-map-tool-panel{top:calc(72px + env(safe-area-inset-top));ma
 <p id="nt-plan-search-status" role="status" hidden></p>
 <p>Przeszukuje punkty tej wyprawy i współrzędne. Bez wysyłania zapytania do zewnętrznej wyszukiwarki.</p>
 </form>
-<div id="route-modes" class="stage-buttons" role="group" aria-label="Rodzaj planowanej trasy"><button id="add-drive-stage" type="button" class="secondary" aria-pressed="false" aria-label="Narzędzia trasy samochodowej" title="Trasa samochodowa"><svg class="ui-icon" aria-hidden="true"><use href="#nt-car"/></svg><span>Samochód</span></button><button id="add-walk-stage" type="button" class="secondary" aria-pressed="false" aria-label="Narzędzia trasy pieszej" title="Trasa piesza"><svg class="ui-icon" aria-hidden="true"><use href="#nt-walker"/></svg><span>Pieszo</span></button></div></div><div class="buttons map-fit-actions"><button id="fit-trip" type="button" class="secondary">◎ Pokaż całą wyprawę</button></div><p class="hint">Samochód: pomarańczowy · Pieszo: zielony. Linia ciągła = OSM, przerywana = szkic.</p></section>
+<div id="route-modes" class="stage-buttons" role="group" aria-label="Rodzaj planowanej trasy"><button id="add-drive-stage" type="button" class="secondary" aria-pressed="false" aria-label="Narzędzia trasy samochodowej" title="Trasa samochodowa"><svg class="ui-icon" aria-hidden="true"><use href="#nt-car"/></svg><span>Samochód</span></button><button id="add-walk-stage" type="button" class="secondary" aria-pressed="false" aria-label="Narzędzia trasy pieszej" title="Trasa piesza"><svg class="ui-icon" aria-hidden="true"><use href="#nt-walker"/></svg><span>Pieszo</span></button></div></div><div class="buttons map-fit-actions"><button id="fit-trip" type="button" class="secondary">◎ Pokaż całą wyprawę</button></div><p class="hint">Samochód: niebieski · Pieszo: zielony. Linia przerywana może oznaczać etap pieszy lub szkic; szczegóły w karcie trasy.</p></section>
 <div id="save-toast" role="status" aria-live="polite" aria-atomic="true" hidden></div>
 <div id="gap-sketch-tools" role="region" aria-label="Ręczny szkic brakującego dojścia" hidden>
 <div class="gap-sketch-header"><strong>Ręczny szkic</strong><button type="button" id="gap-sketch-close" aria-label="Zamknij ręczny szkic" title="Zamknij">×</button></div>
