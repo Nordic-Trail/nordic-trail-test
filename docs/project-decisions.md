@@ -43,3 +43,6 @@ Commit 6be93d83b107fb018baaa00de6d0eef525e4fe4a: kontrastowe niebieskie punkty t
 
 ## Wariant kolorystyczny do testu — 29.11.2026
 Commit c47348917608748dcd3c18dfb5abd73ef0655620: przywrócono linię samochodową #173f89; punkty i grupy trasy #1b1b1b, biała obwódka i numeracja, średnica 36 px. Oznaczenie parkingu zachowane. Piesza linia i OSM bez zmian. Wariant czarnych punktów oczekuje akceptacji po teście wizualnym. Zgoda na routing bez zmian.
+
+## Test widoku planera — 29.11.2026
+Commit 02c1577c767b6f5fc3a420c778173a0d4793d850: na prośbę użytkownika wyłączono automatyczne dopasowanie widoku po dodaniu startu i punktów pośrednich. Dopasowanie po dodaniu celu, obliczeniu i otwarciu zapisanej wyprawy pozostawiono. Test przeglądarkowy oczekuje. Zrzuty potwierdzają widoczność czarnych punktów i niebieskiej linii na Dalvägen, lecz akceptacja kolorystyki i kontrast z aktywnym OSM nadal do potwierdzenia.
