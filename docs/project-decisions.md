@@ -53,3 +53,6 @@ PASS: użytkownik potwierdził zachowanie widoku przy dodawaniu punktów zgodnie
 ## Zatwierdzony standard kolorystyczny — 29.11.2026
 Użytkownik zatwierdził: samochód #173f89 (ciemnoniebieska linia ciągła po obliczeniu), pieszo #17623d (ciemnozielona linia przerywana), numerowane punkty i grupy trasy #1b1b1b (czarne, biała obwódka i numeracja, pojedynczy punkt 36 px). Oznaczenie parkingu i kolorystyka OSM bez zmian. Ten standard zastępuje wcześniejszy wariant niebieskich punktów.
 PASS w Firefox na MacBooku: na zrzucie 20:26:45 widoczna obliczona trasa samochodowa 9,9 km, 0,0 km szkicu, trzy czarne punkty i aktywne oznaczenia OSM, czytelny kontrast. Zamknięto test integracji warstw OSM z trasą samochodową na desktopie. Nie jest to weryfikacja legalności przejazdu ani pełna regresja mobilna. Pozostałe: kontrola trasy pieszej i widoku mobilnego, uporządkowanie komunikatu routingu i polityki prywatności, podwójny nagłówek edytora desktop.
+
+## Zachowanie widoku podczas Cofnij/Ponów — 29.11.2026
+Użytkownik zgłosił automatyczne oddalenie mapy po cofnięciu punktu pieszego przy punkcie 3. Commit a4249e4d3311d27ff771536bc9ed420ae61db423 usuwa automatyczne fit() ze wspólnej funkcji przywracania historii. Cofnij i Ponów mają zachować środek i zoom mapy. Dane trasy, historia, routing i zapis bez zmian. Test przeglądarkowy oczekuje.
