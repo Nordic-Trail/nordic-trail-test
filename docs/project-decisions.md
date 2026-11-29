@@ -46,3 +46,6 @@ Commit c47348917608748dcd3c18dfb5abd73ef0655620: przywrócono linię samochodow�
 
 ## Test widoku planera — 29.11.2026
 Commit 02c1577c767b6f5fc3a420c778173a0d4793d850: na prośbę użytkownika wyłączono automatyczne dopasowanie widoku po dodaniu startu i punktów pośrednich. Dopasowanie po dodaniu celu, obliczeniu i otwarciu zapisanej wyprawy pozostawiono. Test przeglądarkowy oczekuje. Zrzuty potwierdzają widoczność czarnych punktów i niebieskiej linii na Dalvägen, lecz akceptacja kolorystyki i kontrast z aktywnym OSM nadal do potwierdzenia.
+
+## Potwierdzenie testów — 29.11.2026, Firefox / MacBook
+PASS: użytkownik potwierdził zachowanie widoku przy dodawaniu punktów zgodnie z założeniem (02c1577). PASS: poprawka desktop 2ca4bb12505ab2ad8f8a2eed6ba9c466b6a5c6cd — przyciski Start, Punkt pośredni, Cel i Zapisz widoczne; obliczona trasa samochodowa 6,4 km, trzy czytelne czarne punkty, niebieska linia, poprawiona legenda. Test wizualny kolorystyki pozytywny, ostateczna akceptacja czarnych punktów i kontrast z aktywnymi warstwami OSM pozostają do potwierdzenia. Otwarte: podwójny nagłówek edytora desktop, zgoda na routing i polityka prywatności, końcowa regresja OSM. Nie potwierdzono ponownie widoku mobilnego po poprawce desktop.
