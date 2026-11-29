@@ -459,7 +459,8 @@ function restoreHistory(state){
  activeMode=state.activeMode;pendingMode=state.pendingMode;pendingKind='stop';autoAttemptKey=routeGeometryKey();
  clearManualGapDrafts();Object.assign(manualGapDrafts,state.manualGaps);
  el('auto-route-status').hidden=true;el('routing-status').hidden=true;
- closeEditor();pick(false);refresh();fit();
+ // Undo/redo restore route data, not the user's current viewport.
+ closeEditor();pick(false);refresh();
 }
 function stepHistory(from,to,notice){
  if(busy||activeGapDraft||!from.length)return;
