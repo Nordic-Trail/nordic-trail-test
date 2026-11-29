@@ -40,3 +40,6 @@ Propozycje do zatwierdzenia/testów: kontrastowe punkty trasy, priorytet nad OSM
 
 ## Wdrożenie poprawki STAGING — 29.11.2026
 Commit 6be93d83b107fb018baaa00de6d0eef525e4fe4a: kontrastowe niebieskie punkty trasy 36 px, biała obwódka, większe cyfry, spójne grupy i nagłówek Warstwy mapy. Odczyt kodu po zapisie potwierdził zmianę; test wizualny oczekuje. Mechanizm zgody na routing pozostaje bez zmian do weryfikacji prywatności. Nie wymaga nowych zapytań routingowych do testu znaczników.
+
+## Wariant kolorystyczny do testu — 29.11.2026
+Commit c47348917608748dcd3c18dfb5abd73ef0655620: przywrócono linię samochodową #173f89; punkty i grupy trasy #1b1b1b, biała obwódka i numeracja, średnica 36 px. Oznaczenie parkingu zachowane. Piesza linia i OSM bez zmian. Wariant czarnych punktów oczekuje akceptacji po teście wizualnym. Zgoda na routing bez zmian.
