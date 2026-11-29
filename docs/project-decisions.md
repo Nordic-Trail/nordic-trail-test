@@ -1,0 +1,39 @@
+# NORDIC TRAIL — rejestr decyzji projektowych
+Aktualizacja: 29.11.2026. Dokument roboczy projektu (repozytorium jest publiczne; bez danych osobowych, sekretów i prywatnych tras). Nie jest przewodnikiem użytkownika ani deklaracją zgodności prawnej.
+
+## Procedura
+Przed każdą zmianą czytać ten rejestr, dokumentację testów i aktualny kod. Rozbieżności zgłaszać przed zmianą. Zatwierdzone decyzje aktualizować z datą; propozycji nie przedstawiać jako decyzji. Zamykać etapy na podstawie konkretnych testów; PASS nie oznacza pełnej certyfikacji. Nie powtarzać niezmienionych testów bez powodu.
+
+## Zatwierdzone kierunki (stan odtworzony z rozmów i dokumentacji)
+- MVP dla testerów: 20–22.12.2026, Szwecja, web i Android; scalanie istniejących funkcji zamiast mnożenia prototypów. Darmowe rozwiązania na start; wydatki po akceptacji.
+- UI: minimum kontrolek i komunikatów, maksimum czytelności mapy. Panele półprzezroczyste, narzędzia po prawej, dotknięcie mapy zamyka odpowiednie panele; szczegóły w kartach. Karty z czytelnym dostępem do dalszej treści.
+- Mapa: grupowanie znaczników; ikony rozróżnialne, własna ikona szlabanu (czerwono-biała belka); samochodowa trasa ciemnoniebieska, piesza ciemnozielona przerywana; żwirowe drogi stonowany brąz, szerokość drogi w karcie, nie osobna niebieska linia.
+- Planer: czysta mapa przy otwarciu, zachowanie widoku i warstw przy przejściu między mapami. Zapisane wyprawy przez Moje trasy. Zamknięcie niezapisanych zmian wymaga potwierdzenia. Usuń z mapy nie usuwa zapisu. Start, Cel, Punkt pośredni; etapy samochodowe i piesze odrębne; cofanie, edycja, powrót do parkingu/postoju/biwaku; nakładające się punkty muszą być rozróżnialne. Kliknięcie linii pokazuje szczegóły.
+- Routing: samochód nie może być kierowany na szlaki/chodniki niedostępne dla aut. Nie traktować wyniku jako potwierdzenia legalności, bezpieczeństwa czy przejezdności. Brakujące dojścia oznaczać jednoznacznie, bez sztucznego domknięcia; szkice ręczne i odcinki nieobliczone nie wchodzą do śladów GPX. Valhalla na etapie testów wewnętrznych (27.11); ORS izolowana alternatywa. Nie obchodzić limitów; przed dostępem testerów zweryfikować warunki operatora.
+- Komunikaty: zwykłe obliczanie nie powinno przerywać wskazywania punktów; dyskretny status. Ostrzeżenia tylko gdy istotne. Rozwijane sekcje ograniczeń, brakujących fragmentów, zapisu i eksportu.
+- Prywatność: O aplikacji → Polityka prywatności zawiera informację o przetwarzaniu i przekazywaniu danych (w tym współrzędnych do routingu); nie powielać bez potrzeby w edytorze. Przed usunięciem obecnej zgody zweryfikować podstawę przetwarzania, wymagania operatora i sposób poinformowania użytkownika; nie uznawać samej publikacji polityki za zgodę. Sekcja O aplikacji obejmuje również źródła, ograniczenia i warunki.
+- Dane: wierne nazwy zakazów NVDB/STFS, źródło, organ i link; bez własnej interpretacji prawnej. OSM to obserwacje niezweryfikowane, nie prawny zakaz; środki odcinków są orientacyjne. Dane OSM oddzielone od zatwierdzonych punktów Supabase. Nie importować automatycznie.
+- Supabase: prywatne/publiczne punkty, publiczne tylko po zatwierdzeniu i read-only dla innych; moderowane zgłoszenia, zachowana historia. RLS i izolacja kont; bez sekretów w kliencie/repozytorium.
+- Przewodnik: tylko istotne zmiany funkcjonalne, bez szczegółowych logów technicznych; oddzielnie od rejestru decyzji.
+
+## Planowane, nie wdrożone lub wymagające doprecyzowania
+- Mapa satelitarna/ortofotomapa (zatwierdzona 29.11 jako kierunek rozwoju, bez terminu); RAÄ/Fornsök; offline w zakresie MVP do weryfikacji.
+- Szczegółowa preferencja routingu pieszego: najkrótsza droga vs preferencja szlaku.
+- Do weryfikacji: kompletność powyższego rejestru względem wcześniejszych decyzji i aktualnego kodu.
+
+## Punkt kontrolny 29.11.2026 — Firefox / MacBook
+Wersja staging-integration-20261123, kod integracji OSM 682107b95f1b553fbc0ca0e43b72585dff35cf37.
+1. PASS: trzy warstwy OSM dostępne w planerze.
+2. PASS: niezależne przełączanie warstw, aktualizacja grup, wyłączenie wszystkich.
+3. PASS: zachowanie aktywnych warstw i widoku po zamknięciu planera.
+4. PASS: zmieniona widoczność z głównej mapy przenosi się do planera (na podstawie znaczników).
+5. PASS: karta OSM otwiera się; źródło, identyfikator, daty, brak weryfikacji, tagi i ostrzeżenie widoczne. Link widoczny, nie testowano jego otwarcia.
+6. CZĘŚCIOWY: status obliczonej trasy i widoczne oznaczenia OSM, ale nie potwierdzono całej geometrii ani wszystkich trzech aktywnych warstw. Użytkownik zgłosił trudność w odnalezieniu punktu startu oraz rozpraszające okno zgody podczas wytyczania.
+Przycięcie nagłówka przy przewijaniu panelu nie zostało potwierdzone jako błąd.
+Propozycje do zatwierdzenia/testów: kontrastowe punkty trasy, priorytet nad OSM, nagłówek Warstwy mapy; dyskretne obliczanie z zachowaniem wymagań prywatności. Nie zmieniono kodu ani mechanizmu zgody w tym punkcie kontrolnym.
+
+## Źródła techniczne
+- docs/staging-planner-regression-2026-11-27.md
+- docs/staging-osm-observations-integration.md (historyczny opis izolowanego pilotażu)
+- przewodnik/index.html
+- Historia GitHub i zatwierdzenia użytkownika w rozmowach. Rejestr początkowy nie jest pełnym audytem wszystkich historycznych ustaleń.
