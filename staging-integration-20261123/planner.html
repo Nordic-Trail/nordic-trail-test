@@ -1673,7 +1673,11 @@ try{
   const osmStatus=text=>{el('nt-osm-status').textContent=text;};
   const osmValidPoint=p=>Number.isFinite(p.lat)&&Number.isFinite(p.lon)
     &&p.lat>=osmBBox[0]&&p.lat<=osmBBox[2]&&p.lon>=osmBBox[1]&&p.lon<=osmBBox[3];
-  const osmKinds={barrier:'Szlaban lub przeszkoda',road:'Oznaczenie na drodze',path:'Ścieżka piesza lub rowerowa'};
+  function osmLabel(p,kind){
+    if(kind==='path')return ({footway:'Ścieżka piesza',path:'Ścieżka',cycleway:'Droga rowerowa'})[p.tags.highway]||'Ścieżka — typ nieznany';
+    if(kind==='barrier')return ({gate:'Brama',lift_gate:'Szlaban podnoszony',swing_gate:'Szlaban obrotowy',bollard:'Słupek blokujący'})[p.tags.barrier]||'Przeszkoda — typ nieznany';
+    return 'Oznaczenie na drodze';
+  }
   // All symbols are static SVG, never interpolated from untrusted OSM tags.
   // OSM highway=footway is NOT proof of a hiking trail or legal access.
   const osmIconHiker="<svg class=\"nt-osm-symbol\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"11.5\" cy=\"3.7\" r=\"1.9\" fill=\"white\" stroke=\"none\"/><path d=\"M10.5 7L8.8 12l3.3 2.4L10 20.5M9.2 12l-3 7.8M11.2 8l3.2 2.4 2.6 1M7.8 8.4l-2.3-.7-1.2 4.1 2.4 1.1M17 10.7l2.7 10.2\"/></svg>";
@@ -1770,7 +1774,7 @@ try{
         color:'#f4f5e9',weight:1,fillColor:'#294635',fillOpacity:1,interactive:false}).addTo(osmSpiderLayer);
       const icon=osmIconForEntry(entry);
       L.marker(location,{icon,pane:'ntOsmEvidencePane',bubblingMouseEvents:false,keyboard:true,
-        title:osmKinds[entry.kind]+' — odsunięta pinezka, linia wskazuje położenie OSM'})
+        title:osmLabel(entry.p,entry.kind)+' · OSM (niezweryfikowane) — odsunięta pinezka'})
         .on('click',event=>{if(event.originalEvent)L.DomEvent.stopPropagation(event.originalEvent);
           showOsmDetail(entry.p,entry.kind);})
         .addTo(osmSpiderLayer);
@@ -1873,11 +1877,11 @@ try{
       addOsmDetailRow(surfaceBox,'Nawierzchnia',surface.name);
       addOsmDetailRow(surfaceBox,'Klasyfikacja',surface.group);
     }
-    el('nt-osm-detail-title').textContent=osmKinds[kind];
+    el('nt-osm-detail-title').textContent=osmLabel(p,kind);
     el('nt-osm-detail-kind').textContent=kind==='barrier'
       ?'Punkt oznaczony w OSM — brak weryfikacji w terenie.'
       :kind==='road'?'Środek odcinka jest przybliżony, nie stanowi zasięgu ograniczenia.'
-      :'Oznaczenie ścieżki pieszej/rowerowej, nie drogi dla samochodów.';
+      :'Typ według OSM; dostępność i przeznaczenie niezweryfikowane.';
     addOsmDetailRow(meta,'Źródło','OpenStreetMap · ODbL');
     addOsmDetailRow(meta,'Identyfikator',(p.osm_type==='node'?'Węzeł ':'Odcinek OSM ')+'#'+p.osm_id);
     addOsmDetailRow(meta,'Stan źródła OSM',osmPack.source_as_of.slice(0,16).replace('T',' ')+' UTC');
@@ -1918,7 +1922,7 @@ try{
       const entry={p,kind};
       const icon=osmIconForEntry(entry);
       const marker=L.marker([p.lat,p.lon],{icon,pane:'ntOsmEvidencePane',bubblingMouseEvents:false,keyboard:true,
-        title:osmKinds[kind]+' · OSM (niezweryfikowane)'})
+        title:osmLabel(p,kind)+' · OSM (niezweryfikowane)'})
         .on('click',event=>{if(event.originalEvent)L.DomEvent.stopPropagation(event.originalEvent);showOsmDetail(p,kind);});
       osmMarkers.push({...entry,marker});
     }
