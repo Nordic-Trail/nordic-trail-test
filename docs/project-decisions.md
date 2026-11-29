@@ -56,3 +56,6 @@ PASS w Firefox na MacBooku: na zrzucie 20:26:45 widoczna obliczona trasa samocho
 
 ## Zachowanie widoku podczas Cofnij/Ponów — 29.11.2026
 Użytkownik zgłosił automatyczne oddalenie mapy po cofnięciu punktu pieszego przy punkcie 3. Commit a4249e4d3311d27ff771536bc9ed420ae61db423 usuwa automatyczne fit() ze wspólnej funkcji przywracania historii. Cofnij i Ponów mają zachować środek i zoom mapy. Dane trasy, historia, routing i zapis bez zmian. Test przeglądarkowy oczekuje.
+
+## Potwierdzenie zachowania widoku — 29.11.2026
+PASS: użytkownik potwierdził, że po Cofnij mapa zachowała stałą pozycję, a po wskazaniu celu pokazała ogólny widok trasy. Zachowanie zgodne z założeniem; test Ponów nadal otwarty. PASS: zachowanie obliczonego etapu samochodowego i kontynuacja numeracji punktów pieszych, zielony szkic oraz cofnięcie punktu. Limit zapytań osiągnięty, szkic pieszy 1,1 km zachowany; pełne obliczenie etapu pieszego i kontrola z aktywnymi warstwami OSM pozostają otwarte. Nie obchodzić limitów.
