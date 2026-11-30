@@ -89,3 +89,6 @@ Użytkownik zatwierdził zachowanie nazwy warstwy „Szlabany i przeszkody” or
 
 ## Ikona OSM Ścieżka — zatwierdzenie 30.11.2026
 Użytkownik zaakceptował wizualizację białej wijącej się wstęgi, szerokiej u dołu i zwężającej się ku górze. Zachować istniejący niebieski znacznik bez dodatkowej poświaty; oznacza highway=path, nie potwierdzony szlak turystyczny ani prawo dostępu. Przybliżone odwzorowanie wektorowe wdrożono w obu mapach STAGING: 9bb9695a95a0d2916a7c867f9a2fe60b73fa1b86 i 71869b9c66a3a8b834352e45472225abfed50ee7. Test wizualny na Samsungu oczekuje; publikacja Pages niepotwierdzona.
+
+## Wyjaśnienia kategorii ścieżek — 30.11.2026
+Na prośbę użytkownika dodano do kart OSM krótkie opisy path (ogólne przeznaczenie), footway (głównie piesi) i cycleway (głównie rowerzyści), zachowując krótkie nazwy znaczników. Typ nie stanowi potwierdzenia prawa dostępu; ostrzeżenie zaleca sprawdzenie miejscowego oznakowania. Obie mapy: 1878d5d8fb26a90ab4f3c70fc0df31aeac1bc5dc, 54ae6637473e5866d5aa337fa7fc787e6dc6efe9. Bez zmian routingu, ikon i danych. Publikacja i test wizualny oczekują.
