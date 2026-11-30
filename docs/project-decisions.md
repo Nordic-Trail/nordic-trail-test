@@ -71,3 +71,6 @@ PASS: ikona pieszego bez kijka na głównej mapie i w planerze. PASS: zgodność
 
 ## Ujednolicenie kart OSM — 30.11.2026
 Commits 0fbddbae5e7e8eda41dc6217fda316c6a5f00204 i 7e2ca65981918defadadb66548fea3ed9e5e4ee2: usunięto nadpisanie krycia .85 w planerze, zachowując wspólne tło rgba(18,42,29,.40). Ostrzeżenia punktowych przeszkód nie zawierają już informacji o środkach odcinków; informują o niepotwierdzonym stanie otwarcia. Klasyfikacja i grafiki bez zmian. Test mobilny oczekuje.
+
+## Potwierdzenie poprawki kart — 30.11.2026
+PASS na Samsung Internet: karta bramy #453541965 w planerze ma półprzezroczyste tło zgodne z główną mapą i kontekstowe ostrzeżenie o niepotwierdzonym stanie otwarcia. Publikacja poprawki w planerze potwierdzona. Częściowe przycięcie nagłówka na zrzucie przy przewinięciu do ostrzeżenia nie stanowi potwierdzonego błędu. Pozostałe typy przeszkód i ikony nadal do testów.
