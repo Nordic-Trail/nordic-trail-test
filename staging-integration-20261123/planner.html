@@ -83,6 +83,17 @@ h3{font-size:15px;margin:13px 0 6px}
 #route-modes button.active{background:#42664c;outline:3px solid #efffdc;outline-offset:2px;box-shadow:0 0 0 2px #173a28,0 0 14px #e4ffd177}
 .sheet-chrome{display:none}
 @media(min-width:801px){
+ html,body{height:100%;overflow:hidden}
+ body{display:flex;flex-direction:column}
+ body>header{flex:none}
+ main{flex:1;min-height:0;width:100%;max-width:none;grid-template-columns:minmax(0,1fr) clamp(300px,30vw,400px);grid-template-rows:minmax(0,1fr);align-items:stretch}
+ main>.map-section{min-width:0;min-height:0;display:flex;flex-direction:column}
+ main>.map-section>.map-area{flex:1;min-height:0}
+ main>.map-section #map{height:100%;min-height:0}
+ main>.map-section>.map-fit-actions,main>.map-section>.hint{flex:none}
+ main>#planner-sheet{min-height:0;overflow-y:auto;overscroll-behavior:contain;display:block;padding-right:6px;scrollbar-width:thin}
+ main>#planner-sheet .card{padding:10px}
+ main>#planner-sheet .nt-accordion.card{padding:0}
  #save-toast{position:fixed;z-index:900;top:24px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);padding:13px 18px;border-radius:12px;background:#254934;color:white;border:1px solid #d7ead3;box-shadow:0 5px 22px #091e1288;text-align:center;font-weight:700;pointer-events:none}
  #save-toast.error{background:#653a30;border-color:#e9b7a9}
  #planner-sheet .sheet-chrome{display:block;padding:12px;border:1px solid #78917f;border-radius:12px;background:rgba(28,51,37,.68);margin-bottom:10px}
@@ -430,7 +441,7 @@ html[data-nt-theme="graphite"] #map .leaflet-control-zoom{border-color:rgba(247,
 <p class="hint">Pokazane odległości są mierzone w linii prostej — nie oznaczają długości istniejącej ścieżki. Ostrzegamy, jeśli przerwa przekracza 50 m. Nawet gdy trasa kończy się blisko punktu, sprawdź dojście w terenie.</p>
 <details id="route-audit-advanced"><summary>Dodatkowe sprawdzenie trasy (test)</summary><div class="buttons"><button type="button" id="test-radius" class="secondary">Sprawdź, czy jest bliższa ścieżka</button></div><p class="hint">To próba ponownego wyszukania trasy przy mniejszym obszarze dopasowania punktów (50 m). Test wymaga włączenia obliczeń online w „O aplikacji”. Nie zmienia zapisanej trasy.</p><p id="radius-test-status" role="status" aria-live="polite" hidden></p></details>
 </div></details>
-<details class="card nt-accordion" id="road-check-card" hidden aria-label="Kontrola klasyfikacji dróg"><summary><span>Kontrola dróg – test OSM</span><small id="road-check-status" role="status" aria-live="polite"></small></summary><div class="nt-accordion-body"><p class="hint">Wersja 2 · kontrola geometrii Polyline6</p><p class="hint">Kontrola informacyjna etapów samochodowych. Nie zmienia przebiegu ani nie potwierdza prawa przejazdu. NVDB, szlabany i STFS nie są jeszcze sprawdzane. Tylko publiczne punkty testowe, nie prywatne adresy.</p><button type="button" id="road-check-run" class="secondary">Sprawdź klasyfikację dróg</button><ol id="road-check-list"></ol></div></details><details class="card nt-accordion" id="save-export-section"><summary><span>Zapis i eksport</span></summary><div class="nt-accordion-body"><p id="gpx-export-audit" role="status" class="hint">Eksport nie łączy automatycznie przerw między odcinkami.</p>
+<details class="card nt-accordion" id="road-check-card" hidden aria-label="Kontrola klasyfikacji dróg"><summary><span>Kontrola dróg – test OSM</span><small id="road-check-status" role="status" aria-live="polite"></small></summary><div class="nt-accordion-body"><p class="hint">Wersja 2 · kontrola geometrii Polyline6</p><p class="hint">Kontrola informacyjna etapów samochodowych. Nie zmienia przebiegu ani nie potwierdza prawa przejazdu. NVDB, szlabany i STFS nie są jeszcze sprawdzane. Tylko publiczne punkty testowe, nie prywatne adresy.</p><button type="button" id="road-check-run" class="secondary">Sprawdź klasyfikację dróg</button><ol id="road-check-list"></ol></div></details><details class="card nt-accordion" id="save-export-section"><summary><span style="display:flex;align-items:center;gap:8px"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3h13l4 4v14H3V3z"/><path d="M7 3v7h10V3M7 21v-7h10v7"/></svg>Zapis i eksport</span></summary><div class="nt-accordion-body"><p id="gpx-export-audit" role="status" class="hint">Eksport nie łączy automatycznie przerw między odcinkami.</p>
 <div class="export-actions"><button id="open-my-trips" type="button" class="secondary"><svg class="ui-icon" aria-hidden="true"><use href="#nt-folder"/></svg>Moje trasy</button><div class="export-stack"><button id="export-gpx" type="button" class="secondary"><svg class="ui-icon" aria-hidden="true"><use href="#nt-download"/></svg>Pobierz plik trasy</button><p class="small-note">GPX zawiera tylko wyznaczone odcinki, każdy osobno, oraz punkty wyprawy. Brakujące fragmenty i ręczne szkice nie są śladami.</p></div></div>
  <p id="action-status" role="status" aria-live="polite" aria-atomic="true" hidden></p>
  <a id="gpx-download-fallback" hidden style="color:inherit;text-decoration:underline;overflow-wrap:anywhere" download>Ostatni przygotowany GPX — pobierz ręcznie</a>
