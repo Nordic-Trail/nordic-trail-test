@@ -304,6 +304,7 @@ html.nt-embedded .nt-map-tool-panel{top:calc(72px + env(safe-area-inset-top));ma
 <symbol id="nt-cancel" viewBox="0 0 64 64"><path fill="currentColor" fill-rule="evenodd" d="M5.6,4 L4,8.8 L24.8,31.2 L4,52 L4,55.2 L8.8,58.4 L31.2,36 L55.2,58.4 L58.4,52 L37.6,29.6 L58.4,8.8 L58.4,5.6 L50.4,5.6 L31.2,24.8 L10.4,4 Z"/></symbol>
 <symbol id="nt-download" viewBox="0 0 64 64"><path fill="currentColor" fill-rule="evenodd" d="M55.3,41.8 L54.4,54.9 L59.1,54.9 L59.1,43.7 Z M4.9,41.8 L4,54.9 L8.7,54.9 L8.7,43.7 Z M32,8.2 L29.2,9.1 L29.2,39 L28.3,39.9 L18.9,30.6 L15.2,33.4 L31.1,50.2 L46.9,34.3 L46.9,32.5 L44.1,30.6 L34.8,39.9 L33.9,39 L33.9,10.1 Z"/></symbol>
 <symbol id="nt-trash" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M5 6l1 14h12l1-14M10 10v6M14 10v6"/></g></symbol><symbol id="nt-folder" viewBox="0 0 24 24"><path d="M3 6h7l2 2h9v12H3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol></svg><header><div><strong>NORDIC TRAIL</strong><small>STAGING · planer + routing OSM</small></div><a id="nt-planner-return" href="./">Powrót do mapy</a></header>
+<dialog id="nt-about-dialog" class="nt-dialog" aria-labelledby="nt-about-title"><h2 id="nt-about-title">O aplikacji</h2><h3>Polityka prywatności — routing STAGING</h3><p>Obliczenia online przekazują współrzędne punktów trasy i rodzaj podróży do publicznego demonstracyjnego serwera Valhalla/FOSSGIS. Żądania kontroli drogi mogą też zawierać geometrię obliczonego odcinka. Nazwy punktów i dane konta nie są przesyłane do serwera routingu. Operator może otrzymać zwykłe dane połączenia, np. adres IP.</p><p>To wersja testowa. Używaj tylko publicznych punktów testowych. Zgoda dotyczy bieżącej sesji planera; możesz ją wycofać tutaj w dowolnym momencie. Wyłączenie obliczeń nie usuwa zapisanych tras ani danych już przekazanych. Bez zgody trasa pozostaje szkicem.</p><label class="layer" style="display:flex;align-items:flex-start;gap:12px"><input id="route-consent" type="checkbox" autocomplete="off" style="width:22px;min-height:22px;height:22px;flex:none;margin-top:3px"> <span>Zgadzam się na obliczenia online w tej sesji.</span></label><p class="hint">Po włączeniu możesz wybrać „Przelicz ponownie” w opcjach dodatkowych; kolejne etapy mogą być obliczane automatycznie.</p><button type="button" id="nt-about-close" class="secondary" style="width:100%">Zamknij</button></dialog>
 <dialog id="save-dialog" class="nt-dialog" aria-labelledby="save-dialog-title"><form id="save-route-form"><h2 id="save-dialog-title">Zapisz trasę</h2><label for="save-route-name">Nazwa trasy</label><input id="save-route-name" maxlength="100" autocomplete="off" placeholder="Np. Wędrówka nad jeziorem" required><p>Trasa i ukończone ręczne szkice zostaną zapisane lokalnie w tej przeglądarce.</p><p id="save-gap-summary" role="status"></p><p>Ręczne szkice nie są potwierdzonymi ścieżkami i nie są dodawane do GPX.</p><p id="save-route-error" role="alert" hidden></p><div class="buttons"><button type="button" id="save-route-back" class="secondary">Wróć</button><button type="submit">Zapisz trasę</button></div></form></dialog>
 <dialog id="gap-sketch-close-dialog" class="nt-dialog" aria-labelledby="gap-sketch-close-title"><h2 id="gap-sketch-close-title">Niezapisane zmiany szkicu</h2><p id="gap-sketch-close-note">Czy chcesz zapisać zmiany przed zamknięciem?</p><div class="buttons"><button type="button" id="gap-sketch-close-save">Zapisz szkic</button><button type="button" class="secondary" id="gap-sketch-close-discard">Odrzuć zmiany</button><button type="button" class="secondary" id="gap-sketch-close-continue" autofocus>Kontynuuj edycję</button></div></dialog>
 <dialog id="trips-dialog" class="nt-dialog" aria-labelledby="trips-dialog-title"><h2 id="trips-dialog-title">Moje trasy</h2><p>Trasy i ręczne szkice zapisane w tej przeglądarce.</p><ul id="named-routes-list"></ul><button id="close-trips-dialog" type="button" class="secondary" style="width:100%">Zamknij</button></dialog>
@@ -341,7 +342,7 @@ html.nt-embedded .nt-map-tool-panel{top:calc(72px + env(safe-area-inset-top));ma
 <p id="nt-osm-private-access" class="nt-osm-warning" hidden><strong>Uwaga — ograniczony dostęp według OSM (access=private).</strong> Ten tag nie przesądza sam o prawie przejścia pieszego w Szwecji (allemansrätten). Sprawdź oznakowanie, lokalne warunki i obowiązujące przepisy.</p>
 <p class="nt-osm-warning"><strong>Dostępność prawna: niezweryfikowana.</strong> Tagi OSM nie zastępują oznakowania ani obowiązujących przepisów. <span id="nt-osm-warning-context">Środki odcinków nie określają prawnego zasięgu ograniczenia.</span></p>
 </section>
-<div id="nt-plan-menu-box" class="nt-map-tool-panel" hidden><div class="nt-tool-panel-head"><strong>Narzędzia</strong><button id="nt-plan-menu-close" type="button" aria-label="Zamknij menu">×</button></div><button type="button" id="nt-plan-new-route" class="secondary nt-plan-submit">＋ Nowa trasa</button><button type="button" id="nt-plan-my-routes" class="secondary nt-plan-submit"><svg class="ui-icon" aria-hidden="true"><use href="#nt-folder"/></svg>Moje trasy</button><button type="button" id="nt-plan-current-tools" class="secondary nt-plan-submit">Edytor tras</button></div>
+<div id="nt-plan-menu-box" class="nt-map-tool-panel" hidden><div class="nt-tool-panel-head"><strong>Narzędzia</strong><button id="nt-plan-menu-close" type="button" aria-label="Zamknij menu">×</button></div><button type="button" id="nt-plan-new-route" class="secondary nt-plan-submit">＋ Nowa trasa</button><button type="button" id="nt-plan-my-routes" class="secondary nt-plan-submit"><svg class="ui-icon" aria-hidden="true"><use href="#nt-folder"/></svg>Moje trasy</button><button type="button" id="nt-plan-current-tools" class="secondary nt-plan-submit">Edytor tras</button><button type="button" id="nt-plan-about" class="secondary nt-plan-submit">O aplikacji</button></div>
 <form id="nt-plan-search-box" class="nt-map-tool-panel" hidden>
 <div class="nt-tool-panel-head"><strong>Szukaj w wyprawie</strong><button id="nt-plan-search-close" type="button" aria-label="Zamknij wyszukiwanie">×</button></div>
 <label for="nt-plan-search-input">Punkt lub współrzędne</label><input id="nt-plan-search-input" maxlength="120" placeholder="Np. Punkt 2 lub 59.31, 18.06" required autocomplete="off">
@@ -386,7 +387,7 @@ html.nt-embedded .nt-map-tool-panel{top:calc(72px + env(safe-area-inset-top));ma
 <details class="card nt-accordion" id="point-list-section"><summary><span>Kolejność punktów</span><small id="point-list-count"></small></summary><div class="nt-accordion-body"><ol id="points"></ol><p id="empty" class="hint">Brak punktów. Dodaj pierwszy na mapie.</p>
  <details id="advanced-route"><summary>Przywróć szkic trasy</summary><p class="hint">Powrót do szkicu usuwa wyznaczone odcinki OSM tylko z bieżącej edycji.</p><button type="button" id="clear-routes" class="secondary">Wróć do szkicu</button></details></div></details>
 <details class="card nt-accordion" id="route-compute-options" hidden><summary><span>Obliczanie trasy – opcje dodatkowe</span></summary><div class="nt-accordion-body">
-<label class="layer"><input id="route-consent" type="checkbox"> Zgadzam się wysłać współrzędne punktów i typ podróży na publiczny demonstracyjny serwer Valhalla/FOSSGIS. Nie wysyłamy nazw ani danych konta.</label>
+<button type="button" class="secondary" id="nt-about-routing-open">O aplikacji · ustawienia prywatności</button>
 <div class="buttons"><button type="button" id="compute-routes"><svg class="ui-icon" aria-hidden="true"><use href="#nt-route"/></svg><span id="route-button-label">Przelicz ponownie</span></button></div><p class="hint" id="route-budget-status" role="status" aria-live="polite"></p>
 </div></details><section class="card" aria-label="Anulowanie planowania"><div class="buttons"><button type="button" id="undo-step" class="secondary" style="display:none" hidden disabled>Cofnij</button><button type="button" id="cancel-planning" class="secondary"><svg class="ui-icon" aria-hidden="true"><use href="#nt-cancel"/></svg>Anuluj</button></div>
 <p id="routing-status" role="status" aria-live="polite" hidden></p></section>
@@ -395,7 +396,7 @@ html.nt-embedded .nt-map-tool-panel{top:calc(72px + env(safe-area-inset-top));ma
 <p id="route-audit-head" role="status"></p><ol id="route-audit-list"></ol>
 <p class="hint"><strong>Co oznaczają linie?</strong> Zielona — wyznaczona trasa. Pomarańczowa przerywana — miejsce, w którym trasa nie dochodzi do punktu. Fioletowa przerywana — Twój ręczny szkic. Pomarańczowe i fioletowe fragmenty nie są potwierdzonymi ścieżkami i nie są dodawane do GPX.</p>
 <p class="hint">Pokazane odległości są mierzone w linii prostej — nie oznaczają długości istniejącej ścieżki. Ostrzegamy, jeśli przerwa przekracza 50 m. Nawet gdy trasa kończy się blisko punktu, sprawdź dojście w terenie.</p>
-<details id="route-audit-advanced"><summary>Dodatkowe sprawdzenie trasy (test)</summary><div class="buttons"><button type="button" id="test-radius" class="secondary">Sprawdź, czy jest bliższa ścieżka</button></div><p class="hint">To próba ponownego wyszukania trasy przy mniejszym obszarze dopasowania punktów (50 m). Test wymaga zaznaczenia zgody na wysłanie współrzędnych powyżej. Nie zmienia zapisanej trasy.</p><p id="radius-test-status" role="status" aria-live="polite" hidden></p></details>
+<details id="route-audit-advanced"><summary>Dodatkowe sprawdzenie trasy (test)</summary><div class="buttons"><button type="button" id="test-radius" class="secondary">Sprawdź, czy jest bliższa ścieżka</button></div><p class="hint">To próba ponownego wyszukania trasy przy mniejszym obszarze dopasowania punktów (50 m). Test wymaga włączenia obliczeń online w „O aplikacji”. Nie zmienia zapisanej trasy.</p><p id="radius-test-status" role="status" aria-live="polite" hidden></p></details>
 </div></details>
 <details class="card nt-accordion" id="road-check-card" hidden aria-label="Kontrola klasyfikacji dróg"><summary><span>Kontrola dróg – test OSM</span><small id="road-check-status" role="status" aria-live="polite"></small></summary><div class="nt-accordion-body"><p class="hint">Wersja 2 · kontrola geometrii Polyline6</p><p class="hint">Kontrola informacyjna etapów samochodowych. Nie zmienia przebiegu ani nie potwierdza prawa przejazdu. NVDB, szlabany i STFS nie są jeszcze sprawdzane. Tylko publiczne punkty testowe, nie prywatne adresy.</p><button type="button" id="road-check-run" class="secondary">Sprawdź klasyfikację dróg</button><ol id="road-check-list"></ol></div></details><details class="card nt-accordion" id="save-export-section"><summary><span>Zapis i eksport</span></summary><div class="nt-accordion-body"><p id="gpx-export-audit" role="status" class="hint">Eksport nie łączy automatycznie przerw między odcinkami.</p>
 <div class="export-actions"><button id="open-my-trips" type="button" class="secondary"><svg class="ui-icon" aria-hidden="true"><use href="#nt-folder"/></svg>Moje trasy</button><div class="export-stack"><button id="export-gpx" type="button" class="secondary"><svg class="ui-icon" aria-hidden="true"><use href="#nt-download"/></svg>Pobierz plik trasy</button><p class="small-note">GPX zawiera tylko wyznaczone odcinki, każdy osobno, oraz punkty wyprawy. Brakujące fragmenty i ręczne szkice nie są śladami.</p></div></div>
@@ -431,7 +432,7 @@ let trip=M.emptyTrip(),routes=Object.create(null),selected=null,picking=false,ma
 let currentRouteId=null,editingRouteId=null,closeBaseline=null;
 let spiderOpen=false;
  let roadCheckKey=null,roadCheckReport=null;
- let routeConsentAsked=false,autoAttemptKey=null;
+ let autoAttemptKey=null;
  let busy=false,calls=0,lastRequestTime=0,pendingMode='drive',pendingKind='stop',activeMode=null,showResults=false;
 const history=[],redoHistory=[];
 const manualGapDrafts=Object.create(null); // Serialized with named route only after explicit save
@@ -1180,15 +1181,10 @@ function routeStatus(text,error=false){
  el('routing-status').hidden=true;
  message('auto-route-status',text,error);
 }
-function ensureRouteConsent(interactive){
- const box=el('route-consent');
- if(box.checked)return true;
- if(!interactive&&routeConsentAsked)return false;
- routeConsentAsked=true;
- box.checked=confirm('Obliczyć przebieg trasy po drogach i ścieżkach? Współrzędne punktów i rodzaj podróży zostaną wysłane do publicznego demonstracyjnego serwera Valhalla/FOSSGIS. Nazwy i dane konta nie są wysyłane. Zgoda dotyczy obliczeń w tej sesji i można ją wycofać w opcjach dodatkowych. Anuluj pozostawia szkic.');
- return box.checked;
-}
-el('route-consent').addEventListener('change',()=>{routeConsentAsked=true;if(el('route-consent').checked&&isCompleteRoute()&&!busy)calculate({automatic:true});});
+function ensureRouteConsent(){return el('route-consent').checked;}
+function openAbout(){const d=el('nt-about-dialog');if(!d.open)d.showModal();}
+el('nt-about-routing-open').addEventListener('click',openAbout);
+el('nt-about-close').addEventListener('click',()=>el('nt-about-dialog').close());
 async function autoCalculate(){
  if(busy||activeGapDraft||!isCompleteRoute()||!segments().some(x=>x.status==='draft'))return;
  const key=routeGeometryKey();if(autoAttemptKey===key)return;
@@ -1206,7 +1202,7 @@ async function calculate({automatic=false}={}){
  const available=Math.max(0,MAX_CALLS-calls);
  if(!available){routeStatus('Wykorzystano limit zapytań w tej sesji testowej. Nieobliczone odcinki pozostają szkicem.',true);updateQuick();return;}
  if(!ensureRouteConsent(!automatic)){
-  routeStatus('Szkic trasy — bez zgody na obliczenia online. Możesz go zapisać lub przeliczyć później.',true);return;
+  routeStatus('Trasa pozostaje szkicem. Obliczenia online możesz włączyć w „O aplikacji”.',true);return;
  }
  const batch=missing.slice(0,Math.min(MAX_SEGMENTS,available));
  if(navigator.onLine===false){routeStatus('Brak internetu. Zachowano szkic do późniejszego przeliczenia.',true);return;}
@@ -2055,6 +2051,7 @@ menuBtn.addEventListener('click',()=>toggle(menuBox,menuBtn));
  get('nt-plan-new-route').addEventListener('click',()=>{hidePanels();window.NTPlannerSearchBridge?.newRoute?.();});
  get('nt-plan-my-routes').addEventListener('click',()=>{hidePanels();window.NTPlannerSearchBridge?.openRoutes?.();});
  get('nt-plan-current-tools').addEventListener('click',()=>{hidePanels();window.NTPlannerSearchBridge?.openTools?.();});
+ get('nt-plan-about').addEventListener('click',()=>{hidePanels();get('nt-about-dialog').showModal();});
 get('nt-plan-search-box').addEventListener('submit',event=>{
  event.preventDefault();
  const input=get('nt-plan-search-input').value.trim(),match=input.match(/^(-?\d{1,2}(?:\.\d+)?)\s*[,;\s]\s*(-?\d{1,3}(?:\.\d+)?)$/);
