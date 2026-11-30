@@ -381,6 +381,35 @@ html.nt-page-scroll-locked,body.nt-page-scroll-locked{overflow:hidden!important;
 .nt-legend-header{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid #ffffff44}.nt-legend-header h2{margin:0;font-size:20px;color:#fff}.nt-legend-header button{min-width:44px;min-height:44px;width:44px;padding:0;margin:0;background:#ffffff18;color:#fff;border:1px solid #ffffff66;border-radius:10px;font-size:24px}
 .nt-legend-dialog .nt-legend-body{min-height:0;overflow:auto;overscroll-behavior:contain;padding:8px 16px calc(18px + env(safe-area-inset-bottom))}.nt-legend-line{flex:0 0 36px}.nt-legend-dialog .nt-legend-body h3{margin-top:16px}.nt-legend-dialog .nt-legend-body h3:first-child{margin-top:4px}
 @keyframes ntLegendIn{from{transform:translateY(25px);opacity:.5}to{transform:translateY(0);opacity:1}}@media(prefers-reduced-motion:reduce){.nt-legend-dialog[open]{animation:none}}
+
+/* Approved graphite/sage palette, default integrated STAGING; UI only. */
+:root{--bg:#25332f;--card:#435B55;--line:#85968C;--ink:#F7F9F6;--muted:#D3DED8;--accent:#626D35;--nt-glass:rgba(67,91,85,.80);--nt-glass-icon:rgba(67,91,85,.28)}
+button{color:#F7F9F6}
+button.secondary{background:#526861;border-color:#85968C;color:#F7F9F6}
+input,select{background:#354944;border-color:#85968C}
+input:focus-visible,select:focus-visible,button:focus-visible{outline-color:#F7F9F6}
+#public-list-details summary{color:#F7F9F6}
+#map-section .map-top-actions.nt-map-tools button.nt-tool-tile,#map-section .map-top-actions.nt-map-tools #open-layers-btn{background:rgba(67,91,85,.40);border-color:rgba(247,249,246,.90);color:#F7F9F6}
+#map-section .map-top-actions.nt-map-tools button.nt-tool-tile[aria-expanded="true"],#map-section .map-top-actions.nt-map-tools #open-layers-btn[aria-expanded="true"]{background:rgba(98,109,53,.84);outline-color:#F7F9F6}
+.nt-map-tools .nt-tool-tile svg{filter:drop-shadow(0 1px 1px #25332f)}
+#map .leaflet-top.leaflet-right .leaflet-control-zoom{border-color:rgba(247,249,246,.90)}
+#map .leaflet-control-zoom a,#map .leaflet-control-zoom a:focus{background:rgba(67,91,85,.40);border-color:rgba(247,249,246,.50);color:#F7F9F6;text-shadow:0 1px 3px #25332f}
+#map .leaflet-control-zoom a:hover{background:rgba(67,91,85,.55)}
+#map .leaflet-control-zoom a.leaflet-disabled{background:rgba(67,91,85,.40);color:#bcc5b6}
+#map-section .map-toolbar > #nt-open-planner-btn,#map-section .map-toolbar > #add-point-btn{background:rgba(67,91,85,.70);border-color:rgba(247,249,246,.85);color:#F7F9F6}
+.point-sheet,.nt-layers-sheet{border-color:rgba(133,150,140,.77)}
+.sheet-close,.sheet-controls button{background:rgba(82,104,97,.56);border-color:rgba(247,249,246,.72)}
+.point-sheet #selected-coords{background:rgba(53,73,68,.64)}
+.nt-layer-close{background:rgba(82,104,97,.62);border-color:rgba(247,249,246,.65)}
+.nt-osm-detail-sheet{background:rgba(67,91,85,.40);border-color:rgba(133,150,140,.82)}
+#nt-osm-detail-close{background:rgba(53,73,68,.73);border-color:rgba(247,249,246,.82)}
+.nt-map-search-panel{background:rgba(67,91,85,.96);border-color:#85968C}
+.nt-map-search-panel .nt-search-heading button{background:#526861;color:#F7F9F6}
+.nt-legend-dialog{background:rgba(67,91,85,.94);border-color:rgba(133,150,140,.77)}
+.nt-integrated-route-head button{background:rgba(67,91,85,.40);border-color:rgba(247,249,246,.85);color:#F7F9F6}
+#nt-integrated-route-overlay,#nt-integrated-route-iframe{background:#25332f}
+.workspace .card,#my-points li{background:rgba(67,91,85,.30);border-color:rgba(133,150,140,.82)}
+.workspace-nav{background:rgba(67,91,85,.32);border-color:rgba(133,150,140,.78)}
 </style>
 </head>
 <body>
@@ -544,7 +573,7 @@ html.nt-page-scroll-locked,body.nt-page-scroll-locked{overflow:hidden!important;
 <!-- Only for integration testing: original map/auth remain unchanged. -->
 <section id="nt-integrated-route-overlay" role="dialog" aria-modal="true" aria-label="Planowanie trasy NORDIC TRAIL" hidden>
 <div class="nt-integrated-route-head"><div><strong>Planowanie trasy</strong><small>Test integracyjny · zapis lokalny · dostępność niepotwierdzona</small></div><button type="button" id="nt-close-planner-btn" aria-label="Zamknij planer i wróć do mapy">✕ Zamknij planer</button></div>
-<iframe id="nt-integrated-route-iframe" title="Planer tras NORDIC TRAIL" data-src="./planner.html?v=20261130-a2d6afd4" referrerpolicy="same-origin"></iframe>
+<iframe id="nt-integrated-route-iframe" title="Planer tras NORDIC TRAIL" data-src="./planner.html?theme=graphite&amp;v=20261130-a12a0f7f" referrerpolicy="same-origin"></iframe>
 </section>
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.min.js"></script>
