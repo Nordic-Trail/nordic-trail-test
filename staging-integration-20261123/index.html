@@ -443,6 +443,7 @@ html.nt-page-scroll-locked,body.nt-page-scroll-locked{overflow:hidden!important;
 <button type="button" id="back-to-map-btn" class="secondary">← Mapa</button>
 </nav>
 <p class="note">Odizolowana wersja testowa podłączona wyłącznie do projektu Nordic-Trail-Staging. Zalogowany użytkownik może zapisać prywatny szkic i osobno wysłać go do moderacji. Zgłaszanie zmian przy publicznych szlabanach i drogach jest dostępne w osobnym panelu STAGING. Zgłoszenia wymagają moderacji i nie zmieniają automatycznie punktów. Twórz wyłącznie fikcyjne punkty testowe, nigdy lokalizacje domów ani prywatne dane.</p>
+<section class="card" id="nt-about-app"><h2>O aplikacji</h2><details id="nt-routing-privacy"><summary>Polityka prywatności — routing STAGING</summary><p class="hint">W tej wersji testowej planowanie bez obliczeń online pozostaje lokalnym szkicem. Po wyrażeniu zgody w planerze współrzędne punktów i rodzaj podróży są wysyłane do publicznego demonstracyjnego serwera Valhalla/FOSSGIS; kontrola dróg może przekazać geometrię odcinka. Nazwy punktów i dane konta nie są wysyłane do serwera routingu. Operator może otrzymać dane połączenia, np. adres IP.</p><p class="hint">Ustawienie dostępne w planerze: Narzędzia → O aplikacji. Dotyczy bieżącej sesji i jest odwracalne. Bez zgody odcinki nie są obliczane online. Zapisane trasy pozostają w tej przeglądarce. Nie używaj prywatnych adresów ani danych w testach. To informacja o routingu, a nie kompletna polityka prywatności aplikacji.</p></details></section>
 <section class="card" id="public-points-panel">
 <h2>Punkty publiczne</h2>
 <button type="button" id="refresh-btn" class="secondary">Odśwież punkty publiczne</button>
@@ -543,7 +544,7 @@ html.nt-page-scroll-locked,body.nt-page-scroll-locked{overflow:hidden!important;
 <!-- Only for integration testing: original map/auth remain unchanged. -->
 <section id="nt-integrated-route-overlay" role="dialog" aria-modal="true" aria-label="Planowanie trasy NORDIC TRAIL" hidden>
 <div class="nt-integrated-route-head"><div><strong>Planowanie trasy</strong><small>Test integracyjny · zapis lokalny · dostępność niepotwierdzona</small></div><button type="button" id="nt-close-planner-btn" aria-label="Zamknij planer i wróć do mapy">✕ Zamknij planer</button></div>
-<iframe id="nt-integrated-route-iframe" title="Planer tras NORDIC TRAIL" data-src="./planner.html?v=20261130-6fbbf132" referrerpolicy="same-origin"></iframe>
+<iframe id="nt-integrated-route-iframe" title="Planer tras NORDIC TRAIL" data-src="./planner.html?v=20261130-a2d6afd4" referrerpolicy="same-origin"></iframe>
 </section>
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.min.js"></script>
