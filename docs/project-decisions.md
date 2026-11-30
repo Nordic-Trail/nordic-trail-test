@@ -77,3 +77,6 @@ PASS na Samsung Internet: karta bramy #453541965 w planerze ma półprzezroczyst
 
 ## Wariant ikon przeszkód — 30.11.2026
 Commits 9383a2a2a228574ef87acdb8cf91cc8bfac6cf86 i 5837ed9c3701b5a01a1ae7c33ec9bf6a0dba9399: odrębne SVG dla gate, lift_gate, swing_gate, bollard na obu mapach; zachowano brązowe tło. Belki czerwono-białe według zatwierdzonego kierunku, nowe grafiki (nie odzyskany oryginał) do akceptacji. Strzałki oznaczają mechanizm, nie stan otwarcia. Legenda głównej mapy zaktualizowana: ikony przeszkód, zatwierdzony pieszy bez kijka, nazwy Droga rowerowa i Ścieżka. Nie zmieniono routingu ani danych. Test przeglądarkowy i akceptacja grafik oczekują.
+
+## Nazewnictwo warstw planera — 30.11.2026
+Na prośbę użytkownika zmieniono etykiety warstw Samochód → Trasa samochodem oraz Pieszo → Trasa pieszo (commit fab658bbe6500b717e0ec3507b9ca5d8e72fde4c). Kafelki wyboru trybu i funkcjonalność bez zmian. Test przeglądarkowy oczekuje.
