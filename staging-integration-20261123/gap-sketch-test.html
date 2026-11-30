@@ -1,0 +1,2162 @@
+<!doctype html>
+<html lang="pl" data-nt-theme="graphite"><head><meta http-equiv="Content-Security-Policy" content="connect-src 'self'; img-src 'self' data: https://cdn.jsdelivr.net; object-src 'none';"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NORDIC TRAIL — izolowany test szkicu (dane fikcyjne)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{color-scheme:dark;--bg:#15251c;--panel:#1c3325;--edge:#657c67;--ink:#f1f4e9;--accent:#c8dba4}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;gap:15px;padding:12px 16px;border-bottom:1px solid var(--edge)}header small{display:block;color:#bbccb8}header a{color:var(--accent)}
+main{max-width:1300px;margin:auto;padding:12px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(330px,.9fr);gap:12px}
+#map{height:min(78dvh,820px);min-height:450px;border:1px solid var(--edge);border-radius:14px;background:#264431}
+.panel{display:grid;align-content:start;gap:12px;min-width:0}.card{padding:14px;border:1px solid var(--edge);border-radius:14px;background:var(--panel)}
+.nt-accordion.card{padding:0;overflow:hidden}
+.nt-accordion>summary{position:relative;display:grid;gap:3px;list-style:none;padding:12px 40px 12px 13px;min-height:48px;cursor:pointer;font-weight:700;font-size:15px;align-content:center}
+.nt-accordion>summary::-webkit-details-marker{display:none}
+.nt-accordion>summary::after{content:'';position:absolute;right:17px;top:17px;width:10px;height:10px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg)}
+.nt-accordion[open]>summary::after{transform:rotate(225deg);top:22px}
+.nt-accordion>summary:focus-visible{outline:2px solid #e4efd7;outline-offset:-3px}
+.nt-accordion>summary small{font-size:12px;line-height:1.35;font-weight:500;color:#d0dfcb;overflow-wrap:anywhere}
+.nt-accordion[open]>summary{border-bottom:1px solid var(--edge)}
+.nt-accordion-body{padding:10px 13px 13px}
+.nt-accordion-warning>summary small,.nt-accordion.has-warning>summary small{color:#ffdaa0}
+.nt-accordion.has-warning{border-color:#edc57b}
+h1,h2{margin:0 0 9px}h1{font-size:20px}h2{font-size:17px}.hint{font-size:13px;color:#c0cdc0;margin:7px 0}
+label{display:block;margin:9px 0 5px;font-size:13px;font-weight:700}input:not([type=checkbox]),select{display:block;width:100%;font:inherit;min-height:44px;padding:9px;background:#102219;color:white;border:1px solid #779179;border-radius:9px}
+button{font:inherit;min-height:44px;border:0;border-radius:9px;padding:9px 12px;background:var(--accent);color:#1b301f;font-weight:750;cursor:pointer}
+button.secondary{background:#2f4937;border:1px solid var(--edge);color:var(--ink)}button:disabled{opacity:.5;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid white;outline-offset:2px}
+.buttons{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}.buttons button{flex:1 1 125px}
+#notice,#action-status{padding:10px;background:#31523b;border-radius:9px}#notice.error,#action-status.error{background:#683b30}#action-status{margin:10px 0 0}
+.stat{display:flex;justify-content:space-between;gap:10px;margin-top:8px}
+.layer{display:flex;align-items:center;gap:9px;font-weight:500}.layer input{width:18px;height:18px;accent-color:var(--accent)}
+#points{padding:0;margin:9px 0;display:grid;gap:8px;list-style:none}
+#points li{padding:10px;background:#274232;border:1px solid #59755e;border-radius:9px}
+#points li.active{outline:2px solid var(--accent)}
+.point-row{display:flex;justify-content:space-between;align-items:center;gap:8px}.point-row strong{overflow-wrap:anywhere}
+.point-meta{font-size:12px;color:#c4d3c2}.point-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.point-actions button{min-height:40px;font-size:12px}
+.warning{padding:10px;border-left:4px solid #ecc383;background:#304433;border-radius:7px;font-size:13px}
+.number{background:#1b1b1b;color:white;border:3px solid white;width:36px;height:36px;border-radius:100%;display:grid;place-items:center;font-size:17px;font-weight:800;box-shadow:0 0 0 1px #1b1b1b,0 2px 5px #0008}.number.start{background:#1b1b1b;border-color:#fff}
+.number.parking{background:#1b1b1b;border-color:#fff;position:relative}
+.number.parking::after{content:'P';position:absolute;top:-9px;right:-9px;background:#275d81;border:1px solid white;color:white;border-radius:4px;font-size:10px;line-height:15px;width:15px;text-align:center}
+#quick-parking-action{width:100%;margin-top:7px;min-height:44px}
+#quick-parking-action[hidden],#quick-return-tools[hidden]{display:none!important}
+#quick-return-tools{display:grid;gap:6px;margin-top:7px}
+#quick-return-tools label{margin:0;font-size:12px}
+#quick-return-tools select{min-width:0;margin:0}
+.number.group{background:#1b1b1b;border-color:#fff;width:36px;height:36px;font-size:15px}
+.nt-group-stack{position:relative;width:46px;height:44px;isolation:isolate}
+.nt-group-stack .number.group{position:absolute;left:0;top:8px;z-index:2}
+.nt-group-stack::before{content:'';position:absolute;left:10px;top:0;width:36px;height:36px;border:2px solid #fff;border-radius:50%;background:#1b1b1b;box-shadow:0 2px 4px #0005;z-index:1;pointer-events:none}
+.nt-route-info{display:grid;gap:9px;min-width:190px;color:#20382b;font-size:13px;line-height:1.4}
+.nt-route-info h3{margin:0;font-size:15px}
+.nt-route-info section{border-top:1px solid #d4dfd2;padding-top:7px}
+.nt-route-info section:first-of-type{border-top:0;padding-top:0}
+.nt-route-info p{margin:3px 0}
+.nt-route-info .nt-info-note{color:#526454;font-size:12px}
+.nt-route-info .nt-info-warning{color:#81530d;font-size:12px}
+.group-menu{display:grid;gap:6px;min-width:190px;color:#1c3023}
+.group-menu button{display:block;width:100%;text-align:left;font-size:13px;min-height:38px}
+@media(max-width:800px){main{display:block;padding:8px}#map{height:47dvh;min-height:260px}.panel{margin-top:10px}header{padding:9px;font-size:13px}}
+.ui-icon{width:22px;height:22px;fill:currentColor;flex:none;vertical-align:middle}
+button .ui-icon{margin-right:5px}.stage-buttons{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:9px}
+.stage-buttons button{min-width:0;display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap;line-height:1.15}
+.stage-buttons .ui-icon{width:25px;height:25px;margin-right:0}
+#clear-routes{margin-top:8px}.small-note{font-size:12px;color:#c0cdc0;text-align:center;margin:5px 0 0}
+#advanced-route{margin:8px 0;font-size:13px}#advanced-route summary{cursor:pointer;padding:5px}
+button.active{outline:2px solid var(--accent)}
+.edit-primary{width:100%;min-height:49px;background:#c8dba4;color:#192d1f;border:2px solid #ecf2d8}
+.export-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:9px;align-items:start}
+.export-actions>button,.export-stack button{width:100%;min-height:48px}
+.export-stack{display:flex;flex-direction:column;gap:0}
+.export-stack .small-note{text-align:left;margin:6px 2px 0}
+.stage-buttons button{min-height:62px}
+.stage-buttons .ui-icon{width:32px;height:32px}
+h3{font-size:15px;margin:13px 0 6px}
+
+/* Planner controls on map. Small visuals with accessible touch targets. */
+.map-area{position:relative;isolation:isolate}
+.map-area #map{width:100%}
+#route-modes{position:absolute;bottom:12px;left:12px;right:12px;z-index:450;display:flex;justify-content:center;gap:14px;margin:0;pointer-events:none}
+#route-modes button{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:52px;min-width:66px;padding:5px 9px;gap:2px;background:rgba(18,42,29,.70);color:#f1f4e9;border:1px solid rgba(231,245,219,.85);box-shadow:0 3px 14px #07170d66;backdrop-filter:blur(4px);pointer-events:auto}
+#route-modes button .ui-icon{width:27px;height:27px}
+#route-modes button span{font-size:10px}
+#route-modes button.active{background:#42664c;outline:3px solid #efffdc;outline-offset:2px;box-shadow:0 0 0 2px #173a28,0 0 14px #e4ffd177}
+.sheet-chrome{display:none}
+@media(min-width:801px){
+ #planner-sheet .sheet-chrome{display:block;padding:12px;border:1px solid #78917f;border-radius:12px;background:rgba(28,51,37,.68);margin-bottom:10px}
+ #planner-sheet .sheet-handle,#planner-sheet #sheet-close-all{display:none}
+ #planner-sheet .sheet-heading{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;margin-bottom:10px}
+ #sheet-prompt{font-size:12px;color:#e2eddd}
+ #planner-sheet .quick-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+ #planner-sheet .quick-history{display:grid;grid-template-columns:1fr 1fr 2fr;gap:5px;margin-top:6px}
+ #planner-sheet .quick-actions button,#planner-sheet .quick-history button{min-width:0;min-height:44px;padding:5px 2px;font-size:12px;white-space:normal}
+ #planner-sheet .quick-actions button.active{outline:2px solid white}
+}
+@media(max-width:800px){
+ html,body{min-height:100%;overscroll-behavior:none}
+ header{position:absolute;top:0;left:0;right:0;z-index:500;background:rgba(18,42,29,.76);backdrop-filter:blur(4px)}
+ main{display:block;padding:0}
+ .map-section{position:relative;height:100dvh;overflow:hidden}
+ .map-area,.map-area #map{height:100dvh;min-height:0;border:0;border-radius:0}
+ .map-fit-actions,.map-section>.hint{display:none}
+ #route-modes{bottom:calc(16px + env(safe-area-inset-bottom));transition:bottom .18s ease}
+ body:has(#planner-sheet[data-sheet="compact"]) #route-modes,body:has(#planner-sheet[data-sheet="expanded"]) #route-modes{bottom:calc(var(--nt-visible-sheet-height, 150px) + 12px)}
+ body:has(#planner-sheet[data-dragging="true"]) #route-modes{transition:none}
+ .panel#planner-sheet{position:fixed;z-index:700;bottom:0;left:0;right:0;margin:0;display:flex;flex-direction:column;gap:0;width:100%;max-height:min(82dvh,760px,calc(100dvh - 76px));background:rgba(18,42,29,.82);border:1px solid rgba(231,245,219,.78);border-bottom:0;border-radius:20px 20px 0 0;box-shadow:0 -12px 30px #07170d77;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);overflow:hidden;padding-bottom:env(safe-area-inset-bottom);transition:transform .20s ease}
+ .panel#planner-sheet[data-sheet="closed"]{transform:translateY(105%);pointer-events:none}
+ .panel#planner-sheet[data-sheet="compact"]{transform:translateY(0)}
+ .panel#planner-sheet[data-sheet="expanded"]{transform:translateY(0);height:var(--nt-sheet-height,min(82dvh,760px))}
+ .panel#planner-sheet[data-dragging="true"]{transition:none!important}
+ .sheet-chrome{display:block;position:relative;padding:5px 10px 11px;flex:none}
+ #sheet-close-all{position:absolute;right:10px;top:5px;width:34px;height:34px;min-width:34px;min-height:34px;margin:0;padding:0;border-radius:9px;background:transparent;color:#e3f0dc;font-size:23px;line-height:1;border:0}
+ .sheet-handle{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:0;width:100%;min-height:34px;height:34px;padding:0;background:transparent;color:#e3f0dc;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+ .sheet-grip{width:49px;height:5px;border-radius:9px;background:#d3e2c9;display:block}
+ .sheet-chevron{font-size:17px;line-height:17px}
+ .sheet-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;padding:2px 2px 10px}
+ .sheet-heading strong{font-size:15px}
+ #sheet-prompt{color:#e2eddd;font-size:11px;text-align:right;max-width:53%}
+ .quick-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+ .quick-history{display:grid;grid-template-columns:1fr 1fr 2fr;gap:5px;margin-top:6px}
+ .quick-history button{min-width:0;min-height:44px;padding:5px 3px;font-size:12px;display:flex;align-items:center;justify-content:center;gap:3px}
+ .quick-history .ui-icon{width:21px;height:21px;margin:0}
+ .quick-actions button{min-width:0;min-height:46px;font-size:12px;padding:6px 1px}
+ .quick-actions button.active{outline:2px solid white}
+  #save-toast{position:fixed;z-index:900;top:calc(72px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);padding:13px 18px;border-radius:12px;background:#254934;color:white;border:1px solid #d7ead3;box-shadow:0 5px 22px #091e1288;text-align:center;font-weight:700;pointer-events:none}
+  #save-toast.error{background:#653a30;border-color:#e9b7a9}
+ #sheet-more{overflow-y:auto;overscroll-behavior:contain;min-height:0;padding:0 10px 14px;touch-action:pan-y}
+ .panel#planner-sheet[data-sheet="compact"] #sheet-more,.panel#planner-sheet[data-sheet="closed"] #sheet-more{display:none}
+ .panel#planner-sheet .card{margin:0 0 10px;background:rgba(28,51,37,.68)}
+ .panel#planner-sheet #editor:not([hidden]){display:block}
+ .panel#planner-sheet #notice{font-size:13px}
+ .panel#planner-sheet .buttons{gap:8px}
+ .panel#planner-sheet button:focus-visible{outline:3px solid white}
+ /* Zoom is positioned under the four navigation tiles outside this media block. */
+}
+@media(prefers-reduced-motion:reduce){.panel#planner-sheet,#route-modes{transition:none!important}}
+.nt-dialog{color:#f1f4e9;background:#1b3224;border:1px solid #b5cba9;border-radius:16px;padding:20px;width:min(94vw,430px);max-height:80dvh;box-shadow:0 18px 55px #07150cbb}.nt-dialog::backdrop{background:#08160dc9}.nt-dialog h2{margin:0 0 12px}.nt-dialog label{font-size:14px}.nt-dialog input{width:100%;background:#0d2115;color:white;border:1px solid #b0c8ae;border-radius:9px;min-height:48px;font-size:16px;padding:9px}.nt-dialog .buttons{display:grid;grid-template-columns:1fr 1fr;gap:8px}.nt-dialog button{min-width:0}.nt-dialog .secondary{background:#2f4937;color:white;border:1px solid #78977a}#named-routes-list{list-style:none;padding:0;margin:10px 0;overflow-y:auto;max-height:55dvh;display:grid;gap:9px}#named-routes-list li{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#294633;padding:9px;border-radius:9px}#named-routes-list li div{min-width:0;overflow-wrap:anywhere}#named-routes-list li small{display:block;color:#c2d3c2}#named-routes-list li button{min-height:42px;flex:none}#compute-routes.gap-warning{background:#e5b978;color:#2d2516;border:1px solid #805a22}
+#route-audit-card.has-warning{border-color:#edc57b}
+#route-audit-list button{display:block;margin:6px 0;max-width:100%;min-height:40px;padding:6px 10px;font-size:12px;background:#c5d6a5;color:#243321}
+#radius-test-status{white-space:pre-line;padding:8px 10px;font-size:13px;background:#294533;border-radius:7px;line-height:1.5}
+#gap-sketch-tools{position:fixed;z-index:960;top:calc(78px + env(safe-area-inset-top));left:10px;right:10px;max-width:590px;margin:auto;padding:13px 15px;border-radius:13px;border:1px solid #d3e9bd;background:rgba(24,53,38,.94);box-shadow:0 6px 20px #05160a88;color:#eff7ed}
+#gap-sketch-tools p{font-size:13px;margin:6px 0 9px;line-height:1.5}
+#gap-sketch-tools .buttons{display:flex;flex-wrap:wrap;gap:6px}
+#gap-sketch-tools button{flex:1 1 85px;font-size:12px;min-height:40px}
+#gap-sketch-tools strong{font-size:15px}
+#gap-sketch-tools .gap-sketch-header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#gap-sketch-tools #gap-sketch-close{flex:none;width:44px;min-width:44px;min-height:44px;padding:0;background:transparent;color:inherit;border:0;font-size:26px;line-height:1}
+#gap-sketch-close-dialog .buttons{grid-template-columns:1fr}
+#gap-sketch-close-dialog button{min-height:44px}
+#gap-sketch-delete{width:100%;margin:0 0 8px;border-color:#edc57b;color:#edc57b}
+#gap-sketch-delete[hidden]{display:none!important}
+.nt-manual-via-hit.is-selected .nt-via-dot{border-color:#edc57b;box-shadow:0 0 0 4px #edc57b88,0 1px 8px #1b1537cc}
+.nt-via-marker{width:48px;height:48px;display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:none;pointer-events:none}
+.nt-via-marker .nt-via-dot{display:block;width:23px;height:23px;border:3px solid #f4edff;border-radius:50%;background:#7555b5;box-shadow:0 1px 8px #1b1537cc;pointer-events:none}
+.nt-via-marker:hover .nt-via-dot{background:#9d79e9}
+.nt-manual-via-hit{touch-action:none!important;cursor:grab;outline:none}
+.nt-manual-via-hit:active{cursor:grabbing}
+
+#route-audit-card .audit-alert{border-left:3px solid #edc57b;padding:9px;background:#3f3e29;border-radius:6px}
+#route-audit-card .audit-clear{color:#d9ead5}
+#route-audit-list{padding-left:23px;margin:8px 0;display:grid;gap:6px;font-size:13px}
+#route-audit-list li{padding:5px 0}
+#route-audit-card strong{font-variant-numeric:tabular-nums}
+#compute-routes.done{opacity:1;background:#315a40;color:#e2f3df;border:1px solid #83ab86;cursor:default}.point-mode-choice{display:flex;align-items:center;gap:8px;background:#102219;border:1px solid #779179;border-radius:9px;padding-left:12px}.point-mode-choice select{margin:0;border:0;flex:1;min-width:0}html.nt-embedded body>header{display:none!important}
+
+/* Shared four icon-only tiles, paired with STAGING integration host. */
+.nt-map-tools{position:absolute;z-index:650;right:calc(12px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:9px;pointer-events:auto}
+.nt-map-tools .nt-tool-tile{display:grid;place-items:center;width:48px;height:48px;min-width:48px;min-height:48px;max-width:48px;padding:0;margin:0;border-radius:12px;border:1px solid rgba(231,245,219,.82);background:rgba(18,42,29,.40);color:#f4f8ec;box-shadow:0 3px 12px #081b1088;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+.nt-map-tools .nt-tool-tile svg{width:23px;height:23px;fill:none;stroke:currentColor}
+.nt-map-tools .nt-tool-tile[aria-expanded="true"]{background:rgba(46,85,57,.84);outline:2px solid #e8f8d5;outline-offset:1px}
+.nt-map-tool-panel[hidden]{display:none!important}
+.nt-map-tool-panel{position:absolute;z-index:655;right:calc(70px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));width:min(330px,calc(100vw - 96px));max-height:70dvh;overflow:auto;padding:12px 14px;border:1px solid #bdd8b6;border-radius:14px;background:rgba(18,42,29,.70);box-shadow:0 7px 24px #071b1299}
+/* Keep tool panels below the floating close-planner button when embedded. */
+html.nt-embedded .nt-map-tool-panel{top:calc(72px + env(safe-area-inset-top));max-height:min(70dvh,calc(100dvh - 84px - env(safe-area-inset-top) - env(safe-area-inset-bottom)))}
+@media not (forced-colors:active){.nt-map-tool-panel{backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}}
+.nt-tool-panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.nt-tool-panel-head button{flex:0 0 44px;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;margin:0;border-radius:9px;background:#385640;color:#fff;font-size:24px;line-height:1;touch-action:manipulation}
+.nt-map-tool-panel p{font-size:12px;color:#e0edde;line-height:1.4;margin:8px 0}.nt-map-tool-panel label{font-size:13px}.nt-map-tool-panel input:not([type=checkbox]){width:100%}
+.nt-map-tool-panel .nt-plan-submit{width:100%;min-height:44px;margin-top:9px}
+@media(max-width:440px){.nt-map-tools{right:10px;gap:8px}.nt-map-tools .nt-tool-tile{width:46px;height:46px;min-width:46px;min-height:46px;max-width:46px}}
+
+/* Navigation zoom + / − immediately beneath four right-hand tiles. */
+#map .leaflet-top.leaflet-right .leaflet-control-zoom{
+ margin-top:calc(243px + env(safe-area-inset-top));
+ margin-right:calc(12px + env(safe-area-inset-right));
+ border:1px solid rgba(231,245,219,.85);
+ border-radius:12px;overflow:hidden;
+ box-shadow:0 3px 14px #07170d66;
+ background:transparent
+}
+#map .leaflet-control-zoom a,#map .leaflet-control-zoom a:focus{
+ box-sizing:content-box;display:block;width:46px;height:46px;line-height:46px;
+ font-size:25px;font-weight:700;text-align:center;
+ background:rgba(18,42,29,.40);color:#f1f4e9;
+ border-color:rgba(231,245,219,.50);
+ backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)
+}
+#map .leaflet-control-zoom a:hover{background:rgba(32,61,40,.55);color:#fff}
+@media(hover:none){#map .leaflet-control-zoom a:hover,#map .leaflet-control-zoom a:focus{background:rgba(18,42,29,.40)}}
+#map .leaflet-control-zoom a.leaflet-disabled{background:rgba(18,42,29,.40);color:#bcc5b6}
+@media(max-width:440px){
+ #map .leaflet-top.leaflet-right .leaflet-control-zoom{
+  margin-top:calc(232px + env(safe-area-inset-top));margin-right:10px
+ }
+ #map .leaflet-control-zoom a,#map .leaflet-control-zoom a:focus{width:44px;height:44px;line-height:44px}
+}
+
+/* Standalone mobile planner: header overlays the map, so keep tools below its measured height. */
+@media(max-width:800px){
+ html:not(.nt-embedded) .nt-map-tools,
+ html:not(.nt-embedded) .nt-map-tool-panel{top:calc(var(--nt-header-height,72px) + 12px + env(safe-area-inset-top))}
+ html:not(.nt-embedded) .nt-map-tool-panel{max-height:min(70dvh,calc(100dvh - var(--nt-header-height,72px) - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)))}
+ html:not(.nt-embedded) #map .leaflet-top.leaflet-right .leaflet-control-zoom{margin-top:calc(243px + var(--nt-header-height,72px) + env(safe-area-inset-top))}
+}
+@media(max-width:440px){
+ html:not(.nt-embedded) #map .leaflet-top.leaflet-right .leaflet-control-zoom{margin-top:calc(232px + var(--nt-header-height,72px) + env(safe-area-inset-top))}
+}
+
+/* Planner organization: preserve approved SVGs, map and sheet motion. */
+.nt-danger{background:transparent!important;border:1px solid #c68d80!important;color:#efb3a6!important;min-height:44px}
+.nt-danger:disabled{opacity:.45}
+#quick-delete-route,#delete-point{width:100%;margin-top:7px}
+#named-routes-list li{display:grid;gap:8px}
+#named-routes-list .nt-route-name{display:block;text-align:left;width:100%;white-space:normal;overflow-wrap:anywhere;background:transparent;border:0;padding:4px 0;color:#f1f4e9}
+.nt-route-list-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.nt-route-list-actions button{width:100%;min-width:0}
+@media(max-width:800px){#quick-point{line-height:1.15;white-space:normal}#quick-delete-route{min-height:44px}}
+
+#quick-delete-route{border:1px solid #8ca28c;color:#f1f4e9;background:transparent}
+.nt-route-list-actions button{white-space:normal;overflow-wrap:anywhere;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:6px 3px;min-height:48px;font-size:12px}
+.nt-route-list-actions .ui-icon{width:20px;height:20px;margin:0}
+.nt-dialog .nt-route-open{background:var(--accent);color:#1b301f;border:1px solid var(--accent)}
+
+#auto-route-status{font-size:12px;line-height:1.3;margin:6px 0 0;color:#e1ecd9}
+#auto-route-status.error{color:#ffdab1}
+#auto-route-status[hidden],#route-compute-options[hidden],#undo-step[hidden]{display:none!important}
+#route-compute-options>summary{color:#e1ecd9}
+.nt-layer-intro{font-size:14px;color:var(--muted);line-height:1.5;margin:10px 0}
+.nt-layer-option{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;min-height:70px;border-bottom:1px solid rgba(188,215,182,.34);font-weight:600;font-size:17px}
+.nt-layer-option small{display:block;font-size:13px;font-weight:400;color:var(--muted);margin-top:3px}
+.nt-layer-option input{width:26px;min-width:26px;height:26px;min-height:26px;margin:0;accent-color:#afc987}
+.nt-osm-group{margin-top:14px;border-top:1px solid rgba(231,245,219,.56)}
+.nt-osm-area-btn{margin:12px 0 0;min-height:48px;background:rgba(18,42,29,.28);color:#fffef4;border:1px solid rgba(231,245,219,.82);border-radius:14px;font-weight:750;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+.nt-osm-status{font-size:14px;line-height:1.55;color:#f1f6e9;margin:10px 0 0;text-shadow:0 1px 2px rgba(4,18,10,.86)}
+.nt-osm-pin{position:relative;width:42px;height:44px;filter:drop-shadow(0 2px 3px #06130ebb);pointer-events:none}
+.nt-osm-pin::before{content:"";position:absolute;left:7px;top:3px;width:28px;height:28px;box-sizing:border-box;background:var(--nt-pin-color);border:2px solid #fff;border-radius:50% 50% 50% 0;transform:rotate(-45deg)}
+.nt-osm-pin span{position:absolute;left:7px;top:2px;width:28px;height:28px;display:grid;place-items:center;color:#fff;font-size:18px;font-weight:800;text-shadow:0 1px 3px #06130e}
+.nt-osm-symbol{width:20px;height:20px;stroke:#fff;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;fill:none;filter:drop-shadow(0 1px 1px #071d28)}
+.nt-osm-pin.bike .nt-osm-symbol{width:19px;height:19px;stroke-width:2.65}
+.nt-osm-pin.barrier{--nt-pin-color:#95612d}
+.nt-osm-pin.road{--nt-pin-color:#793d24}
+.nt-osm-pin.path{--nt-pin-color:#295c7d}
+.nt-osm-pin.walk{--nt-pin-color:#245777}
+.nt-osm-pin.bike{--nt-pin-color:#15557d;opacity:.93}
+.nt-osm-pin.trail{--nt-pin-color:#295c7d}
+.nt-osm-cluster{display:grid;place-items:center;min-width:42px;height:42px;padding:0 6px;box-sizing:border-box;background:rgba(18,42,29,.42);color:#fffef4;border:2px solid rgba(241,249,228,.94);border-radius:50%;font-size:15px;font-weight:800;text-shadow:0 1px 3px #06130e;box-shadow:0 2px 8px #06130e80;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.nt-osm-detail-sheet{position:fixed;z-index:1230;left:50%;bottom:0;transform:translateX(-50%);width:min(100%,550px);max-height:min(76dvh,680px);overflow-y:auto;overscroll-behavior:contain;background:rgba(18,42,29,.40);border:1.5px solid rgba(231,245,219,.82);border-radius:20px 20px 0 0;padding:20px 18px calc(23px + env(safe-area-inset-bottom));color:#f5f8ee;backdrop-filter:blur(9px) saturate(1.08);-webkit-backdrop-filter:blur(9px) saturate(1.08);box-shadow:0 -12px 38px #06130e99}
+.nt-osm-detail-heading{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.nt-osm-detail-heading h2{font-size:21px;margin:0}
+#nt-osm-detail-close{width:48px;min-width:48px;min-height:48px;margin:0;padding:0;font-size:24px;background:rgba(9,29,19,.73);color:#fff;border:1px solid rgba(231,245,219,.82);border-radius:12px}
+.nt-osm-detail-sheet h3{font-size:16px;color:#fffef4;margin:18px 0 8px}
+.nt-osm-micro{font-size:14px;line-height:1.55;color:#f1f6e9}
+.nt-osm-meta,.nt-osm-tags{border:1px solid rgba(231,245,219,.62);border-radius:12px;background:rgba(8,27,18,.50);padding:0 12px}
+.nt-osm-meta>div,.nt-osm-tags>div{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid rgba(231,245,219,.27)}
+.nt-osm-meta>div:last-child,.nt-osm-tags>div:last-child{border-bottom:0}
+.nt-osm-meta span,.nt-osm-tags span{font-size:13px;color:#f1f6e9}
+.nt-osm-meta strong,.nt-osm-tags strong{font-size:13px;text-align:right;color:#fffef4;overflow-wrap:anywhere}
+.nt-osm-detail-sheet a{color:#f7ffe8;text-decoration:underline}
+.nt-osm-warning{border-left:3px solid #f5d68e;border-radius:9px;background:rgba(58,68,32,.76);padding:12px;font-size:14px;line-height:1.55;color:#fffef4}
+.nt-osm-detail-sheet{box-sizing:border-box}
+.nt-osm-detail-sheet[hidden]{display:none!important}
+.nt-layer-option small{color:#dce8d8}
+/* Read-only legend: native NT circles and the actual static OSM SVG glyphs. */
+.nt-map-legend{margin:12px 0 14px;border:1px solid rgba(203,232,197,.72);border-radius:13px;background:rgba(18,42,29,.25)}
+.nt-map-legend>summary{min-height:48px;padding:12px 12px;cursor:pointer;font-size:16px;font-weight:700;color:#fffef4}
+.nt-map-legend>summary:focus-visible{outline:3px solid #efd78c;outline-offset:2px;border-radius:10px}
+.nt-legend-body{padding:0 12px 12px}
+.nt-legend-body h3{font-size:14px;letter-spacing:.02em;color:#f5f8e8;margin:10px 0 6px}
+.nt-legend-body p{font-size:12px;line-height:1.5;color:#f0f5eb;margin:6px 0 9px}
+.nt-legend-list{list-style:none;padding:0;margin:0}
+.nt-legend-entry{display:flex;align-items:center;gap:11px;min-height:46px;padding:5px 0;border-bottom:1px solid rgba(213,237,207,.24)}
+.nt-legend-entry:last-child{border-bottom:0}
+.nt-legend-copy{flex:1;min-width:0}
+.nt-legend-copy strong{font-size:13px;display:block;line-height:1.3;font-weight:700}
+.nt-legend-copy small{font-size:11px;display:block;color:#e1ecd9;line-height:1.35;margin-top:2px}
+.nt-legend-pin{display:block;width:34px;height:34px;flex:0 0 34px;position:relative;overflow:visible}
+.nt-legend-pin .nt-osm-pin{transform:scale(.77);transform-origin:top left}
+.nt-legend-dot{width:18px;height:18px;flex:0 0 18px;margin:0 8px;background:var(--nt-legend-color);border:3px solid var(--nt-legend-color);border-radius:50%;opacity:.85;box-shadow:0 1px 2px rgba(5,18,10,.55)}
+.nt-legend-dot.gate{--nt-legend-color:#e5b65c}
+.nt-legend-dot.closed{--nt-legend-color:#ef7168}
+.nt-legend-dot.place{--nt-legend-color:#a8c68a}
+/* Independent legend panel */
+.nt-map-tools .nt-legend-toggle{position:absolute;right:calc(100% + 9px);top:0}
+.nt-legend-dialog{box-sizing:border-box;position:fixed;inset:auto 0 0;margin:0 auto;width:min(100%,550px);max-width:100%;max-height:min(80dvh,760px);padding:0;overflow:hidden;border:1px solid rgba(203,232,197,.77);border-radius:20px 20px 0 0;background:rgba(18,42,29,.94);color:#f4f8ec;box-shadow:0 -12px 40px #07170d88}
+.nt-legend-dialog[open]{display:flex;flex-direction:column;animation:ntLegendIn .18s ease-out}.nt-legend-dialog::backdrop{background:rgba(0,0,0,.18)}
+.nt-legend-header{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid #ffffff44}.nt-legend-header h2{margin:0;font-size:20px;color:#fff}.nt-legend-header button{min-width:44px;min-height:44px;width:44px;padding:0;margin:0;background:#ffffff18;color:#fff;border:1px solid #ffffff66;border-radius:10px;font-size:24px}
+.nt-legend-dialog .nt-legend-body{min-height:0;overflow:auto;overscroll-behavior:contain;padding:8px 16px calc(18px + env(safe-area-inset-bottom))}.nt-legend-line{flex:0 0 64px;width:64px;height:32px;display:block}.nt-legend-dialog .nt-legend-body h3{margin-top:16px}.nt-legend-dialog .nt-legend-body h3:first-child{margin-top:4px}
+@keyframes ntLegendIn{from{transform:translateY(25px);opacity:.5}to{transform:translateY(0);opacity:1}}@media(prefers-reduced-motion:reduce){.nt-legend-dialog[open]{animation:none}}
+
+/* Opt-in graphite/sage preview — interface only, preserve existing opacity. */
+html[data-nt-theme="graphite"]{--bg:#25332f;--panel:#435B55;--edge:#85968C;--ink:#F7F9F6;--accent:#626D35}
+html[data-nt-theme="graphite"] button:not(.secondary):not(.gap-warning):not(.done){color:#F7F9F6}
+html[data-nt-theme="graphite"] button.secondary{background-color:#526861;border-color:#85968C;color:#F7F9F6}
+html[data-nt-theme="graphite"] #route-modes button{background:rgba(67,91,85,.70);border-color:rgba(133,150,140,.85);color:#F7F9F6}
+html[data-nt-theme="graphite"] #route-modes button.active{background:#626D35;outline-color:#F7F9F6;box-shadow:0 0 0 2px #435B55}
+html[data-nt-theme="graphite"] .nt-map-tools .nt-tool-tile{background:rgba(67,91,85,.40);border-color:rgba(247,249,246,.90);color:#F7F9F6;text-shadow:0 1px 3px #25332f}
+html[data-nt-theme="graphite"] .nt-map-tools .nt-tool-tile[aria-expanded="true"]{background:rgba(98,109,53,.84);outline-color:#F7F9F6}
+html[data-nt-theme="graphite"] .nt-map-tool-panel{background:rgba(67,91,85,.70);border-color:#85968C}
+html[data-nt-theme="graphite"] .nt-osm-detail-sheet{background:rgba(67,91,85,.40);border-color:rgba(133,150,140,.82)}
+html[data-nt-theme="graphite"] .nt-legend-dialog{background:rgba(67,91,85,.94);border-color:rgba(133,150,140,.77)}
+html[data-nt-theme="graphite"] .nt-dialog{background:#435B55;color:#F7F9F6;border-color:#85968C}
+html[data-nt-theme="graphite"] .nt-dialog .secondary,html[data-nt-theme="graphite"] .nt-tool-panel-head button{background:#526861;border-color:#85968C;color:#F7F9F6}
+html[data-nt-theme="graphite"] .nt-dialog .nt-route-open{background:#626D35;color:#F7F9F6}
+html[data-nt-theme="graphite"] #map .leaflet-control-zoom a{background:rgba(67,91,85,.40);border-color:rgba(247,249,246,.90);color:#F7F9F6;text-shadow:0 1px 3px #25332f}
+html[data-nt-theme="graphite"] #map .leaflet-control-zoom a.leaflet-disabled{color:#bcc5b6}
+html[data-nt-theme="graphite"] #gap-sketch-tools{background:rgba(67,91,85,.94);border-color:#85968C}
+@media(max-width:800px){
+html[data-nt-theme="graphite"] header{background:rgba(67,91,85,.76)}
+html[data-nt-theme="graphite"] .panel#planner-sheet{background:rgba(67,91,85,.82);border-color:rgba(133,150,140,.78)}
+html[data-nt-theme="graphite"] #planner-sheet .sheet-chrome,html[data-nt-theme="graphite"] .panel#planner-sheet .card{background:rgba(67,91,85,.68)}
+}
+
+/* Graphite preview refinement after mobile comparison. */
+html[data-nt-theme="graphite"] header a{color:#F7F9F6}
+html[data-nt-theme="graphite"] #named-routes-list li{background:#354944}
+html[data-nt-theme="graphite"] .nt-map-tools .nt-tool-tile svg{filter:drop-shadow(0 1px 1px #25332f)}
+html[data-nt-theme="graphite"] #route-modes button{border-color:rgba(247,249,246,.85)}
+html[data-nt-theme="graphite"] #map .leaflet-control-zoom{border-color:rgba(247,249,246,.90)}
+#map{background-color:#e3e8e4;background-image:linear-gradient(#bdc9c0 1px,transparent 1px),linear-gradient(90deg,#bdc9c0 1px,transparent 1px);background-size:28px 28px}
+</style></head>
+<body><svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true">
+<symbol id="nt-car" viewBox="0 0 64 64"><path fill="currentColor" fill-rule="evenodd" d="M4.9,18.9 L4.9,22.7 L9.7,23.2 L10.2,26.1 L9.2,28.4 L6.4,28.9 L4.5,30.3 L4.5,37.0 L14,37 L15.4,39.8 L18.2,39.8 L19.2,40.8 L18.7,43.2 L14.9,43.2 L13.5,41.7 L13,39.4 L4.5,39.4 L4,51.7 L4.5,54.5 L5.9,56 L12.1,56 L13.5,54.5 L14,47.4 L50,47.4 L50.5,54.5 L51.9,56 L57.6,56 L59.5,54.5 L59.5,39.4 L51,39.4 L50.5,42.2 L49.1,43.2 L45.8,43.2 L44.8,42.2 L44.8,40.8 L45.8,39.8 L48.6,39.8 L48.6,38.4 L50,37 L59.5,37 L59.5,30.3 L57.6,28.9 L54.8,28.4 L53.8,25.6 L54.3,23.2 L59.1,22.7 L59.1,18.9 L54.3,18.5 L53.4,21.3 L52.4,20.4 L50.5,10.4 L49.1,8.5 L46.7,7.6 L17.3,7.6 L14.9,8.5 L13.5,10.9 L11.6,19.9 L10.6,21.3 L9.7,20.8 L9.7,18.5 Z M47.7,26.5 L50,26.5 L51.5,27.5 L52.9,30.3 L52.4,32.2 L49.1,34.6 L46.2,33.7 L44.8,31.8 L45.3,28.4 Z M39.6,26.5 L41.5,27.5 L41.5,36.5 L40.5,37.5 L38.6,36.5 L38.6,27.5 Z M36.3,26.5 L38.2,27.5 L38.2,36.5 L37.2,37.5 L35.3,36.5 L35.3,28 Z M33.4,26.5 L34.8,27.5 L34.8,36.5 L33.9,37.5 L32.9,37.5 L32,36 L32.5,27.5 Z M30.1,26.5 L31.5,27.5 L31.5,36.5 L30.6,37.5 L28.7,36 L29.2,27.5 Z M27.3,26.5 L28.7,27.5 L28.7,36.5 L27.7,37.5 L25.8,36.5 L26.3,27.5 Z M23.5,26.5 L25.4,27.5 L25.4,36.5 L24.4,37.5 L22.5,36.5 L22.5,27.5 Z M14,26.5 L17.3,27 L19.2,29.4 L18.7,32.7 L16.3,34.6 L13.5,34.1 L11.1,30.8 L12.1,28 Z M13,20.8 L14.9,12.8 L16.3,10.9 L47.7,10.9 L49.1,12.8 L51,21.8 L13.5,22.3 Z"/></symbol>
+<symbol id="nt-walker" viewBox="0 0 64 64"><path fill="currentColor" fill-rule="evenodd" d="M35.1,15.9 L30.4,15.9 L21.1,20 L19.5,21.8 L16.4,30.3 L16.4,32.5 L17.6,33.7 L19.5,33.7 L21.1,32.5 L23.2,25.9 L24.5,24 L27.6,22.8 L27.9,23.7 L21.7,44 L14.2,55.3 L14.2,57.8 L15.7,59.4 L17.6,59.7 L19.5,58.7 L26.7,47.8 L29.5,39.4 L30.1,39.4 L36.4,45.9 L38.9,58.1 L40.8,59.7 L42.9,59.7 L44.2,58.7 L44.8,57.5 L42,42.8 L34.8,34.7 L34.8,32.8 L37,26.8 L39.2,30.6 L46.7,34 L48,34 L49.2,33.1 L49.5,30.6 L48.9,29.7 L41.7,25.9 L38.6,18.4 L37,16.8 Z M37,4 L35.4,4.6 L33.9,6.2 L32.9,8.4 L32.9,10.3 L33.9,12.4 L35.1,13.7 L37.3,14.6 L38.9,14.6 L40.8,14 L42.6,12.4 L43.6,10.6 L43.6,7.8 L41.4,4.6 L39.8,4 Z"/></symbol>
+<symbol id="nt-trail" viewBox="0 0 64 64"><path fill="currentColor" fill-rule="evenodd" d="M11.7,51.3 L8.7,52.6 L7,54.3 L5.7,57 L9.7,57 L12.7,54 Z M26.1,49.6 L26.5,52.3 L29.8,52.3 L32.8,51.6 L32.2,48.9 L26.5,48.9 Z M14.7,49.9 L15.7,52.6 L19.1,52 L22.8,52 L22.8,48.9 L17.7,48.9 Z M48.6,26.5 L43.2,28.1 L44.2,30.5 L49.6,28.8 Z M28.8,17.4 L26.8,21.1 L27.8,21.8 L25.5,24.8 L26.5,24.8 L26.8,25.5 L24.5,28.5 L27.8,28.5 L28.5,29.1 L28.5,31.5 L29.5,31.5 L29.8,28.5 L33.2,28.1 L30.8,25.5 L31.2,24.8 L32.5,24.8 L30.2,22.1 L30.5,21.4 L31.2,21.4 Z M13.1,10.7 L8,19.1 L10.4,19.8 L5.7,26.1 L9,26.8 L4,33.5 L11.4,33.8 L12,39.5 L14.1,39.5 L14.4,33.8 L22.1,33.8 L16.7,26.8 L20.4,26.5 L15.4,19.8 L18.1,19.4 Z M54.3,6.7 L52,6.7 L49.3,7.7 L47.3,9.7 L46.3,12.7 L46.9,16.4 L53,26.1 L59.7,15.1 L59.7,11.4 L58.7,9.4 L56.3,7.4 Z M52.3,10 L54.6,10.4 L56.3,12.4 L56.3,14.4 L54.3,16.4 L51.3,16.1 L49.6,13.4 L49.9,12 Z"/></symbol>
+<symbol id="nt-route" viewBox="0 0 64 64"><path fill="currentColor" fill-rule="evenodd" d="M32,45.2 L30.4,44.1 L26.5,51.2 L29.8,51.2 Z M7.8,38.6 L5.1,41.3 L4,44.1 L4,46.8 L6.2,51.2 L17.2,51.2 L19.4,47.9 L18.8,41.3 L16.1,38.6 L13.3,37.5 Z M10.6,41.3 L13.9,41.3 L16.1,43.5 L16.1,46.8 L12.8,49.6 L10,49 L7.8,46.8 L7.8,44.1 Z M39.7,36.4 L36.9,36.9 L33.1,40.8 L34.7,42.4 L37.5,39.7 L40.2,38.6 Z M50.1,35.8 L49,33.6 L44.1,34.7 L44.1,36.9 Z M49.6,12.2 L45.7,15 L44.6,17.2 L44.6,22.1 L49,30.4 L52.3,34.2 L58.9,23.2 L59.5,17.7 L56.7,13.3 L54.5,12.2 Z M50.7,15.5 L53.4,15.5 L56.2,18.3 L56.2,21 L53.4,23.8 L50.7,23.8 L47.9,21 L47.9,18.3 Z"/></symbol>
+<symbol id="nt-undo" viewBox="0 0 64 64"><path fill="currentColor" fill-rule="evenodd" d="M4,22.2 L4,24.8 L17,37.9 L20.9,36.6 L20.9,34 L14.4,27.4 L17,24.8 L41.8,24.8 L52.2,31.3 L53.5,41.8 L45.7,49.6 L32.7,49.6 L31.3,54.8 L45.7,54.8 L50.9,52.2 L58.7,41.8 L58.7,34 L56.1,27.4 L47,20.9 L15.7,20.9 L14.4,18.3 L20.9,11.8 L19.6,7.9 Z"/></symbol>
+<symbol id="nt-cancel" viewBox="0 0 64 64"><path fill="currentColor" fill-rule="evenodd" d="M5.6,4 L4,8.8 L24.8,31.2 L4,52 L4,55.2 L8.8,58.4 L31.2,36 L55.2,58.4 L58.4,52 L37.6,29.6 L58.4,8.8 L58.4,5.6 L50.4,5.6 L31.2,24.8 L10.4,4 Z"/></symbol>
+<symbol id="nt-download" viewBox="0 0 64 64"><path fill="currentColor" fill-rule="evenodd" d="M55.3,41.8 L54.4,54.9 L59.1,54.9 L59.1,43.7 Z M4.9,41.8 L4,54.9 L8.7,54.9 L8.7,43.7 Z M32,8.2 L29.2,9.1 L29.2,39 L28.3,39.9 L18.9,30.6 L15.2,33.4 L31.1,50.2 L46.9,34.3 L46.9,32.5 L44.1,30.6 L34.8,39.9 L33.9,39 L33.9,10.1 Z"/></symbol>
+<symbol id="nt-trash" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M5 6l1 14h12l1-14M10 10v6M14 10v6"/></g></symbol><symbol id="nt-folder" viewBox="0 0 24 24"><path d="M3 6h7l2 2h9v12H3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol></svg><header><div><strong>NORDIC TRAIL</strong><small>TEST SYNTETYCZNY · NIE DO NAWIGACJI</small></div><a id="nt-planner-return" href="./">Powrót do mapy</a></header>
+<dialog id="nt-about-dialog" class="nt-dialog" aria-labelledby="nt-about-title"><h2 id="nt-about-title">O aplikacji</h2><h3>Polityka prywatności — routing STAGING</h3><p>Obliczenia online przekazują współrzędne punktów trasy i rodzaj podróży do publicznego demonstracyjnego serwera Valhalla/FOSSGIS. Żądania kontroli drogi mogą też zawierać geometrię obliczonego odcinka. Nazwy punktów i dane konta nie są przesyłane do serwera routingu. Operator może otrzymać zwykłe dane połączenia, np. adres IP.</p><p>To wersja testowa. Używaj tylko publicznych punktów testowych. Zgoda dotyczy bieżącej sesji planera; możesz ją wycofać tutaj w dowolnym momencie. Wyłączenie obliczeń nie usuwa zapisanych tras ani danych już przekazanych. Bez zgody trasa pozostaje szkicem.</p><label class="layer" style="display:flex;align-items:flex-start;gap:12px"><input id="route-consent" type="checkbox" autocomplete="off" style="width:22px;min-height:22px;height:22px;flex:none;margin-top:3px"> <span>Zgadzam się na obliczenia online w tej sesji.</span></label><p class="hint">Po włączeniu możesz wybrać „Przelicz ponownie” w opcjach dodatkowych; kolejne etapy mogą być obliczane automatycznie.</p><button type="button" id="nt-about-close" class="secondary" style="width:100%">Zamknij</button></dialog>
+<dialog id="save-dialog" class="nt-dialog" aria-labelledby="save-dialog-title"><form id="save-route-form"><h2 id="save-dialog-title">Zapisz trasę</h2><label for="save-route-name">Nazwa trasy</label><input id="save-route-name" maxlength="100" autocomplete="off" placeholder="Np. Wędrówka nad jeziorem" required><p>Trasa i ukończone ręczne szkice zostaną zapisane lokalnie w tej przeglądarce. Kolejny zapis tej samej nazwy otrzyma numer wersji; poprzednie zapisy pozostaną bez zmian.</p><p id="save-gap-summary" role="status"></p><p>Ręczne szkice nie są potwierdzonymi ścieżkami i nie są dodawane do GPX.</p><p id="save-route-error" role="alert" hidden></p><div class="buttons" id="save-normal-actions"><button type="button" id="save-route-back" class="secondary">Wróć</button><button type="submit">Zapisz trasę</button></div></form></dialog>
+<dialog id="gap-sketch-close-dialog" class="nt-dialog" aria-labelledby="gap-sketch-close-title"><h2 id="gap-sketch-close-title">Niezapisane zmiany szkicu</h2><p id="gap-sketch-close-note">Czy chcesz zapisać zmiany przed zamknięciem?</p><div class="buttons"><button type="button" id="gap-sketch-close-save">Zapisz szkic</button><button type="button" class="secondary" id="gap-sketch-close-discard">Odrzuć zmiany</button><button type="button" class="secondary" id="gap-sketch-close-continue" autofocus>Kontynuuj edycję</button></div></dialog>
+<dialog id="trips-dialog" class="nt-dialog" aria-labelledby="trips-dialog-title"><h2 id="trips-dialog-title">Moje trasy</h2><p>Trasy i ręczne szkice zapisane w tej przeglądarce.</p><ul id="named-routes-list"></ul><button id="close-trips-dialog" type="button" class="secondary" style="width:100%">Zamknij</button></dialog>
+<main><section class="map-section" aria-label="Mapa planowania"><div class="map-area"><div id="map"></div><nav id="nt-planner-map-tools" class="nt-map-tools" aria-label="Narzędzia mapy">
+<button id="nt-plan-layers-btn" type="button" class="nt-tool-tile" title="Warstwy" aria-label="Warstwy" aria-controls="nt-plan-layers-box" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/></svg></button>
+<button id="nt-plan-tools-btn" type="button" class="nt-tool-tile" title="Narzędzia i moje trasy" aria-label="Narzędzia i moje trasy" aria-controls="nt-plan-menu-box" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+<button id="nt-plan-search-btn" type="button" class="nt-tool-tile" title="Szukaj" aria-label="Szukaj" aria-controls="nt-plan-search-box" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.8" cy="10.8" r="6.6"/><path d="m16 16 5.3 5.3"/></svg></button>
+<button id="nt-plan-locate-btn" type="button" class="nt-tool-tile" title="Moja lokalizacja" aria-label="Moja lokalizacja"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg></button>
+<button type="button" id="nt-legend-open" class="nt-tool-tile nt-legend-toggle" title="Legenda mapy" aria-label="Legenda mapy" aria-haspopup="dialog" aria-controls="nt-map-legend" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M9 5h11M9 12h11M9 19h11"/><circle cx="4" cy="5" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="19" r="1"/></svg></button>
+</nav>
+<div id="nt-plan-layers-box" class="nt-map-tool-panel" hidden>
+<div class="nt-tool-panel-head"><strong>Warstwy mapy</strong><button id="nt-plan-layers-close" type="button" aria-label="Zamknij warstwy">×</button></div>
+<p>Włącz lub ukryj elementy mapy. Nie usuwa to trasy ani punktów.</p>
+<label class="layer"><input type="checkbox" id="nt-plan-layer-drive" checked> Trasa samochodem</label>
+<label class="layer"><input type="checkbox" id="nt-plan-layer-walk" checked> Trasa pieszo</label>
+<label class="layer"><input type="checkbox" id="nt-plan-layer-points" checked> Punkty trasy</label>
+<div class="nt-osm-group" aria-label="Obserwacje OpenStreetMap z obszaru Tumba–Lida">
+<p class="nt-layer-intro"><strong>OSM — Tumba–Lida (pilotaż)</strong></p>
+<label class="nt-layer-option" for="nt-osm-barriers-layer"><span>Szlabany i przeszkody<small>29 oznaczeń społeczności OSM</small></span><input type="checkbox" id="nt-osm-barriers-layer"></label>
+<label class="nt-layer-option" for="nt-osm-roads-layer"><span>Drogi — tagi ograniczeń<small>26 odcinków, środki orientacyjne</small></span><input type="checkbox" id="nt-osm-roads-layer"></label>
+<label class="nt-layer-option" for="nt-osm-paths-layer"><span>Ścieżki piesze i rowerowe<small>11 odcinków, oddzielonych od dróg</small></span><input type="checkbox" id="nt-osm-paths-layer"></label>
+<button type="button" id="nt-osm-area-btn" class="nt-osm-area-btn">Pokaż Tumba–Lida na mapie</button>
+<p id="nt-osm-status" class="nt-osm-status" role="status" aria-live="polite">Warstwy OSM są wyłączone. Dane wczytamy po włączeniu jednej z nich; nie wymagają logowania.</p>
+<p class="nt-layer-intro">Z daleka oznaczenia OSM są grupowane. Przy dużym zbliżeniu dotknij grupy nakładających się pinezek, aby je rozsunąć; cienkie linie wskazują ich zapisane położenie. Dla dróg i ścieżek są to jedynie przybliżone środki odcinków.</p>
+</div>
+</div>
+<section id="nt-osm-detail-sheet" class="nt-osm-detail-sheet" role="dialog" aria-modal="false" aria-labelledby="nt-osm-detail-title" hidden>
+<div class="nt-osm-detail-heading"><h2 id="nt-osm-detail-title">Obserwacja OSM</h2><button type="button" id="nt-osm-detail-close" aria-label="Zamknij kartę OSM">×</button></div>
+<p id="nt-osm-detail-kind" class="nt-osm-micro">Dane niezweryfikowane</p>
+<div id="nt-osm-detail-meta" class="nt-osm-meta"></div>
+<h3 id="nt-osm-detail-surface-title" hidden>Nawierzchnia według OSM</h3>
+<div id="nt-osm-detail-surface" class="nt-osm-meta" hidden></div>
+<h3>Oznaczenia zapisane w OSM</h3><div id="nt-osm-detail-tags" class="nt-osm-tags"></div>
+<p><a id="nt-osm-original" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">Otwórz oryginalny wpis OSM</a></p>
+<p id="nt-osm-private-access" class="nt-osm-warning" hidden><strong>Uwaga — ograniczony dostęp według OSM (access=private).</strong> Ten tag nie przesądza sam o prawie przejścia pieszego w Szwecji (allemansrätten). Sprawdź oznakowanie, lokalne warunki i obowiązujące przepisy.</p>
+<p class="nt-osm-warning"><strong>Dostępność prawna: niezweryfikowana.</strong> Tagi OSM nie zastępują oznakowania ani obowiązujących przepisów. <span id="nt-osm-warning-context">Środki odcinków nie określają prawnego zasięgu ograniczenia.</span></p>
+</section>
+<div id="nt-plan-menu-box" class="nt-map-tool-panel" hidden><div class="nt-tool-panel-head"><strong>Narzędzia</strong><button id="nt-plan-menu-close" type="button" aria-label="Zamknij menu">×</button></div><button type="button" id="nt-plan-new-route" class="secondary nt-plan-submit">＋ Nowa trasa</button><button type="button" id="nt-plan-my-routes" class="secondary nt-plan-submit"><svg class="ui-icon" aria-hidden="true"><use href="#nt-folder"/></svg>Moje trasy</button><button type="button" id="nt-plan-current-tools" class="secondary nt-plan-submit">Edytor tras</button><button type="button" id="nt-plan-about" class="secondary nt-plan-submit">O aplikacji</button></div>
+<form id="nt-plan-search-box" class="nt-map-tool-panel" hidden>
+<div class="nt-tool-panel-head"><strong>Szukaj w wyprawie</strong><button id="nt-plan-search-close" type="button" aria-label="Zamknij wyszukiwanie">×</button></div>
+<label for="nt-plan-search-input">Punkt lub współrzędne</label><input id="nt-plan-search-input" maxlength="120" placeholder="Np. Punkt 2 lub 59.31, 18.06" required autocomplete="off">
+<button type="submit" class="nt-plan-submit">Pokaż na mapie</button>
+<p id="nt-plan-search-status" role="status" hidden></p>
+<p>Przeszukuje punkty tej wyprawy i współrzędne. Bez wysyłania zapytania do zewnętrznej wyszukiwarki.</p>
+</form>
+<div id="route-modes" class="stage-buttons" role="group" aria-label="Rodzaj planowanej trasy"><button id="add-drive-stage" type="button" class="secondary" aria-pressed="false" aria-label="Narzędzia trasy samochodowej" title="Trasa samochodowa"><svg class="ui-icon" aria-hidden="true"><use href="#nt-car"/></svg><span>Samochód</span></button><button id="add-walk-stage" type="button" class="secondary" aria-pressed="false" aria-label="Narzędzia trasy pieszej" title="Trasa piesza"><svg class="ui-icon" aria-hidden="true"><use href="#nt-walker"/></svg><span>Pieszo</span></button></div></div><div class="buttons map-fit-actions"><button id="fit-trip" type="button" class="secondary">◎ Pokaż całą wyprawę</button></div><p class="hint">Samochód: niebieska ciągła · Pieszo: zielona przerywana · Szkic: jaśniejsza linia kropkowana.</p></section>
+<div id="save-toast" role="status" aria-live="polite" aria-atomic="true" hidden></div>
+<div id="gap-sketch-tools" role="region" aria-label="Ręczny szkic brakującego dojścia" hidden>
+<div class="gap-sketch-header"><strong>Ręczny szkic</strong><button type="button" id="gap-sketch-close" aria-label="Zamknij ręczny szkic" title="Zamknij">×</button></div>
+<p id="gap-sketch-hint">Dotknij mapy, aby dodać pierwszy punkt szkicu. To szkic, nie potwierdzona ścieżka.</p>
+<button type="button" class="secondary" id="gap-sketch-delete" hidden>Usuń punkt</button>
+<div class="buttons"><button type="button" class="secondary" id="gap-sketch-undo">Cofnij zmianę</button><button type="button" class="secondary" id="gap-sketch-cancel">Anuluj</button><button type="button" id="gap-sketch-finish">Zapisz szkic</button></div>
+</div>
+<div class="panel" id="planner-sheet" data-sheet="closed">
+<div class="sheet-chrome">
+<button id="sheet-handle" type="button" class="sheet-handle" aria-controls="sheet-more" aria-expanded="false" aria-label="Rozwiń narzędzia"><span class="sheet-grip" aria-hidden="true"></span><span id="sheet-chevron" class="sheet-chevron" aria-hidden="true">⌃</span></button><button id="sheet-close-all" type="button" aria-label="Schowaj panel planowania" title="Schowaj panel planowania">×</button>
+<div class="sheet-heading"><strong id="sheet-mode-title">Edytor tras</strong><span id="sheet-prompt">Wybierz rodzaj trasy na mapie</span></div>
+<div class="quick-actions" role="group" aria-label="Podstawowe narzędzia etapu"><button type="button" id="quick-start" class="secondary">Start</button><button type="button" id="quick-point" class="secondary">Punkt<br>pośredni</button><button type="button" id="quick-goal" class="secondary">Cel</button><button type="button" id="quick-done">Zapisz</button></div>
+<div class="quick-history" role="group" aria-label="Historia i nowa trasa"><button id="quick-undo" type="button" class="secondary" aria-label="Cofnij" title="Cofnij"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5 3 11l6 6M3 11h10a7 7 0 0 1 7 7"/></svg>Cofnij</button><button id="quick-redo" type="button" class="secondary" aria-label="Ponów" title="Ponów"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 6 6-6 6M21 11H11a7 7 0 0 0-7 7"/></svg>Ponów</button><button id="quick-new-trip" type="button" class="secondary">＋ Nowa trasa</button></div>
+<button id="quick-parking-action" type="button" class="secondary" hidden></button>
+<div id="quick-return-tools" hidden><label for="quick-return-target">Lub wybierz miejsce powrotu (od razu doda cel)</label><select id="quick-return-target" aria-label="Miejsce powrotu"></select></div>
+<button id="quick-delete-route" type="button" class="secondary" disabled><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/></g></svg>Usuń z mapy</button>
+<p id="auto-route-status" role="status" aria-live="polite" hidden></p>
+</div>
+<div id="sheet-more">
+<section class="card"><h1>Podsumowanie wyprawy</h1>
+<label for="trip-name">Nazwa wyprawy</label><input id="trip-name" maxlength="100" value="Nowa wyprawa">
+ <div class="buttons"><button id="start-pick" type="button">+ Dodaj punkt początkowy</button><button id="cancel-pick" type="button" class="secondary" hidden>Anuluj wybór punktu</button></div>
+ <div class="buttons"><button id="toggle-trip-editor" type="button" class="edit-primary" aria-controls="trip-edit-section" aria-expanded="false" disabled>✎ Edycja trasy</button></div>
+<p id="notice" role="status" aria-live="polite">Wybierz punkt początkowy, a następnie dodaj etap samochodowy lub pieszy.</p>
+<div class="stat"><span>Punkty całej wyprawy:</span><b id="count">0</b></div>
+<div id="route-results" hidden><div class="stat"><span>Samochód (OSM / szkic):</span><b id="drive-km">0 km</b></div><div class="stat"><span>Pieszo (OSM / szkic):</span><b id="walk-km">0 km</b></div><p class="hint">Dystanse obliczone z dróg OSM lub po linii prostej dla nieobliczonych szkiców.</p></div></section>
+<section class="card" id="editor" hidden><h2>Edytuj punkt</h2><p id="coords" class="hint"></p>
+<label for="point-name">Nazwa</label><input id="point-name" maxlength="80">
+<label for="point-kind">Rodzaj</label><select id="point-kind"><option value="start">Start</option><option value="parking">Parking</option><option value="stop">Postój</option><option value="view">Widok</option><option value="camp">Biwak</option><option value="finish">Meta</option></select>
+<div id="travel-row"><label for="point-mode">Rodzaj etapu od poprzedniego punktu</label><div class="point-mode-choice"><svg class="ui-icon" aria-hidden="true"><use id="point-mode-icon" href="#nt-walker"/></svg><select id="point-mode"><option value="drive">Samochód</option><option value="walk">Pieszo</option></select></div></div>
+<div class="buttons"><button id="save-point" type="button">Zapisz punkt</button><button id="close-editor" type="button" class="secondary">Zamknij</button></div><button id="delete-point" type="button" class="nt-danger"><svg class="ui-icon" aria-hidden="true"><use href="#nt-trash"/></svg>Usuń punkt</button></section>
+<div hidden><input id="visible-drive" type="checkbox" checked><input id="visible-walk" type="checkbox" checked></div>
+<section class="card" id="trip-edit-section" hidden><h2><svg class="ui-icon" aria-hidden="true"><use href="#nt-trail"/></svg> Edycja trasy</h2><p class="hint">W trybie edycji możesz przeciągać pojedyncze punkty bezpośrednio na mapie. Przeciągaj tylko pinezkę, nie linię. Zmienione odcinki zostaną automatycznie przeliczone, jeśli wyrażono zgodę. Możesz użyć Cofnij.</p></section>
+<details class="card nt-accordion" id="point-list-section"><summary><span>Kolejność punktów</span><small id="point-list-count"></small></summary><div class="nt-accordion-body"><ol id="points"></ol><p id="empty" class="hint">Brak punktów. Dodaj pierwszy na mapie.</p>
+ <details id="advanced-route"><summary>Przywróć szkic trasy</summary><p class="hint">Powrót do szkicu usuwa wyznaczone odcinki OSM tylko z bieżącej edycji.</p><button type="button" id="clear-routes" class="secondary">Wróć do szkicu</button></details></div></details>
+<details class="card nt-accordion" id="route-compute-options" hidden><summary><span>Obliczanie trasy – opcje dodatkowe</span></summary><div class="nt-accordion-body">
+<button type="button" class="secondary" id="nt-about-routing-open">O aplikacji · ustawienia prywatności</button>
+<div class="buttons"><button type="button" id="compute-routes"><svg class="ui-icon" aria-hidden="true"><use href="#nt-route"/></svg><span id="route-button-label">Przelicz ponownie</span></button></div><p class="hint" id="route-budget-status" role="status" aria-live="polite"></p>
+</div></details><section class="card" aria-label="Anulowanie planowania"><div class="buttons"><button type="button" id="undo-step" class="secondary" style="display:none" hidden disabled>Cofnij</button><button type="button" id="cancel-planning" class="secondary"><svg class="ui-icon" aria-hidden="true"><use href="#nt-cancel"/></svg>Anuluj</button></div>
+<p id="routing-status" role="status" aria-live="polite" hidden></p></section>
+<details class="card nt-accordion nt-accordion-warning" id="important-limits-section"><summary><span>Ważne ograniczenia</span><small>Dostępność i prawo przejazdu lub przejścia niepotwierdzone.</small></summary><div class="nt-accordion-body"><p class="warning">To testowy planer tras i szkiców, nie nawigacja. Planer nie sprawdza dróg, znaków, prawa przejazdu ani dostępności biwaku. Jazda poza drogami jest w Szwecji co do zasady zabroniona na gruncie bezśnieżnym. Weryfikuj warunki i ograniczenia na miejscu.</p><p class="hint">Mapa OpenStreetMap wymaga internetu. Brak funkcji offline w tym prototypie.</p></div></details>
+<details class="card nt-accordion" id="route-audit-card" aria-label="Brakujące fragmenty trasy"><summary><span>Brakujące fragmenty trasy</span><small id="route-audit-summary" role="status"></small></summary><div class="nt-accordion-body">
+<p id="route-audit-head" role="status"></p><ol id="route-audit-list"></ol>
+<p class="hint"><strong>Co oznaczają linie?</strong> Zielona — wyznaczona trasa. Pomarańczowa przerywana — miejsce, w którym trasa nie dochodzi do punktu. Fioletowa przerywana — Twój ręczny szkic. Pomarańczowe i fioletowe fragmenty nie są potwierdzonymi ścieżkami i nie są dodawane do GPX.</p>
+<p class="hint">Pokazane odległości są mierzone w linii prostej — nie oznaczają długości istniejącej ścieżki. Ostrzegamy, jeśli przerwa przekracza 50 m. Nawet gdy trasa kończy się blisko punktu, sprawdź dojście w terenie.</p>
+<details id="route-audit-advanced"><summary>Dodatkowe sprawdzenie trasy (test)</summary><div class="buttons"><button type="button" id="test-radius" class="secondary">Sprawdź, czy jest bliższa ścieżka</button></div><p class="hint">To próba ponownego wyszukania trasy przy mniejszym obszarze dopasowania punktów (50 m). Test wymaga włączenia obliczeń online w „O aplikacji”. Nie zmienia zapisanej trasy.</p><p id="radius-test-status" role="status" aria-live="polite" hidden></p></details>
+</div></details>
+<details class="card nt-accordion" id="road-check-card" hidden aria-label="Kontrola klasyfikacji dróg"><summary><span>Kontrola dróg – test OSM</span><small id="road-check-status" role="status" aria-live="polite"></small></summary><div class="nt-accordion-body"><p class="hint">Wersja 2 · kontrola geometrii Polyline6</p><p class="hint">Kontrola informacyjna etapów samochodowych. Nie zmienia przebiegu ani nie potwierdza prawa przejazdu. NVDB, szlabany i STFS nie są jeszcze sprawdzane. Tylko publiczne punkty testowe, nie prywatne adresy.</p><button type="button" id="road-check-run" class="secondary">Sprawdź klasyfikację dróg</button><ol id="road-check-list"></ol></div></details><details class="card nt-accordion" id="save-export-section"><summary><span>Zapis i eksport</span></summary><div class="nt-accordion-body"><p id="gpx-export-audit" role="status" class="hint">Eksport nie łączy automatycznie przerw między odcinkami.</p>
+<div class="export-actions"><button id="open-my-trips" type="button" class="secondary"><svg class="ui-icon" aria-hidden="true"><use href="#nt-folder"/></svg>Moje trasy</button><div class="export-stack"><button id="export-gpx" type="button" class="secondary"><svg class="ui-icon" aria-hidden="true"><use href="#nt-download"/></svg>Pobierz plik trasy</button><p class="small-note">GPX zawiera tylko wyznaczone odcinki, każdy osobno, oraz punkty wyprawy. Brakujące fragmenty i ręczne szkice nie są śladami.</p></div></div>
+ <p id="action-status" role="status" aria-live="polite" aria-atomic="true" hidden></p>
+<p class="hint">Trasy są zapisywane lokalnie w tej przeglądarce.</p></div></details>
+
+</div></div></main>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="../staging-trips/route-model.js"></script>
+<script src="../staging-trips/routing-core.js"></script>
+<script src="../staging-trips-integrated/integration-model.js"></script>
+<script src="../staging-trips-integrated/marker-groups.js"></script><script src="../staging-road-access-audit-20261124/road-access-core.js?v=local-access2"></script><script src="./planner-road-audit.js?v=2"></script>
+<script>
+'use strict';
+(()=>{
+const M=window.NordicTripModel,R=window.NordicRoutingCore,I=window.NordicIntegratedTrip,G=window.NordicMarkerGroups;
+const el=id=>document.getElementById(id);
+const OLD_TEST_STORAGE={getItem(key){return localStorage.getItem('nt-gap-fixture-isolated-v1:old:'+key);}};
+const ARCHIVE_KEY='nt-gap-fixture-isolated-v1:nt-integrated-preview-named-trips-20261123-v1';
+const PRE_INTEGRATION_ARCHIVE_KEY='nt-gap-fixture-isolated-v1:nt-nordic-trail-gpx-audit-20261123-v1';
+const PRIOR_SAVE_ARCHIVE_KEY='nt-gap-fixture-isolated-v1:nt-nordic-trail-gap-save-20261123-v1';
+const OLD_EDIT_ARCHIVE_KEY='nt-gap-fixture-isolated-v1:nt-nordic-trail-gap-edit-20261123-v1';
+const PREVIOUS_ARCHIVE_KEY='nt-gap-fixture-isolated-v1:nt-nordic-trail-gap-manual-test-20261123-v1';
+const FIRST_NAMED_ARCHIVE_KEY='nt-gap-fixture-isolated-v1:nt-nordic-trail-gap-visual-20261123-v1';
+const EARLIER_ARCHIVE_KEY='nt-gap-fixture-isolated-v1:nt-nordic-trail-endpoint-audit-20261123-v1';
+const ORIGINAL_NAMED_ARCHIVE_KEY='nt-gap-fixture-isolated-v1:nt-nordic-trail-named-preview-20261123-v1';
+const TEST_STORAGE={
+ getItem(key){return localStorage.getItem('nt-gap-fixture-isolated-v1:working:'+key);},
+ setItem(key,value){localStorage.setItem('nt-gap-fixture-isolated-v1:working:'+key,value);}
+};
+const ROUTER='https://valhalla1.openstreetmap.de/route',MAX_CALLS=6,MAX_SEGMENTS=4,MIN_INTERVAL=1650;
+let trip=M.emptyTrip(),routes=Object.create(null),selected=null,picking=false,map=null,lines=null,pins=null,gapLines=null,manualGapLines=null;
+let currentRouteId=null,editingRouteId=null,closeBaseline=null;
+let spiderOpen=false;
+ let roadCheckKey=null,roadCheckReport=null;
+ let autoAttemptKey=null;
+ let busy=false,calls=0,lastRequestTime=0,pendingMode='drive',pendingKind='stop',activeMode=null,showResults=false;
+const history=[],redoHistory=[];
+const manualGapDrafts=Object.create(null); // Serialized with named route only after explicit save
+let activeGapDraft=null,selectedGapViaIndex=null;
+let toastTimer=null;
+
+const MAP_TAP_DELAY=420,MAP_TAP_RADIUS=24;
+let queuedMapTap=null,lastMapPointer=null;
+function sameMapTap(a,b){
+ return a.type===b.type&&b.time-a.time>=0&&b.time-a.time<=MAP_TAP_DELAY&&Math.hypot(a.x-b.x,a.y-b.y)<=MAP_TAP_RADIUS;
+}
+function cancelMapTap(){if(queuedMapTap){clearTimeout(queuedMapTap.timer);queuedMapTap=null;}}
+function routeTapState(){return {trip,picking,pendingKind,pendingMode,activeGapDraft,selectedGapViaIndex,spiderOpen};}
+function validMapTap(s){return !busy&&s.trip===trip&&s.picking===picking&&s.pendingKind===pendingKind&&s.pendingMode===pendingMode&&s.activeGapDraft===activeGapDraft&&s.selectedGapViaIndex===selectedGapViaIndex&&s.spiderOpen===spiderOpen;}
+function guardedMapTap(event,action){
+ const original=event.originalEvent;
+ const remembered=lastMapPointer&&performance.now()-lastMapPointer.time<1500?lastMapPointer.type:null;
+ const type=original?.pointerType||remembered||(original?.sourceCapabilities?.firesTouchEvents?'touch':'mouse');
+ if(!original||original.detail===0||type==='touch'||(type!=='mouse'&&type!=='pen')){cancelMapTap();action();return;}
+ const point=map.mouseEventToContainerPoint(original);
+ const tap={type,time:performance.now(),x:point.x,y:point.y,point,state:routeTapState(),action};
+ if(queuedMapTap){
+  const first=queuedMapTap;cancelMapTap();
+  if(sameMapTap(first,tap)&&validMapTap(first.state)){map.closePopup();map.setZoomAround(tap.point,Math.min(map.getMaxZoom(),map.getZoom()+1));return;}
+  if(validMapTap(first.state))first.action();
+  if(!validMapTap(tap.state))return;
+ }
+ tap.timer=setTimeout(()=>{if(queuedMapTap!==tap)return;queuedMapTap=null;if(validMapTap(tap.state))tap.action();},MAP_TAP_DELAY);
+ queuedMapTap=tap;
+}
+function initMapTapGuard(){
+ const container=map.getContainer();
+ container.addEventListener('pointerdown',event=>{lastMapPointer={type:event.pointerType,time:performance.now()};if(event.pointerType==='touch')cancelMapTap();},true);
+ container.addEventListener('pointercancel',cancelMapTap,true);
+ document.addEventListener('pointerdown',event=>{if(!container.contains(event.target))cancelMapTap();},true);
+ map.on('movestart zoomstart dragstart',cancelMapTap);
+}
+
+function showToast(text,error=false){
+ const t=el('save-toast');t.textContent=text;t.classList.toggle('error',error);t.hidden=false;
+ if(toastTimer)clearTimeout(toastTimer);toastTimer=setTimeout(()=>{t.hidden=true;},4500);
+}
+function captureHistory(){
+ return {trip:JSON.parse(JSON.stringify(trip)),routes:JSON.parse(JSON.stringify(routes)),showResults,
+  manualGaps:JSON.parse(JSON.stringify(manualGapDrafts)),currentRouteId,editingRouteId,activeMode,pendingMode};
+}
+function pushHistory(stack,state){stack.push(state);if(stack.length>25)stack.shift();}
+function remember(){pushHistory(history,captureHistory());redoHistory.length=0;}
+function resetHistory(){history.length=0;redoHistory.length=0;}
+function restoreHistory(state){
+ trip=state.trip;routes=state.routes;showResults=state.showResults;currentRouteId=state.currentRouteId;editingRouteId=state.editingRouteId;
+ activeMode=state.activeMode;pendingMode=state.pendingMode;pendingKind='stop';autoAttemptKey=routeGeometryKey();
+ clearManualGapDrafts();Object.assign(manualGapDrafts,state.manualGaps);
+ el('auto-route-status').hidden=true;el('routing-status').hidden=true;
+ // Undo/redo restore route data, not the user's current viewport.
+ closeEditor();pick(false);refresh();
+}
+function stepHistory(from,to,notice){
+ if(busy||activeGapDraft||!from.length)return;
+ cancelMapTap();pushHistory(to,captureHistory());restoreHistory(from.pop());
+ message('notice',notice);showToast(notice);
+}
+function message(id,text,error=false){
+ const node=el(id);node.textContent=text;node.classList.toggle('error',error);node.hidden=false;
+}
+function clearStatus(){el('action-status').hidden=true;el('action-status').textContent='';}
+function km(n){return n.toLocaleString('pl-PL',{minimumFractionDigits:1,maximumFractionDigits:1})+' km';}
+function button(name,callback,disabled=false){
+ const b=document.createElement('button');b.type='button';b.textContent=name;
+ b.className='secondary';b.disabled=disabled;b.addEventListener('click',callback);return b;
+}
+function pick(yes){
+ cancelMapTap();
+ if(spiderOpen)drawMarkers();
+ if(yes&&map)map.closePopup();
+ picking=yes;el('start-pick').textContent=yes?'Wskaż miejsce na mapie':'+ Dodaj punkt początkowy';
+ el('cancel-pick').hidden=!yes;
+ if(map)map.getContainer().style.cursor=yes?'crosshair':'';
+ updateQuick();
+}
+function syncModeTiles(){
+ const sheet=el('planner-sheet');
+ document.documentElement.style.setProperty('--nt-visible-sheet-height',sheet.getBoundingClientRect().height+'px');
+}
+function setSheet(level,preserveHeight=false){
+ const sheet=el('planner-sheet');
+ if(!preserveHeight)sheet.style.removeProperty('--nt-sheet-height');
+ sheet.dataset.sheet=level;
+ syncModeTiles();
+ const expanded=level==='expanded',handle=el('sheet-handle');
+ handle.setAttribute('aria-expanded',String(expanded));
+ handle.setAttribute('aria-label',expanded?'Zwiń narzędzia':'Rozwiń narzędzia');
+ el('sheet-chevron').textContent=expanded?'⌄':'⌃';
+ if(expanded)sheet.scrollTop=0;
+}
+function updateQuick(){
+ for(const [id,mode] of [['add-drive-stage','drive'],['add-walk-stage','walk']]){
+  const active=mode===activeMode;
+  el(id).classList.toggle('active',active);
+  el(id).setAttribute('aria-pressed',String(active));
+  el(id).disabled=busy||trip.waypoints.length>=M.MAX_POINTS;
+ }
+ el('sheet-mode-title').textContent=activeMode==='walk'?'Edytor tras · pieszo':activeMode==='drive'?'Edytor tras · samochód':'Edytor tras';
+ el('sheet-prompt').textContent=picking?(pendingKind==='start'?'Wskaż start na mapie':pendingKind==='finish'?'Wskaż cel na mapie':'Dotykaj mapy, aby dodawać punkty'):'Wybierz działanie, a następnie miejsce na mapie';
+ el('quick-start').disabled=busy||trip.waypoints.length>0;
+ el('quick-point').disabled=busy||!activeMode||!trip.waypoints.length||trip.waypoints.length>=M.MAX_POINTS;
+ el('quick-goal').disabled=busy||!activeMode||!trip.waypoints.length||trip.waypoints.length>=M.MAX_POINTS;
+ el('quick-undo').disabled=busy||!!activeGapDraft||!history.length;
+ el('quick-redo').disabled=busy||!!activeGapDraft||!redoHistory.length;
+ el('quick-new-trip').disabled=busy||!!activeGapDraft;
+ el('nt-plan-new-route').disabled=busy||!!activeGapDraft;
+ const complete=isCompleteRoute();
+ updateParkingAction();
+ el('quick-done').disabled=busy||picking||!complete;
+ el('quick-delete-route').disabled=busy||!complete||!!activeGapDraft;
+ el('delete-point').disabled=busy||!selected;
+ const segs=segments(),remaining=segs.filter(x=>x.status!=='routed'),done=segs.length>0&&!remaining.length;
+ const routeBtn=el('compute-routes');
+ const gaps=endpointAudit(segs).some(x=>x.warning);
+ el('route-compute-options').hidden=!segs.length;
+ const available=Math.max(0,MAX_CALLS-calls),exhausted=available===0;
+ routeBtn.disabled=busy||!segs.length||(done&&!gaps)||(!done&&exhausted);
+ const budget=el('route-budget-status');
+ budget.textContent='Pozostałe zapytania testowe: '+available+' z '+MAX_CALLS+'.';
+ budget.classList.toggle('warning',exhausted);
+ routeBtn.classList.toggle('done',done&&!gaps);
+ routeBtn.classList.toggle('gap-warning',done&&gaps);
+ el('route-button-label').textContent=busy?'Obliczanie…':done&&gaps?'Zobacz brakujące fragmenty':done?'Trasa obliczona':exhausted?'Wykorzystano limit zapytań':'Przelicz ponownie';
+ for(const [id,kind] of [['quick-start','start'],['quick-point','stop'],['quick-goal','finish']]){
+  el(id).classList.toggle('active',picking&&pendingKind===kind);
+ }
+}
+function chooseMode(mode){
+ if(busy)return;
+ if(activeMode===mode&&el('planner-sheet').dataset.sheet!=='closed'&&window.matchMedia('(max-width:800px)').matches){setSheet('closed');return;}
+ if(picking&&pendingKind==='start'){activeMode=mode;pendingMode=mode;setSheet('compact');updateQuick();return;}
+ activeMode=mode;pendingMode=mode;pendingKind='stop';
+ closeEditor();pick(false);setSheet('compact');updateQuick();
+ message('notice',trip.waypoints.length?'Wybierz Punkt pośredni lub Cel, a następnie miejsce na mapie.':'Wybierz Start, a następnie miejsce na mapie.');
+}
+function setBusy(value){
+ busy=value;
+ for(const id of ['start-pick','cancel-pick','save-point','open-my-trips','export-gpx','compute-routes','test-radius','clear-routes','add-drive-stage','add-walk-stage','undo-step','cancel-planning']){
+  el(id).disabled=value;
+ }
+ if(!value){el('start-pick').disabled=trip.waypoints.length>=M.MAX_POINTS;el('undo-step').disabled=!history.length;}updateQuick();el('road-check-run').disabled=value||!segments().some(x=>x.mode==='drive'&&x.status==='routed')||!window.NTPlannerRoadAudit||!window.NTRoadAudit;
+}
+function closeEditor(){selected=null;el('editor').hidden=true;}
+function dataSegments(){return I.pack(trip,routes).routes;}
+function segments(){return R.displaySegments(trip,dataSegments());}
+const GAP_WARNING_METERS=50;
+function distanceMeters(a,b){
+ const r=Math.PI/180,dy=(b.lat-a.lat)*r,dx=(b.lon-a.lon)*r;
+ const h=Math.sin(dy/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dx/2)**2;
+ return 6371008.8*2*Math.atan2(Math.sqrt(Math.max(0,h)),Math.sqrt(Math.max(0,1-h)));
+}
+function endpointAudit(segs=segments()){
+ return segs.map((s,i)=>{
+  if(s.status!=='routed'||!s.points.length)return {index:i+1,status:'draft',start:null,end:null};
+  const start=distanceMeters(s.from,s.points[0]);
+  const end=distanceMeters(s.to,s.points[s.points.length-1]);
+  return {index:i+1,status:'routed',start,end,warning:start>GAP_WARNING_METERS||end>GAP_WARNING_METERS};
+ });
+}
+function renderEndpointAudit(segs){
+ const rows=endpointAudit(segs),routed=rows.filter(x=>x.status==='routed'),warn=routed.filter(x=>x.warning);
+ const card=el('route-audit-card'),summary=el('route-audit-summary'),heading=el('route-audit-head');
+ const drafts=rows.length-routed.length;
+ card.classList.toggle('has-warning',warn.length>0||drafts>0);
+ summary.textContent=!rows.length?'Brak odcinków do sprawdzenia.':(!routed.length?'Trasa nieobliczona – szkic.':warn.length?'Trasa nie dochodzi do wybranego punktu: '+warn.length+' z '+routed.length+' obliczonych odcinków.':'Obliczone odcinki kończą się do 50 m od punktów.')+(drafts&&routed.length?' Szkice: '+drafts+'.':'');
+ if(!routed.length){heading.className='';heading.textContent=summary.textContent;el('route-audit-list').replaceChildren();return;}
+ heading.className=warn.length?'audit-alert':'audit-clear';
+ heading.textContent=warn.length?
+  'Uwaga: wyznaczona trasa nie dochodzi dokładnie do wszystkich punktów. Problem dotyczy '+warn.length+' z '+routed.length+' odcinków. Zobacz, gdzie brakuje połączenia.':
+  'Wyznaczona trasa kończy się blisko zaznaczonych punktów (do 50 m). Sprawdź jednak możliwość dojścia na miejscu.';
+ const list=el('route-audit-list');list.replaceChildren();
+ for(const item of rows){
+  const li=document.createElement('li');
+  if(item.status==='draft'){li.textContent='Między punktami '+item.index+' i '+(item.index+1)+': trasa nie została jeszcze wyznaczona.';}
+  else{
+   const a=Math.round(item.start),b=Math.round(item.end);
+   li.textContent='Między punktami '+item.index+' i '+(item.index+1)+': przy punkcie '+item.index+' — '+a+' m, przy punkcie '+(item.index+1)+' — '+b+' m'+(item.warning?' · brakuje połączenia':' · trasa blisko punktów');
+   const seg=segs[item.index-1];
+   if(seg.mode==='walk'){
+    for(const [side,metres,num] of [['start',item.start,item.index],['end',item.end,item.index+1]]){
+     if(metres<=GAP_WARNING_METERS)continue;
+     const key=seg.key+'|'+side;
+     const control=document.createElement('button');control.type='button';
+     control.textContent=(manualGapDrafts[key]?'Popraw ręczny szkic':'Narysuj brakujący fragment')+' · punkt '+num+' ('+Math.round(metres)+' m)';
+     control.disabled=busy;control.addEventListener('click',()=>startManualGapSketch(seg.key,side));
+     li.appendChild(control);
+     if(manualGapDrafts[key]){
+      const tip=document.createElement('small');tip.textContent='Ten fioletowy fragment został narysowany ręcznie. Nie jest sprawdzoną ścieżką i nie trafi do GPX.';
+      li.appendChild(tip);
+     }
+    }
+   }
+  }
+  list.appendChild(li);
+ }
+}
+function fit(){
+ if(!map||!trip.waypoints.length)return false;
+ const coords=trip.waypoints.map(p=>[p.lat,p.lon]);
+ segments().forEach(s=>{if(s.status==='routed')s.points.forEach(p=>coords.push([p.lat,p.lon]));});
+ if(coords.length===1)map.setView(coords[0],Math.max(10,map.getZoom()),{animate:false});
+ else map.fitBounds(L.latLngBounds(coords),{padding:[36,36],maxZoom:15,animate:false});
+ return true;
+}
+function showPoint(id){
+ const p=trip.waypoints.find(p=>p.id===id);
+ if(!p||!map)return;
+ map.setView([p.lat,p.lon],Math.max(12,map.getZoom()),{animate:false});
+ el('map').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function routeHitIndices(all,project,target,distance,tolerance=14){
+ const hits=[];
+ for(let i=0;i<all.length;i++){
+  const seg=all[i];let best=Infinity;
+  for(let j=1;j<seg.points.length;j++){
+   const a=project(seg.points[j-1]),b=project(seg.points[j]);
+   best=Math.min(best,distance(target,a,b));
+  }
+  if(best<=tolerance)hits.push({index:i,distance:best});
+ }
+ return hits.sort((a,b)=>a.distance-b.distance||a.index-b.index).map(x=>x.index);
+}
+function showRouteInfo(event){
+ if(!map||busy||picking||activeGapDraft)return;
+ const all=segments();
+ const visible=all.map((seg,index)=>({seg,index})).filter(({seg})=>
+  seg.mode==='drive'?el('visible-drive').checked:el('visible-walk').checked);
+ const projected=p=>map.latLngToLayerPoint([p.lat,p.lon]);
+ const hit=routeHitIndices(visible.map(x=>x.seg),projected,map.latLngToLayerPoint(event.latlng),
+  (p,a,b)=>L.LineUtil.pointToSegmentDistance(p,a,b));
+ if(!hit.length)return;
+ const card=document.createElement('div');card.className='nt-route-info';
+ const add=(parent,tag,value,cls)=>{const node=document.createElement(tag);node.textContent=value;if(cls)node.className=cls;parent.appendChild(node);return node;};
+ add(card,'h3',hit.length===1?'Informacja o odcinku':'Odcinki w tym miejscu ('+hit.length+')');
+ const audit=endpointAudit(all);
+ for(const h of hit){
+  const {seg,index}=visible[h],from=trip.waypoints[index],to=trip.waypoints[index+1],row=document.createElement('section');
+  card.appendChild(row);
+  add(row,'strong',(seg.mode==='drive'?'Samochód':'Pieszo')+' · '+(index+1)+' → '+(index+2));
+  add(row,'p',(from?.name||'Punkt '+(index+1))+' → '+(to?.name||'Punkt '+(index+2)));
+  const length=seg.km<1?Math.round(seg.km*1000)+' m':km(seg.km);
+  add(row,'p',(seg.status==='routed'?'Długość trasy: ':'Odległość w linii prostej: ')+length);
+  add(row,'p',seg.status==='routed'?'Przebieg obliczony · OSM':'Szkic · przebieg nieobliczony','nt-info-note');
+  if(audit[index]?.warning)add(row,'p','Uwaga: wyznaczony odcinek nie dochodzi dokładnie do wskazanego punktu.','nt-info-warning');
+ }
+ add(card,'p','Dostępność i prawo przejazdu lub przejścia niepotwierdzone.','nt-info-note');
+ if(spiderOpen)drawMarkers();
+ // Hide the planning sheet while reading, without altering the route or selected mode.
+ if(window.matchMedia('(max-width:800px)').matches)setSheet('closed');
+ L.popup({autoPan:true,autoPanPaddingTopLeft:[20,95],autoPanPaddingBottomRight:[60,90],maxWidth:265,maxHeight:270})
+  .setLatLng(event.latlng).setContent(card).openOn(map);
+}
+function redraw(){
+ if(!map)return;
+ lines.clearLayers();
+ if(gapLines)gapLines.clearLayers();
+ const drawnGaps=new Set();
+ segments().forEach(s=>{
+  if(s.mode==='drive'&&!el('visible-drive').checked||s.mode==='walk'&&!el('visible-walk').checked)return;
+  const routed=s.status==='routed';
+  L.polyline(s.points.map(p=>[p.lat,p.lon]),{color:s.mode==='drive'?'#173f89':'#17623d',
+   weight:routed?5:4,opacity:routed?(s.mode==='walk'?0.90:0.95):0.48,dashArray:routed?(s.mode==='walk'?'10 6':null):'2 9',interactive:false}).addTo(lines);
+  if(routed&&gapLines){
+   // Straight diagnostic segments only, not navigable paths or GPX geometry.
+   for(const [waypoint,snapped] of [[s.from,s.points[0]],[s.to,s.points[s.points.length-1]]]){
+    const dist=distanceMeters(waypoint,snapped);
+    if(dist<=GAP_WARNING_METERS)continue;
+    const side=waypoint===s.from?'start':'end';
+    if(manualGapDrafts[s.key+'|'+side]||activeGapDraft&&activeGapDraft.key===s.key+'|'+side)continue;
+    const key=[waypoint.lat,waypoint.lon,snapped.lat,snapped.lon].map(v=>Number(v).toFixed(5)).join(':');
+    if(drawnGaps.has(key))continue;
+    drawnGaps.add(key);
+    const connector=L.polyline([[waypoint.lat,waypoint.lon],[snapped.lat,snapped.lon]],{
+     color:'#ad4e11',weight:4,opacity:.95,dashArray:'3 10',
+     interactive:true,bubblingMouseEvents:false
+    }).addTo(gapLines);
+    connector.bindPopup('Tu brakuje wyznaczonego połączenia: '+Math.round(dist)+' m w linii prostej. Pomarańczowa linia nie oznacza sprawdzonej ścieżki.',{autoPan:true,maxWidth:260});
+   }
+  }
+ });
+ renderManualGapLines();
+ drawMarkers();
+}
+function drawMarkers(){
+ if(!map||!pins)return;
+ spiderOpen=false; pins.clearLayers();
+ if(!el('nt-plan-layer-points').checked)return;
+ const groups=G.group(trip.waypoints,p=>map.latLngToContainerPoint([p.lat,p.lon]),46);
+ groups.forEach(g=>{
+  if(g.indices.length===1){
+   const i=g.indices[0],p=trip.waypoints[i];
+   const icon=L.divIcon({className:'',html:'<div class="number'+(p.kind==='parking'?' parking':i===0?' start':'')+'">'+(i+1)+'</div>',
+    iconSize:[36,36],iconAnchor:[18,18]});
+   const canDrag=!el('trip-edit-section').hidden&&!busy&&!picking;
+    const marker=L.marker([p.lat,p.lon],{icon,draggable:canDrag,autoPan:false,zIndexOffset:100}).addTo(pins);
+    marker.on('click',event=>guardedMapTap(event,()=>activateWaypoint(p.id)));
+    if(canDrag)marker.on('dragend',()=>{
+      const pos=marker.getLatLng(),lat=Number(pos.lat.toFixed(6)),lon=Number(pos.lng.toFixed(6));
+      if(Math.abs(lat-p.lat)<0.000001&&Math.abs(lon-p.lon)<0.000001)return;
+      const ok=modify(()=>M.normalize({...trip,waypoints:trip.waypoints.map(x=>x.id===p.id?{...x,lat,lon}:x)}));
+      if(ok){
+        showToast('Przesunięto punkt '+(i+1)+'. Sąsiednie odcinki wymagają ponownego wyznaczenia.');
+        message('notice','Położenie zmienione. Cofnij, aby przywrócić punkt, lub Zapisz, aby zachować trasę.');
+      }else refresh();
+    });
+   return;
+  }
+  const icon=L.divIcon({className:'',html:'<div class="nt-group-stack"><div class="number group">'+g.indices.length+'</div></div>',
+   iconSize:[46,44],iconAnchor:[18,26]});
+  const marker=L.marker([g.lat,g.lon],{icon,zIndexOffset:100,title:'Grupa '+g.indices.length+' punktów',alt:'Grupa '+g.indices.length+' punktów'}).addTo(pins);
+  marker.on('click',event=>guardedMapTap(event,()=>{
+   if(spiderOpen){drawMarkers();return;}
+   if(g.indices.length<=8){expandMarkerGroup(g,marker);return;}
+   const menu=document.createElement('div');
+   menu.className='group-menu';
+   const title=document.createElement('strong');
+   title.textContent='Punkty w grupie ('+g.indices.length+')';
+   menu.appendChild(title);
+   g.indices.forEach(i=>{
+    const p=trip.waypoints[i];
+    const item=document.createElement('button');
+    item.type='button';item.textContent=(i+1)+'. '+p.name;
+    item.addEventListener('click',()=>{map.closePopup();activateWaypoint(p.id);});
+    menu.appendChild(item);
+   });
+   if(map.getZoom()<17){
+    const zoom=document.createElement('button');
+    zoom.type='button';zoom.textContent='Przybliż punkty';
+    zoom.addEventListener('click',()=>{
+     map.closePopup();
+     const bounds=L.latLngBounds(g.indices.map(i=>[trip.waypoints[i].lat,trip.waypoints[i].lon]));
+     if(bounds.getNorthEast().equals(bounds.getSouthWest()))map.setView([g.lat,g.lon],Math.min(19,map.getZoom()+2));
+     else map.fitBounds(bounds,{padding:[64,64],maxZoom:18,animate:false});
+    });
+    menu.appendChild(zoom);
+   }
+   marker.bindPopup(menu,{autoPan:true,maxWidth:290}).openPopup();
+  }));
+ });
+}
+function expandMarkerGroup(g,marker){
+ map.closePopup();spiderOpen=true;
+ // Display-only offsets: never write these positions to trip, routing cache or storage.
+ const n=g.indices.length,radius=n===2?43:n<=5?53:72;
+ const origin=map.latLngToContainerPoint([g.lat,g.lon]),size=map.getSize();
+ const margin=radius+22,clamp=(v,lo,hi)=>hi<lo?(lo+hi)/2:Math.max(lo,Math.min(hi,v));
+ const mapRect=map.getContainer().getBoundingClientRect();
+ const mobile=window.matchMedia('(max-width:800px)').matches;
+ const bottom=mobile?Math.min(size.y,el('route-modes').getBoundingClientRect().top-mapRect.top):size.y;
+ const center=L.point(clamp(origin.x,margin,size.x-margin),clamp(origin.y,margin+45,bottom-margin));
+ marker.setZIndexOffset(1000);
+ g.indices.forEach((i,j)=>{
+  const p=trip.waypoints[i],angle=2*Math.PI*j/n+(n===2?0:-Math.PI/2);
+  const display=map.containerPointToLatLng(L.point(center.x+radius*Math.cos(angle),center.y+radius*Math.sin(angle)));
+  L.polyline([[p.lat,p.lon],display],{color:'#536d60',weight:2,dashArray:'3 4',opacity:.9,interactive:false}).addTo(pins);
+  const icon=L.divIcon({className:'',html:'<div class="number'+(p.kind==='parking'?' parking':i===0?' start':'')+'">'+(i+1)+'</div>',iconSize:[36,36],iconAnchor:[18,18]});
+  const item=L.marker(display,{icon,draggable:false,bubblingMouseEvents:false,zIndexOffset:1100,title:(i+1)+'. '+p.name,alt:'Punkt '+(i+1)}).addTo(pins);
+  item.on('click',event=>guardedMapTap(event,()=>{drawMarkers();activateWaypoint(p.id);}));
+ });
+}
+function refresh(){
+ el('trip-name').value=trip.name;
+ const all=segments();
+ function stat(mode){
+  const list=all.filter(s=>s.mode===mode);
+  return km(list.filter(s=>s.status==='routed').reduce((n,s)=>n+s.km,0))+' OSM · '+
+    km(list.filter(s=>s.status==='draft').reduce((n,s)=>n+s.km,0))+' szkic';
+ }
+ renderEndpointAudit(all);
+  renderRoadCheck(all);
+ el('count').textContent=String(trip.waypoints.length);
+ el('point-list-count').textContent='Punkty: '+trip.waypoints.length;
+ el('route-results').hidden=!showResults;
+ el('start-pick').hidden=trip.waypoints.length>0;
+ el('toggle-trip-editor').disabled=busy||trip.waypoints.length===0;
+ if(!trip.waypoints.length){el('trip-edit-section').hidden=true;el('toggle-trip-editor').setAttribute('aria-expanded','false');el('toggle-trip-editor').textContent='✎ Edycja trasy';}
+ for(const id of ['add-drive-stage','add-walk-stage'])el(id).disabled=busy||trip.waypoints.length>=M.MAX_POINTS;
+ el('undo-step').disabled=busy||!history.length;
+ el('export-gpx').disabled=busy||trip.waypoints.length<2;
+ el('drive-km').textContent=stat('drive');el('walk-km').textContent=stat('walk');
+ el('start-pick').disabled=busy||trip.waypoints.length>=M.MAX_POINTS;
+ el('empty').hidden=trip.waypoints.length>0;
+ const list=el('points');list.replaceChildren();
+ trip.waypoints.forEach((p,i)=>{
+  const li=document.createElement('li');if(p.id===selected)li.className='active';
+  const row=document.createElement('div');row.className='point-row';
+  const title=document.createElement('strong');title.textContent=(i+1)+'. '+p.name;row.appendChild(title);
+  row.appendChild(button('Edytuj',()=>edit(p.id),busy));li.appendChild(row);
+  const meta=document.createElement('div');meta.className='point-meta';
+  meta.textContent=M.KIND_LABELS[p.kind]+' · '+(i===0?'Punkt początkowy':M.MODE_LABELS[p.mode])+
+   ' · '+p.lat.toFixed(5)+', '+p.lon.toFixed(5);li.appendChild(meta);
+  const actions=document.createElement('div');actions.className='point-actions';
+  actions.appendChild(button('Pokaż na mapie',()=>showPoint(p.id)));
+  actions.appendChild(button('↑',()=>modify(()=>M.move(trip,p.id,-1)),busy||i===0));
+  actions.appendChild(button('↓',()=>modify(()=>M.move(trip,p.id,1)),busy||i===trip.waypoints.length-1));
+  actions.appendChild(button('Usuń',()=>{
+   removeWaypoint(p.id);
+  },busy));
+  li.appendChild(actions);list.appendChild(li);
+ });
+ if(selected&&!trip.waypoints.some(p=>p.id===selected))closeEditor();
+ redraw();updateQuick();
+}
+function modify(fn){
+ cancelMapTap();
+ if(busy){message('notice','Trwa obliczanie tras. Zmiana niedostępna.',true);return false;}
+ try{
+  const previous=routeGeometryKey(),next=syncReturnNames(trip,fn()),nextRoutes=I.routesFor(next,routes);
+  remember();trip=next;routes=nextRoutes;clearStatus();
+  const changed=previous!==routeGeometryKey();
+  if(changed){autoAttemptKey=null;el('auto-route-status').hidden=true;el('routing-status').hidden=true;}
+  refresh();
+  if(changed&&isCompleteRoute())queueMicrotask(()=>{if(!busy&&!picking&&!activeGapDraft&&isCompleteRoute())autoCalculate();});
+  return true;
+ }
+ catch(error){message('notice',String(error.message||error),true);return false;}
+}
+function removeWaypoint(id){
+ if(busy||!trip.waypoints.some(p=>p.id===id))return;
+ if(!confirm('Usunąć ten punkt z bieżącej trasy? Sąsiednie odcinki mogą wymagać ponownego wyznaczenia.'))return;
+ if(modify(()=>M.remove(trip,id))){closeEditor();pick(false);setSheet('compact');refresh();showToast('Usunięto punkt. Możesz użyć Cofnij.');}
+}
+el('delete-point').addEventListener('click',()=>{if(selected)removeWaypoint(selected);});
+function edit(id){
+ if(busy)return;
+ const p=trip.waypoints.find(p=>p.id===id);if(!p)return;
+ pick(false);selected=id;el('editor').hidden=false;
+ el('point-name').value=p.name;el('point-kind').value=p.kind;
+ el('travel-row').hidden=trip.waypoints[0].id===id;
+ if(p.mode!=='none')el('point-mode').value=p.mode;
+ updatePointModeIcon();
+ el('coords').textContent=p.lat.toFixed(6)+', '+p.lon.toFixed(6);
+ refresh();setSheet('expanded');
+  if(window.innerWidth<=800){
+    requestAnimationFrame(()=>{
+      const content=el('sheet-more'),editor=el('editor');
+      const target=content.scrollTop+editor.getBoundingClientRect().top-content.getBoundingClientRect().top-10;
+      content.scrollTo({top:Math.max(0,target),behavior:'smooth'});
+    });
+  }else el('editor').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+function updatePointModeIcon(){el('point-mode-icon').setAttribute('href',el('point-mode').value==='walk'?'#nt-walker':'#nt-car');}
+el('point-mode').addEventListener('change',updatePointModeIcon);
+
+function xmlGpxSafe(value){
+ return String(value).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g,'')
+  .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+  .replace(/"/g,'&quot;').replace(/'/g,'&apos;');
+}
+function safeRoutedGpx(modelTrip,display){
+ const t=M.normalize(modelTrip);
+ if(t.waypoints.length<2)throw Error('Najpierw dodaj co najmniej dwa punkty.');
+ if(!Array.isArray(display)||display.length!==t.waypoints.length-1)throw Error('Nieprawidłowy plan trasy.');
+ const name=t.name,fmt=n=>Number(n).toFixed(6);
+ // GPX 1.1 longitudeType excludes +180; -180 is the same meridian.
+ const attrs=p=>'lat="'+fmt(p.lat)+'" lon="'+fmt(p.lon===180?-180:p.lon)+'"';
+ const audit=endpointAudit(display);
+ const accepted=display.map((segment,index)=>({segment,index,audit:audit[index]})).filter(x=>x.segment.status==='routed');
+ if(!accepted.length)throw Error('Nie ma wyznaczonych odcinków, które można bezpiecznie wyeksportować.');
+ const missing=display.length-accepted.length,withGaps=accepted.filter(x=>x.audit.warning).length;
+ const manualCount=Object.keys(manualGapDrafts).length;
+ const overall='Plik zawiera wyłącznie obliczone odcinki OSM, każdy w osobnym śladzie. Przerwy między punktami i końcami tras nie są domykane. Pominieto '+missing+' odcinkow niewyznaczonych i '+manualCount+' szkicow recznych. Dokladnosc i dostepnosc niezweryfikowane.';
+ const waypoints=t.waypoints.map((p,index)=>{
+  const adjacent=audit.filter((x,i)=>x.status==='routed'&&(i===index||i+1===index));
+  const meters=adjacent.map(x=>x.index===index+1?x.start:x.end);
+  const maxGap=meters.length?Math.round(Math.max(...meters)):null;
+  const description='Punkt '+(index+1)+'. '+(maxGap===null?'Brak trasy OSM przy punkcie.':maxGap>GAP_WARNING_METERS?'UWAGA: Trasa OSM kończy się do '+maxGap+' m od punktu w linii prostej. Nie potwierdzono połączenia.':'Końce trasy OSM znajdują się w promieniu do 50 m. Dostępność niezweryfikowana.');
+  return '<wpt '+attrs(p)+'><name>'+xmlGpxSafe(p.name)+'</name><desc>'+xmlGpxSafe(description)+'</desc><type>'+xmlGpxSafe(M.KIND_LABELS[p.kind])+'</type></wpt>';
+ }).join('');
+ const tracks=accepted.map(({segment,index,audit:gap})=>{
+  const mode=segment.mode==='walk'?'Pieszo':'Samochód';
+  const start=Math.round(gap.start),end=Math.round(gap.end);
+  const title=mode+' — '+(index+1)+' (OSM)';
+  const description='Odcinek '+(index+1)+'–'+(index+2)+'. Odstęp w linii prostej od wskazanego początku: '+start+' m; od wskazanego końca: '+end+' m. '+(gap.warning?'UWAGA: Brakuje potwierdzonego połączenia do wskazanego punktu. ':'')+'Geometria OSM; dostępność i legalność niezweryfikowane.';
+  return '<trk><name>'+xmlGpxSafe(title)+'</name><desc>'+xmlGpxSafe(description)+'</desc><type>osm-'+segment.mode+'</type><trkseg>'+
+   segment.points.map(p=>'<trkpt '+attrs(p)+'></trkpt>').join('')+'</trkseg></trk>';
+ }).join('');
+ const xml='<?xml version="1.0" encoding="UTF-8"?>\n'+
+  '<gpx version="1.1" creator="NORDIC TRAIL" xmlns="http://www.topografix.com/GPX/1/1">'+
+  '<metadata><name>'+xmlGpxSafe(name)+'</name><desc>'+xmlGpxSafe(overall)+'</desc></metadata>'+
+  waypoints+tracks+'</gpx>\n';
+ return {xml,tracks:accepted.length,missing,manualCount,withGaps,waypoints:t.waypoints.length};
+}
+
+function download(filename,data){
+ const blob=new Blob([data],{type:'application/gpx+xml;charset=utf-8'}),url=URL.createObjectURL(blob);
+ const link=document.createElement('a');link.href=url;link.download=filename;
+ document.body.appendChild(link);link.click();link.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
+async function requestRoute(s,strictRadius=null){
+ const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),14000);
+ try{
+  const payload=R.request(s.from,s.to,s.mode);
+  if(strictRadius!==null)payload.locations=payload.locations.map(p=>({...p,radius:strictRadius}));
+  const response=await fetch(ROUTER,{
+   method:'POST',mode:'cors',headers:{'Content-Type':'application/json','X-Client-Id':'nordic-trail.github.io'},
+   body:JSON.stringify(payload),signal:ctrl.signal,credentials:'omit',
+   cache:'no-store',referrerPolicy:'no-referrer'
+  });
+  if(response.status===429)throw Error('HTTP 429 — limit serwera demonstracyjnego.');
+  if(!response.ok)throw Error('HTTP '+response.status+'.');
+  const text=await response.text();if(text.length>2000000)throw Error('Zbyt duża odpowiedź serwera.');
+  return R.parseValhallaResponse(JSON.parse(text),s.from,s.to,s.mode);
+ }finally{clearTimeout(timer);}
+}
+
+function gapEndpoints(seg,side){return {point:side==='start'?seg.from:seg.to,nearest:side==='start'?seg.points[0]:seg.points[seg.points.length-1]};}
+function gapLength(draft){const pts=[draft.nearest,...draft.via,draft.point];return pts.slice(1).reduce((sum,p,i)=>sum+distanceMeters(pts[i],p),0);}
+function rememberGapEdit(){
+ if(!activeGapDraft)return;
+ const history=activeGapDraft.undo;
+ history.push(activeGapDraft.via.map(point=>({...point})));
+ if(history.length>25)history.shift();
+}
+function renderManualGapLines(){
+ if(!manualGapLines)return;
+ manualGapLines.clearLayers();
+ const all=segments();
+ const render=draft=>{
+  const seg=all.find(s=>s.key===draft.segmentKey&&s.status==='routed'&&s.mode==='walk');
+  if(!seg)return;
+  const ends=gapEndpoints(seg,draft.side);
+  if(distanceMeters(ends.point,ends.nearest)<=GAP_WARNING_METERS)return;
+  const coords=()=>[ends.nearest,...draft.via,ends.point];
+  const line=L.polyline(coords().map(p=>[p.lat,p.lon]),{
+    color:'#bca7ee',weight:4,opacity:1,dashArray:'8 7',interactive:false
+  }).addTo(manualGapLines);
+  if(draft===activeGapDraft){
+   const icon=L.divIcon({className:'nt-manual-via-hit',html:'<span class="nt-via-marker"><span class="nt-via-dot"></span></span>',
+     iconSize:[48,48],iconAnchor:[24,24]});
+   draft.via.forEach((p,i)=>{
+    const marker=L.marker([p.lat,p.lon],{icon,draggable:true,autoPan:false,bubblingMouseEvents:false}).addTo(manualGapLines);
+    if(marker.getElement())marker.getElement().dataset.gapViaIndex=String(i);
+    marker.on('dragstart',()=>{selectedGapViaIndex=null;rememberGapEdit();updateGapSketchHint();});
+    marker.on('click',event=>{
+      if(event.originalEvent)L.DomEvent.stopPropagation(event.originalEvent);
+      guardedMapTap(event,()=>{selectedGapViaIndex=i;
+      updateGapSketchHint();
+      showToast('Punkt '+(i+1)+' zaznaczony. Przenieś go lub wybierz Usuń punkt.');});
+    });
+    marker.on('drag',()=>{
+      const location=marker.getLatLng();
+      draft.via[i]=R.coord({lat:location.lat,lon:location.lng});
+      line.setLatLngs(coords().map(point=>[point.lat,point.lon]));
+    });
+    marker.on('dragend',()=>{
+      const location=marker.getLatLng();
+      draft.via[i]=R.coord({lat:location.lat,lon:location.lng});
+      selectedGapViaIndex=null;
+      redraw();updateGapSketchHint();
+    });
+   });
+  }else{
+   draft.via.forEach(p=>L.circleMarker([p.lat,p.lon],{
+     radius:5,color:'#eee2ff',weight:2,fillColor:'#7555b5',fillOpacity:1,interactive:false
+   }).addTo(manualGapLines));
+  }
+ };
+ // During editing, show only the working copy of that sketch. The saved copy stays untouched for Anuluj.
+ for(const draft of Object.values(manualGapDrafts)){
+  if(activeGapDraft&&draft.key===activeGapDraft.key)continue;
+  render(draft);
+ }
+ if(activeGapDraft)render(activeGapDraft);
+}
+function updateGapSketchHint(){
+ if(!activeGapDraft)return;
+ const count=activeGapDraft.via.length;
+ const selected=selectedGapViaIndex!==null&&selectedGapViaIndex>=0&&selectedGapViaIndex<count;
+ el('gap-sketch-hint').textContent=(selected?'Wybrano punkt '+(selectedGapViaIndex+1)+'. Dotknij nowego miejsca na mapie, aby go przenieść, lub wybierz Usuń punkt.':count===0?'Dotknij mapy, aby dodać pierwszy punkt szkicu.':'Punkty: '+count+'. Dotknij mapy, aby dodać kolejny punkt. Przytrzymaj i przeciągnij punkt, aby go przesunąć. Dotknij punktu, aby go wybrać, przenieść lub usunąć.')+' To szkic, nie potwierdzona ścieżka.';
+ el('gap-sketch-delete').hidden=!selected;
+ el('gap-sketch-delete').disabled=!selected;
+ document.querySelectorAll('.nt-manual-via-hit[data-gap-via-index]').forEach(node=>node.classList.toggle('is-selected',selected&&Number(node.dataset.gapViaIndex)===selectedGapViaIndex));
+ el('gap-sketch-undo').disabled=!activeGapDraft.undo.length;
+}
+function startManualGapSketch(segmentKey,side){
+ if(busy||activeGapDraft)return;
+ const seg=segments().find(s=>s.key===segmentKey);
+ if(!seg||seg.status!=='routed'||seg.mode!=='walk'||!['start','end'].includes(side))return;
+ const ends=gapEndpoints(seg,side);
+ if(distanceMeters(ends.point,ends.nearest)<=GAP_WARNING_METERS)return;
+ pick(false);closeEditor();
+ const key=segmentKey+'|'+side;
+ const previous=manualGapDrafts[key];
+ selectedGapViaIndex=null;
+ activeGapDraft={segmentKey,key,side,point:ends.point,nearest:ends.nearest,
+   via:previous?previous.via.map(p=>({...p})):[],undo:[]};
+ el('gap-sketch-tools').hidden=false;setSheet('closed');updateGapSketchHint();redraw();
+ map.fitBounds(L.latLngBounds([[ends.point.lat,ends.point.lon],[ends.nearest.lat,ends.nearest.lon]]),{padding:[110,110],maxZoom:16,animate:false});
+}
+function gapSketchHasChanges(){
+ if(!activeGapDraft)return false;
+ const before=manualGapDrafts[activeGapDraft.key]?.via||[],after=activeGapDraft.via;
+ return before.length!==after.length||before.some((p,i)=>p.lat!==after[i].lat||p.lon!==after[i].lon);
+}
+function openGapAudit(){
+ el('route-audit-card').open=true;setSheet('expanded');
+ requestAnimationFrame(()=>{
+  const area=el('sheet-more'),target=el('route-audit-card');
+  const offset=area.scrollTop+target.getBoundingClientRect().top-area.getBoundingClientRect().top-12;
+  area.scrollTo({top:Math.max(0,offset),behavior:'smooth'});
+ });
+}
+function exitGapSketch(){
+ cancelMapTap();activeGapDraft=null;selectedGapViaIndex=null;
+ el('gap-sketch-tools').hidden=true;
+ const dialog=el('gap-sketch-close-dialog');if(dialog.open)dialog.close();
+ redraw();updateQuick();
+}
+el('gap-sketch-cancel').addEventListener('click',()=>{
+ if(!activeGapDraft)return;
+ exitGapSketch();renderEndpointAudit(segments());openGapAudit();
+ showToast('Zmiany szkicu anulowane. Trasa OSM bez zmian.');
+});
+el('gap-sketch-close').addEventListener('click',()=>{
+ if(!activeGapDraft)return;
+ cancelMapTap();
+ if(!gapSketchHasChanges()){exitGapSketch();return;}
+ const canSave=activeGapDraft.via.length>0;
+ el('gap-sketch-close-save').disabled=!canSave;
+ el('gap-sketch-close-note').textContent=canSave?'Czy chcesz zapisać zmiany przed zamknięciem?':'Szkic wymaga co najmniej jednego punktu. Odrzuć zmiany lub kontynuuj edycję.';
+ const dialog=el('gap-sketch-close-dialog');if(!dialog.open)dialog.showModal();
+});
+el('gap-sketch-close-discard').addEventListener('click',()=>{exitGapSketch();renderEndpointAudit(segments());});
+el('gap-sketch-close-continue').addEventListener('click',()=>el('gap-sketch-close-dialog').close());
+el('gap-sketch-close-save').addEventListener('click',()=>saveGapSketch());
+el('gap-sketch-undo').addEventListener('click',()=>{
+ if(!activeGapDraft||!activeGapDraft.undo.length)return;
+ activeGapDraft.via=activeGapDraft.undo.pop();selectedGapViaIndex=null;redraw();updateGapSketchHint();
+});
+el('gap-sketch-delete').addEventListener('click',()=>{
+ if(!activeGapDraft||selectedGapViaIndex===null||selectedGapViaIndex<0||selectedGapViaIndex>=activeGapDraft.via.length)return;
+ cancelMapTap();rememberGapEdit();
+ activeGapDraft.via.splice(selectedGapViaIndex,1);selectedGapViaIndex=null;
+ redraw();updateGapSketchHint();
+ showToast('Punkt szkicu usunięty. Cofnij zmianę, aby go przywrócić.');
+});
+function saveGapSketch(){
+ if(!activeGapDraft)return;
+ if(!activeGapDraft.via.length){showToast('Dodaj co najmniej jeden punkt pomocniczy.',true);return;}
+ const draft=activeGapDraft;
+ remember();
+ manualGapDrafts[draft.key]={segmentKey:draft.segmentKey,key:draft.key,side:draft.side,
+  point:{...draft.point},nearest:{...draft.nearest},via:draft.via.map(p=>({...p}))};
+ const metres=Math.round(gapLength(draft));
+ exitGapSketch();renderEndpointAudit(segments());
+ showToast('Szkic: około '+metres+' m. Brak potwierdzonej ścieżki.');
+}
+el('gap-sketch-finish').addEventListener('click',saveGapSketch);
+async function testStrictRadius(){
+ if(busy||activeGapDraft)return;
+ if(!ensureRouteConsent(true)){
+  message('radius-test-status','Brak zgody na sprawdzenie trasy online.',true);return;
+ }
+ const all=segments(),poor=all.map((s,i)=>({s,index:i+1})).filter(({s})=>s.status==='routed'&&
+   (distanceMeters(s.from,s.points[0])>GAP_WARNING_METERS||distanceMeters(s.to,s.points[s.points.length-1])>GAP_WARNING_METERS));
+ if(!poor.length){message('radius-test-status','Wszystkie końce trasy są w odległości do 50 m od wskazanych punktów.');return;}
+ if(poor.length>MAX_CALLS-calls){message('radius-test-status','Limit 6 wywołań na sesję testową.',true);return;}
+ const out=[];setBusy(true);
+ try{
+  for(let i=0;i<poor.length;i++){
+   const {s,index}=poor[i],pause=Math.max(0,MIN_INTERVAL-(Date.now()-lastRequestTime));
+   if(pause)await delay(pause);
+   if(!el('route-consent').checked){out.push('Zgoda została wycofana.');break;}
+   calls++;lastRequestTime=Date.now();
+   message('radius-test-status',[...out,'Między punktami '+index+' i '+(index+1)+': szukam bliższej ścieżki…'].join('\n'));
+   try{
+    const resp=await requestRoute(s,50);
+    const a=Math.round(distanceMeters(s.from,resp.points[0])),b=Math.round(distanceMeters(s.to,resp.points[resp.points.length-1]));
+    out.push('Między punktami '+index+' i '+(index+1)+': przerwa na początku '+a+' m, na końcu '+b+' m — '+(a>50||b>50?'nadal brakuje połączenia':'trasa kończy się bliżej punktów'));
+   }catch(e){
+    out.push('Między punktami '+index+' i '+(index+1)+': nie udało się znaleźć bliższej ścieżki ('+String(e.message||e)+')');
+    if(String(e.message||e).includes('429'))break;
+   }
+  }
+ }finally{setBusy(false);}
+ message('radius-test-status',out.join('\n')+'\nTwoja trasa i punkty pozostały bez zmian. Wynik nie potwierdza istnienia ścieżki.',false);
+}
+el('test-radius').addEventListener('click',testStrictRadius);
+
+function roadFingerprint(all){return JSON.stringify(all.map(s=>[s.key,s.mode,s.status,s.points]));}
+function renderRoadCheck(all=segments()){
+ const car=all.filter(s=>s.mode==='drive'),routed=car.filter(s=>s.status==='routed');
+ el('road-check-card').hidden=!car.length;
+ const key=roadFingerprint(all);
+ if(roadCheckKey!==key){roadCheckKey=key;roadCheckReport=null;}
+ el('road-check-run').disabled=busy||!routed.length||!window.NTPlannerRoadAudit||!window.NTRoadAudit;
+ const list=el('road-check-list');list.replaceChildren();
+ if(!roadCheckReport){el('road-check-status').textContent=routed.length?'Nie sprawdzono klasyfikacji. Wyznaczenie trasy nie potwierdza dostępności.':'Brak obliczonych odcinków samochodowych.';return;}
+ el('road-check-status').textContent=roadCheckReport.summary;
+ for(const row of roadCheckReport.rows){const li=document.createElement('li');li.textContent=row;list.appendChild(li);}
+}
+async function roadJSON(url,options={},timeout=25000){
+ const c=new AbortController(),timer=setTimeout(()=>c.abort(),timeout);
+ try{const res=await fetch(url,{...options,signal:c.signal,credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store'});if(!res.ok)throw Error('HTTP '+res.status);const raw=await res.text();if(raw.length>2000000)throw Error('Za duża odpowiedź');return JSON.parse(raw);}finally{clearTimeout(timer);}
+}
+el('road-check-run').addEventListener('click',async()=>{
+ if(busy)return;
+ const all=segments(),car=all.filter(s=>s.mode==='drive'),routed=car.filter(s=>s.status==='routed');
+ if(!routed.length)return;
+ if(routed.length>MAX_CALLS-calls||routed.length>MAX_SEGMENTS||routed.some(s=>s.points.length>2000)){roadCheckReport={summary:'Kontrola niepełna — limit demonstracyjny lub zbyt długa geometria. Nie potwierdzamy dostępności.',rows:[]};renderRoadCheck(all);return;}
+ if(!el('route-consent').checked){roadCheckReport={summary:'Kontrola nie została uruchomiona — brak zgody na obliczenia online.',rows:[]};renderRoadCheck(all);return;}
+ if(!confirm('Sprawdzić klasyfikację wyznaczonych etapów samochodowych? Geometria trasy zostanie wysłana do publicznego serwera Valhalla/FOSSGIS, identyfikatory dróg do API OSM. Nie wysyłamy nazw ani konta. Używaj wyłącznie publicznych punktów testowych. Wynik pozostaje w pamięci strony.'))return;
+ const key=roadFingerprint(all);roadCheckReport=null;setBusy(true);el('road-check-run').disabled=true;
+ const rows=[];let completed=0,excluded=0,review=0,missing=0,failed=0;
+ try{
+  for(const seg of routed){
+   const index=all.indexOf(seg)+1;
+   if(!el('route-consent').checked){failed++;rows.push('Kontrola przerwana — wycofano zgodę.');break;}
+   el('road-check-status').textContent='Kontrola odcinka '+index+'…';
+   const wait=Math.max(0,MIN_INTERVAL-(Date.now()-lastRequestTime));if(wait)await delay(wait);
+   if(!el('route-consent').checked){failed++;break;}
+   calls++;lastRequestTime=Date.now();
+   try{
+    const trace=await roadJSON('https://valhalla1.openstreetmap.de/trace_attributes',{method:'POST',mode:'cors',headers:{'Content-Type':'application/json','X-Client-Id':'nordic-trail.github.io'},body:JSON.stringify({encoded_polyline:window.NTPlannerRoadAudit.encode(seg.points,R),costing:R.profile('drive'),shape_match:'edge_walk',filters:{action:'include',attributes:['shape','edge.way_id','edge.begin_shape_index','edge.end_shape_index']}})});
+    const ids=window.NTPlannerRoadAudit.traceIds(trace,seg.points,R);
+    if(!el('route-consent').checked)throw Error('Wycofano zgodę.');
+    const data=await roadJSON('https://api.openstreetmap.org/api/0.6/ways.json?ways='+ids.join(','));
+    if(!el('route-consent').checked)throw Error('Wycofano zgodę.');
+    const results=window.NTPlannerRoadAudit.evaluate(ids,data,window.NTRoadAudit);
+    completed++;
+    for(const r of results){if(r.status==='exclude')excluded++;if(r.status==='review')review++;if(r.status==='missing')missing++;if(r.status!=='candidate')rows.push('Etap '+index+' · OSM '+r.id+': '+(r.status==='exclude'?'Wykluczenie wg klasyfikacji':r.status==='review'?'Wymaga weryfikacji':'Brak danych')+'. '+r.reason);}
+    if(!results.some(r=>r.status!=='candidate'))rows.push('Etap '+index+': nie wykryto wykluczeń w odczytanych klasach OSM ('+ids.length+' dróg). Dostępność niezweryfikowana.');
+   }catch(e){failed++;rows.push('Etap '+index+': kontrola niepełna — '+String(e.message||e)+'.');if(String(e.message||e).includes('429'))break;}
+  }
+ }finally{
+  if(key===roadFingerprint(segments())){
+   roadCheckKey=key;
+   const incomplete=failed||missing||completed!==car.length;
+   roadCheckReport={summary:(excluded?'Wykryto odcinki wykluczone w klasyfikacji OSM. ':review?'Wymaga weryfikacji. ':'')+(incomplete?'Kontrola niepełna. ':'')+'Sprawdzono '+completed+'/'+car.length+' etapów samochodowych. '+(completed?'W sprawdzonych etapach: wykluczenia '+excluded+', do weryfikacji '+review+', brak danych '+missing+'. ':'Brak oceny klasyfikacji dróg. ')+'Nie potwierdzamy prawa przejazdu ani dostępności.',rows};
+  }
+  setBusy(false);renderRoadCheck();
+ }
+});
+function delay(ms){return new Promise(resolve=>setTimeout(resolve,ms));}
+function isCompleteRoute(){return trip.waypoints.length>=2&&['finish','parking'].includes(trip.waypoints.at(-1).kind);}
+function routeGeometryKey(){return JSON.stringify(trip.waypoints.map(p=>[p.id,p.lat,p.lon,p.mode,['finish','parking'].includes(p.kind)]));}
+function routeStatus(text,error=false){
+ el('notice').hidden=true;
+ el('routing-status').hidden=true;
+ message('auto-route-status',text,error);
+}
+function ensureRouteConsent(){return false;}
+function openAbout(){const d=el('nt-about-dialog');if(!d.open)d.showModal();}
+el('nt-about-routing-open').addEventListener('click',openAbout);
+el('nt-about-close').addEventListener('click',()=>el('nt-about-dialog').close());
+async function autoCalculate(){
+ if(busy||activeGapDraft||!isCompleteRoute()||!segments().some(x=>x.status==='draft'))return;
+ const key=routeGeometryKey();if(autoAttemptKey===key)return;
+ autoAttemptKey=key;await calculate({automatic:true});
+}
+async function calculate({automatic=false}={}){
+ if(busy||activeGapDraft)return;
+ const current=segments();
+ if(current.length&&current.every(x=>x.status==='routed')&&endpointAudit(current).some(x=>x.warning)){
+  openGapAudit();
+  return;
+ }
+ const missing=[...new Map(current.filter(s=>s.status==='draft').map(s=>[s.key,s])).values()];
+ if(!missing.length){routeStatus('Trasa jest już obliczona.');return;}
+ const available=Math.max(0,MAX_CALLS-calls);
+ if(!available){routeStatus('Wykorzystano limit zapytań w tej sesji testowej. Nieobliczone odcinki pozostają szkicem.',true);updateQuick();return;}
+ if(!ensureRouteConsent(!automatic)){
+  routeStatus('Trasa pozostaje szkicem. Obliczenia online możesz włączyć w „O aplikacji”.',true);return;
+ }
+ const batch=missing.slice(0,Math.min(MAX_SEGMENTS,available));
+ if(navigator.onLine===false){routeStatus('Brak internetu. Zachowano szkic do późniejszego przeliczenia.',true);return;}
+ if(!automatic)remember();showResults=true;setBusy(true);
+ routeStatus('Obliczanie przebiegu trasy…');
+ let done=0,errors=0,reason='';
+ try{
+  for(let i=0;i<batch.length;i++){
+   const s=batch[i],wait=Math.max(0,MIN_INTERVAL-(Date.now()-lastRequestTime));
+   if(wait)await delay(wait);
+   if(!el('route-consent').checked){errors++;reason='Zgoda została wycofana.';break;}
+   routeStatus('Obliczanie odcinka '+(i+1)+' z '+batch.length+'…');
+   calls++;lastRequestTime=Date.now();
+   try{routes[s.key]=await requestRoute(s);done++;refresh();}
+   catch(error){
+    errors++;
+    reason=error&&error.name==='AbortError'?'Limit czasu.':
+     error instanceof TypeError?'Błąd połączenia lub CORS.':String(error&&error.message||'Brak trasy.');
+    if(reason.includes('429'))break;
+   }
+  }
+ }finally{setBusy(false);refresh();fit();}
+ const remaining=segments().filter(s=>s.status==='draft').length;
+ if(errors)routeStatus('Obliczono '+done+' odcinków. Pozostałe nieobliczone: '+remaining+'. '+reason,true);
+ else if(remaining){
+  routeStatus('Pozostałe nieobliczone odcinki: '+remaining+'. '+(calls>=MAX_CALLS?'Wykorzystano limit zapytań w tej sesji testowej. Zachowano szkic.':'Możesz przeliczyć kolejne odcinki. Pozostałe zapytania w sesji: '+(MAX_CALLS-calls)+'.'),true);
+ }
+ else{
+  const gaps=endpointAudit().filter(x=>x.warning);
+  routeStatus(gaps.length?'Trasa nie dochodzi do wybranego punktu. Sprawdź „Brakujące fragmenty trasy”.':'✓ Przebieg obliczony. Sprawdź mapę i wybierz Zapisz. Dostępność dróg niezweryfikowana.',!!gaps.length);
+ }
+}
+el('fit-trip').addEventListener('click',()=>{
+ if(!fit())message('notice','Najpierw dodaj punkt.',true);
+ else message('notice','Mapa obejmuje całą wyprawę.');
+});
+el('compute-routes').addEventListener('click',()=>calculate());
+el('toggle-trip-editor').addEventListener('click',()=>{
+ if(busy||!trip.waypoints.length)return;
+ const panel=el('trip-edit-section');panel.hidden=!panel.hidden;
+ el('toggle-trip-editor').setAttribute('aria-expanded',String(!panel.hidden));
+ el('toggle-trip-editor').textContent=panel.hidden?'✎ Edycja trasy':'✎ Zamknij edycję';
+ if(!panel.hidden){el('point-list-section').open=true;setSheet('expanded');if(window.innerWidth>800)panel.scrollIntoView({behavior:'smooth',block:'start'});}
+ redraw();
+});
+el('clear-routes').addEventListener('click',()=>{
+ if(busy)return;
+ if(!Object.keys(routes).length){routeStatus('Trasa jest już szkicem.');return;}
+ if(!confirm('Przywrócić szkic? Wyznaczone odcinki znikną z bieżącej edycji.'))return;
+ remember();routes=Object.create(null);showResults=false;refresh();fit();
+ autoAttemptKey=routeGeometryKey();routeStatus('Przywrócono szkic. Zapis lokalny nie został zmieniony.');
+});
+el('undo-step').addEventListener('click',()=>stepHistory(history,redoHistory,'Cofnięto ostatnią zmianę.'));
+el('quick-redo').addEventListener('click',()=>stepHistory(redoHistory,history,'Ponowiono ostatnią zmianę.'));
+el('cancel-planning').addEventListener('click',()=>{
+ if(busy)return;
+ if(picking){pick(false);message('notice','Anulowano wybór punktu.');return;}
+ if(selected){closeEditor();refresh();message('notice','Anulowano edycję.');return;}
+ if(!confirm('Przywrócić ostatnią zapisaną wyprawę? Niezapisane zmiany zostaną utracone.'))return;
+ try{const archive=readArchive(),active=archive.items.find(x=>x.id===archive.activeId);
+ const saved=active?I.unpack(active.data):I.load(OLD_TEST_STORAGE);
+ currentRouteId=active?active.id:null;editingRouteId=null;trip=syncReturnNames(saved.trip,saved.trip);routes=saved.routes;resetHistory();showResults=segments().some(x=>x.status==='routed');restoreManualGapDrafts(active&&active.manualGaps);refresh();fit();
+ message('notice','Przywrócono ostatnią zapisaną trasę.');}
+ catch(_){message('notice','Nie udało się przywrócić zapisu.',true);}
+});
+function returnTargets(waypoints){const last=waypoints.at(-1);if(!last)return [];return waypoints.slice(0,-1).map((point,i)=>({point,index:i+1})).filter(({point})=>point.lat!==last.lat||point.lon!==last.lon);}
+function parkingAction(){
+ const last=trip.waypoints.at(-1);
+ if(!last||activeMode!=='drive'||picking||busy||activeGapDraft)return null;
+ return last.mode==='drive'&&last.kind==='finish'?{point:last,index:trip.waypoints.length}:null;
+}
+function currentReturnTargets(){
+ if(!picking||pendingKind!=='finish'||!activeMode||busy||activeGapDraft||trip.waypoints.length>=M.MAX_POINTS)return [];
+ return returnTargets(trip.waypoints);
+}
+function returnLabel(p){return ['parking','stop','camp','start'].includes(p.kind)?M.KIND_LABELS[p.kind]:'Inne miejsce';}
+function returnName(p,index){
+ const label=returnLabel(p),suffix=' · punkt '+index;
+ const custom=p.name!==label&&!/^Punkt \d+$/.test(p.name)&&(p.kind==='start'||!Object.values(M.KIND_LABELS).includes(p.name))?p.name:'';
+ const prefix='Powrót: '+label;
+ return prefix+(custom?' — '+custom.slice(0,Math.max(0,80-prefix.length-suffix.length-3)):'')+suffix;
+}
+function syncReturnNames(previous,next){
+ const old=previous.waypoints;
+ const points=next.waypoints.map((p,i)=>{
+  const prior=old.find(x=>x.id===p.id);
+  if(!prior||prior.name!==p.name)return p;
+  const match=/^Powrót: (?:Start|Parking|Postój|Biwak|Inne miejsce)(?: — .+)? · punkt ([1-9]\d*)$/.exec(prior.name);
+  if(!match)return p;
+  const oldIndex=Number(match[1])-1,source=old[oldIndex];
+  if(!source||oldIndex>=old.indexOf(prior)||source.lat!==prior.lat||source.lon!==prior.lon)return p;
+  const newIndex=next.waypoints.findIndex(x=>x.id===source.id),target=next.waypoints[newIndex];
+  if(newIndex<0||newIndex>=i||target.lat!==p.lat||target.lon!==p.lon)return p;
+  const name=returnName(target,newIndex+1);
+  return name===p.name?p:{...p,name};
+ });
+ return {...next,waypoints:points};
+}
+function updateParkingAction(){
+ const b=el('quick-parking-action'),action=parkingAction();
+ b.hidden=!action;b.disabled=!action;
+ if(action)b.textContent='P · Oznacz punkt '+action.index+' jako parking';
+ const tools=el('quick-return-tools'),select=el('quick-return-target');
+ const targets=currentReturnTargets();
+ tools.hidden=!targets.length;select.disabled=!targets.length;
+ select.replaceChildren(new Option('Wybierz miejsce powrotu',''));
+ for(const {point,index} of targets){
+  const label=returnLabel(point);
+  select.add(new Option(index+'. '+label+(point.name===label?'':' — '+point.name),point.id));
+ }
+}
+el('quick-return-target').addEventListener('change',()=>{
+ const select=el('quick-return-target');
+ const target=currentReturnTargets().find(({point})=>point.id===select.value);
+ if(!target)return;
+ const p=target.point;
+ if(addPickedWaypoint(p.lat,p.lon,returnName(p,target.index))){
+  showToast('Dodano powrót do punktu '+target.index+'.');
+ }else select.value='';
+});
+el('quick-parking-action').addEventListener('click',()=>{
+ const action=parkingAction();if(!action)return;
+ const p=action.point;
+ if(modify(()=>M.change(trip,p.id,{kind:'parking',name:p.name==='Punkt '+action.index?'Parking':p.name}))){
+  closeEditor();pick(false);setSheet('compact');refresh();showToast('Oznaczono planowany parking. Dostępność niezweryfikowana.');
+ }
+});
+function activateWaypoint(id){
+ if(busy||activeGapDraft)return;
+ const p=trip.waypoints.find(x=>x.id===id);if(!p)return;
+ if(picking&&(pendingKind==='stop'||pendingKind==='finish')){
+  addPickedWaypoint(p.lat,p.lon);return;
+ }
+ edit(id);
+}
+function addPickedWaypoint(lat,lon,name){
+ if(!picking||busy||activeGapDraft||trip.waypoints.length>=M.MAX_POINTS)return false;
+ const n=trip.waypoints.length,last=trip.waypoints.at(-1);
+ lat=Number(lat.toFixed(6));lon=Number(lon.toFixed(6));
+ if(last&&last.lat===lat&&last.lon===lon){showToast('To aktualny koniec trasy. Wybierz inny punkt.',true);return false;}
+ const isGoal=pendingKind==='finish',isStart=n===0;
+ const added=modify(()=>M.add(trip,{lat,lon,name:isStart?'Start':name||'Punkt '+(n+1),
+  kind:isStart?'start':isGoal?'finish':'stop',mode:isStart?'none':pendingMode}));
+ if(!added)return false;
+ if(isGoal){pick(false);setSheet('compact');message('notice','Cel dodany.');autoCalculate();}
+ else if(isStart){if(!activeMode)activeMode=pendingMode==='walk'?'walk':'drive';pick(false);setSheet('compact');}
+ else{pick(true);}
+ // Preserve viewport while placing start/intermediate points; completed routes retain overview.
+ if(isGoal)fit();updateQuick();
+ if(!isGoal)message('notice',isStart?'Dodano start. Wybierz Samochód lub Pieszo, następnie Punkt pośredni lub Cel.':'Dodano punkt pośredni. Dodaj kolejny albo wybierz Cel.');
+ return true;
+}
+function beginWaypoint(kind){
+ if(busy||activeGapDraft||trip.waypoints.length>=M.MAX_POINTS)return;
+ if(kind==='start'&&trip.waypoints.length||kind!=='start'&&!trip.waypoints.length)return;
+ if(!activeMode){activeMode=trip.waypoints.at(-1)?.mode==='walk'?'walk':'drive';}
+ pendingMode=activeMode;pendingKind=kind;closeEditor();
+ setSheet('compact');pick(true);
+ message('notice',kind==='start'?'Wskaż punkt początkowy na mapie.':kind==='stop'?'Dotykaj mapy, aby dodawać kolejne punkty. Wybierz Cel, aby zakończyć trasę.':'Wskaż cel na mapie.');
+}
+el('start-pick').addEventListener('click',()=>beginWaypoint('start'));
+for(const [id,mode] of [['add-drive-stage','drive'],['add-walk-stage','walk']]){
+ el(id).addEventListener('click',()=>chooseMode(mode));
+}
+for(const [id,kind] of [['quick-start','start'],['quick-point','stop'],['quick-goal','finish']]){
+ el(id).addEventListener('click',()=>beginWaypoint(kind));
+}
+el('quick-undo').addEventListener('click',()=>el('undo-step').click());
+
+
+function clearManualGapDrafts(){
+ for(const key of Object.keys(manualGapDrafts))delete manualGapDrafts[key];
+ activeGapDraft=null;selectedGapViaIndex=null;
+ el('gap-sketch-tools').hidden=true;
+}
+function packManualGapDrafts(){
+ const result=[];
+ for(const segment of segments()){
+  if(segment.status!=='routed'||segment.mode!=='walk')continue;
+  for(const side of ['start','end']){
+   const key=segment.key+'|'+side,draft=manualGapDrafts[key];
+   if(!draft||!Array.isArray(draft.via)||draft.via.length<1||draft.via.length>20)continue;
+   const {point,nearest}=gapEndpoints(segment,side);
+   if(distanceMeters(point,nearest)<=GAP_WARNING_METERS)continue;
+   try{result.push({segmentKey:segment.key,side,via:draft.via.map(p=>R.coord(p))});}
+   catch(_){}
+  }
+ }
+ return result.slice(0,200);
+}
+function restoreManualGapDrafts(source){
+ clearManualGapDrafts();
+ if(!Array.isArray(source))return 0;
+ const routesByKey=new Map(segments().filter(s=>s.status==='routed'&&s.mode==='walk').map(s=>[s.key,s]));
+ let restored=0;
+ for(const data of source.slice(0,200)){
+  if(!data||typeof data.segmentKey!=='string'||!['start','end'].includes(data.side)||
+    !Array.isArray(data.via)||data.via.length<1||data.via.length>20)continue;
+  const segment=routesByKey.get(data.segmentKey);
+  if(!segment)continue;
+  const {point,nearest}=gapEndpoints(segment,data.side);
+  if(distanceMeters(point,nearest)<=GAP_WARNING_METERS)continue;
+  const key=segment.key+'|'+data.side;
+  if(manualGapDrafts[key])continue;
+  try{
+   const via=data.via.map(p=>R.coord(p));
+   manualGapDrafts[key]={segmentKey:segment.key,key,side:data.side,point:{...point},nearest:{...nearest},via};
+   restored++;
+  }catch(_){}
+ }
+ return restored;
+}
+
+function readArchive(){
+ const raw=localStorage.getItem(ARCHIVE_KEY)||localStorage.getItem(PRE_INTEGRATION_ARCHIVE_KEY)||localStorage.getItem(PRIOR_SAVE_ARCHIVE_KEY)||localStorage.getItem(OLD_EDIT_ARCHIVE_KEY)||localStorage.getItem(PREVIOUS_ARCHIVE_KEY)||localStorage.getItem(FIRST_NAMED_ARCHIVE_KEY)||localStorage.getItem(EARLIER_ARCHIVE_KEY)||localStorage.getItem(ORIGINAL_NAMED_ARCHIVE_KEY);
+ if(!raw)return {version:1,activeId:null,items:[]};
+ const d=JSON.parse(raw);
+ if(!d||d.version!==1||!Array.isArray(d.items)||d.items.length>30)throw Error('Uszkodzone archiwum tras.');
+ return d;
+}
+async function showSaveDialog(){
+ if(busy||!isCompleteRoute())return;
+ if(picking){showToast('Najpierw zakończ albo anuluj wybór punktu.',true);return;}
+ if(activeGapDraft){showToast('Zakończ najpierw szkic.',true);return;}
+ if(selected){showToast('Najpierw zamknij edycję punktu.',true);return;}
+ if(segments().some(x=>x.status==='draft')&&autoAttemptKey!==routeGeometryKey()){await autoCalculate();if(busy||!isCompleteRoute())return;}
+ const n=el('trip-name').value.trim();
+ el('save-route-name').value=n==='Nowa wyprawa'?'':n;
+ el('save-route-error').hidden=true;
+ const nDrafts=packManualGapDrafts().length;
+ const uncomputed=segments().filter(x=>x.status==='draft').length;
+ el('save-gap-summary').textContent='Do zapisu: '+trip.waypoints.length+' punktów, '+segments().length+' odcinków, '+nDrafts+' ręcznych szkiców.'+(uncomputed?' Uwaga: '+uncomputed+' nieobliczonych odcinków pozostanie szkicem, nie trasą po drogach.':'');
+ el('save-dialog').showModal();
+ el('save-route-name').focus();
+}
+function planFingerprint(){return JSON.stringify([I.pack(trip,routes),packManualGapDrafts()]);}
+function nextVersionName(archive,requested,currentId){
+ const key=n=>n.trim().normalize('NFC').toLowerCase();
+ const split=n=>{const m=n.match(/^(.+)\.([1-9]\d{0,8})$/);return m?{base:m[1],number:Number(m[2])}:{base:n,number:0};};
+ const current=archive.items.find(x=>x.id===currentId);
+ const same=current&&key(current.name)===key(requested);
+ const parsed=split(requested);
+ const base=same&&typeof current.versionBase==='string'?current.versionBase:parsed.base;
+ const baseKey=key(base);
+ const counters=Array.isArray(archive.versionCounters)?archive.versionCounters.filter(x=>x&&typeof x.base==='string'&&Number.isSafeInteger(x.last)&&x.last>=0):[];
+ const history=counters.find(x=>key(x.base)===baseKey);
+ let last=history?history.last:-1;
+ for(const item of archive.items){
+  const p=split(item.name);
+  const family=typeof item.versionBase==='string'?item.versionBase:p.base;
+  if(key(family)===baseKey)last=Math.max(last,Number.isSafeInteger(item.versionNumber)&&item.versionNumber>=0?item.versionNumber:p.number);
+ }
+ const used=new Set(archive.items.map(x=>key(x.name)));
+ let number=last<0&&!used.has(key(requested))?parsed.number:Math.max(last+1,parsed.number);
+ let name=last<0&&!used.has(key(requested))?requested:'';
+ if(!name){
+  number=Math.max(1,number);
+  do{
+   if(!Number.isSafeInteger(number)||number>999999999)throw Error('Limit numeracji wersji. Podaj inną nazwę.');
+   const suffix='.'+number;
+   name=base.slice(0,100-suffix.length)+suffix;
+   if(!used.has(key(name)))break;
+   number++;
+  }while(true);
+ }
+ return {name,versionBase:base,versionNumber:number,versionCounters:[...counters.filter(x=>key(x.base)!==baseKey),{base,last:Math.max(last,number)}]};
+}
+function commitNamedRoute(){
+ const requested=el('save-route-name').value.trim().slice(0,100),err=el('save-route-error');
+ if(!requested){err.textContent='Podaj nazwę trasy.';err.hidden=false;return;}
+ try{
+  const archive=readArchive();
+  if(archive.items.length>=30)throw Error('Limit 30 tras; wyeksportuj GPX przed dodaniem kolejnej.');
+  const version=nextVersionName(archive,requested,currentRouteId);
+  const name=version.name,data=I.pack(M.renameTrip(trip,name),routes),manualGaps=packManualGapDrafts();
+  const id='t-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);
+  const now=new Date().toISOString();
+  const item={id,name,versionBase:version.versionBase,versionNumber:version.versionNumber,createdAt:now,updatedAt:now,data,manualGaps};
+  const items=[item,...archive.items];
+  localStorage.setItem(ARCHIVE_KEY,JSON.stringify({...archive,version:1,activeId:id,items,versionCounters:version.versionCounters}));
+  currentRouteId=id;editingRouteId=null;trip=data.trip;routes=data.routes;resetHistory();closeBaseline=planFingerprint();
+  el('save-dialog').close();pick(false);closeEditor();activeMode=null;pendingKind='stop';setSheet('closed');refresh();
+  message('action-status','✓ Zapisano trasę: '+name);
+  showToast('✓ Trasa zapisana: '+name);
+ }catch(e){err.textContent='Nie udało się zapisać: '+String(e.message||e);err.hidden=false;}
+}
+function loadNamedRoute(id,editMode=false){
+ if(busy)return;
+ try{
+  const archive=readArchive(),item=archive.items.find(x=>x.id===id);
+  if(!item)throw Error('Nie znaleziono trasy.');
+  if((history.length||redoHistory.length)&&!confirm('Otworzyć trasę? Niezapisane zmiany zostaną utracone.'))return;
+  const data=I.unpack(item.data);
+  localStorage.setItem(ARCHIVE_KEY,JSON.stringify({...archive,activeId:id}));
+  currentRouteId=id;editingRouteId=editMode?id:null;autoAttemptKey=null;el('auto-route-status').hidden=true;el('routing-status').hidden=true;
+  trip=syncReturnNames(data.trip,data.trip);routes=data.routes;resetHistory();showResults=segments().some(x=>x.status==='routed');
+  restoreManualGapDrafts(item.manualGaps);
+  closeBaseline=planFingerprint();
+  closeEditor();pick(false);activeMode=null;setSheet('closed');refresh();fit();
+  el('trips-dialog').close();
+  if(editMode){activeMode=trip.waypoints.at(-1)?.mode==='walk'?'walk':'drive';el('trip-edit-section').hidden=false;el('toggle-trip-editor').setAttribute('aria-expanded','true');el('toggle-trip-editor').textContent='✎ Zamknij edycję';setSheet('expanded');refresh();}
+  showToast((editMode?'Edycja trasy: ':'Otwarta trasa: ')+item.name);
+ }catch(e){showToast('Nie udało się otworzyć: '+String(e.message||e),true);}
+}
+function resetCurrentRoute(){
+ autoAttemptKey=null;el('auto-route-status').hidden=true;el('routing-status').hidden=true;
+ trip=M.emptyTrip();routes=Object.create(null);resetHistory();showResults=false;clearManualGapDrafts();
+ currentRouteId=null;editingRouteId=null;closeBaseline=null;activeMode=null;pendingKind='stop';closeEditor();pick(false);
+ setSheet('closed');refresh();
+}
+function clearCurrentRoute(){
+ if(busy||!isCompleteRoute()||activeGapDraft)return;
+ if(!confirm('Usunąć bieżącą trasę z mapy? Niezapisane zmiany przepadną. Zapisane trasy pozostaną w folderze Moje trasy.'))return;
+ try{const archive=readArchive();localStorage.setItem(ARCHIVE_KEY,JSON.stringify({...archive,activeId:null}));}
+ catch(e){showToast('Nie udało się zakończyć edycji: '+String(e.message||e),true);return;}
+ resetCurrentRoute();clearStatus();showToast('Usunięto z mapy. Zapisane trasy pozostają w Moich trasach.');
+}
+el('quick-delete-route').addEventListener('click',clearCurrentRoute);
+function deleteNamedRoute(id){
+ if(busy)return;
+ try{
+  const archive=readArchive(),item=archive.items.find(x=>x.id===id);if(!item)return;
+  const current=currentRouteId===id;
+  if(!confirm('Trwale usunąć zapisaną trasę „'+item.name+'” z folderu Moje trasy? Tej operacji nie można cofnąć.'+(current?' Bieżąca edycja tej trasy również zostanie zamknięta.':'')))return;
+  const items=archive.items.filter(x=>x.id!==id);
+  localStorage.setItem(ARCHIVE_KEY,JSON.stringify({...archive,activeId:archive.activeId===id?null:archive.activeId,items}));
+  if(current)resetCurrentRoute();
+  clearStatus();showMyRoutes();showToast('Usunięto trwale: '+item.name);
+ }catch(e){showToast('Nie udało się usunąć trasy: '+String(e.message||e),true);}
+}
+function showMyRoutes(){
+ if(busy)return;
+ try{
+  const archive=readArchive(),ul=el('named-routes-list');
+  ul.replaceChildren();
+  if(!archive.items.length){const li=document.createElement('li');li.textContent='Nie masz jeszcze zapisanych tras.';ul.appendChild(li);}
+  for(const item of archive.items){
+   const li=document.createElement('li'),detail=document.createElement('div'),name=button(item.name,()=>loadNamedRoute(item.id)),date=document.createElement('small'),actions=document.createElement('div');
+   name.className='nt-route-name';date.textContent=new Date(item.updatedAt||item.createdAt).toLocaleString('pl-PL')+' · ręczne szkice: '+(Array.isArray(item.manualGaps)?item.manualGaps.length:0)+(currentRouteId===item.id?' · aktualna':'');
+   const openBtn=button('Otwórz',()=>loadNamedRoute(item.id)),editBtn=button('Edytuj',()=>loadNamedRoute(item.id,true)),deleteBtn=button('Usuń',()=>deleteNamedRoute(item.id));
+   openBtn.className='nt-route-open';openBtn.insertAdjacentHTML('afterbegin','<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19V5h6l2 2h10v3M3 19l4-9h15l-4 9Z"/></svg>');
+   editBtn.insertAdjacentHTML('afterbegin','<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l5-1 12-12-4-4L5 15Z"/></svg>');
+   deleteBtn.setAttribute('aria-label','Usuń trwale trasę '+item.name);
+   deleteBtn.className='nt-danger';deleteBtn.insertAdjacentHTML('afterbegin','<svg class="ui-icon" aria-hidden="true"><use href="#nt-trash"/></svg>');
+   actions.className='nt-route-list-actions';actions.append(openBtn,editBtn,deleteBtn);detail.append(name,date);li.append(detail,actions);ul.appendChild(li);
+  }
+  if(!el('trips-dialog').open)el('trips-dialog').showModal();
+ }catch(e){showToast('Nie udało się odczytać tras: '+String(e.message||e),true);}
+}
+el('quick-done').addEventListener('click',showSaveDialog);
+el('save-route-back').addEventListener('click',()=>el('save-dialog').close());
+el('save-route-form').addEventListener('submit',e=>{e.preventDefault();commitNamedRoute();});
+el('save-route-name').addEventListener('input',()=>{el('save-route-error').hidden=true;});
+el('open-my-trips').addEventListener('click',showMyRoutes);
+el('close-trips-dialog').addEventListener('click',()=>el('trips-dialog').close());
+
+(function initSheetHandle(){
+ const handle=el('sheet-handle'),sheet=el('planner-sheet'),chrome=el('sheet-handle').parentElement;
+ if(typeof ResizeObserver!=='undefined')new ResizeObserver(syncModeTiles).observe(sheet);
+ window.addEventListener('resize',syncModeTiles);
+ syncModeTiles();
+ let pointerId=null,beginY=0,beginHeight=0,currentHeight=0,minHeight=0,maxHeight=0,dragged=false,suppressClick=false,beginLevel='closed',lastDelta=0;
+ handle.addEventListener('pointerdown',event=>{
+  if(event.button!==0||sheet.dataset.sheet==='closed'||pointerId!==null)return;
+  pointerId=event.pointerId;beginY=event.clientY;beginLevel=sheet.dataset.sheet;lastDelta=0;
+  beginHeight=sheet.getBoundingClientRect().height;currentHeight=beginHeight;
+  const css=getComputedStyle(sheet),padding=parseFloat(css.paddingBottom)||0;
+  minHeight=chrome.getBoundingClientRect().height+padding+2;
+  maxHeight=Math.min(window.innerHeight*0.82,760);
+  maxHeight=Math.max(minHeight,maxHeight);
+  dragged=false;suppressClick=false;
+  handle.setPointerCapture(event.pointerId);
+ });
+ handle.addEventListener('pointermove',event=>{
+  if(pointerId!==event.pointerId)return;
+  const delta=event.clientY-beginY;lastDelta=delta;
+  if(!dragged&&Math.abs(delta)<7)return;
+  if(!dragged){
+   dragged=true;
+   sheet.style.setProperty('--nt-sheet-height',beginHeight+'px');
+   setSheet('expanded',true);
+   sheet.dataset.dragging='true';
+  }
+  currentHeight=Math.max(minHeight,Math.min(maxHeight,beginHeight-delta));
+  sheet.style.setProperty('--nt-sheet-height',currentHeight+'px');syncModeTiles();
+ });
+ function endDrag(event){
+  if(pointerId!==event.pointerId)return;
+  const wasDragged=dragged;
+  pointerId=null;dragged=false;
+  delete sheet.dataset.dragging;
+  if(wasDragged){
+   suppressClick=true;
+   if(event.type==='pointercancel')setSheet(beginLevel);
+   else if((beginLevel==='compact'&&lastDelta>28)||beginHeight-lastDelta<minHeight-38)setSheet('closed');
+   else if(currentHeight<=minHeight+12)setSheet('compact');
+   else setSheet('expanded',true);
+  }
+  if(handle.hasPointerCapture(event.pointerId))handle.releasePointerCapture(event.pointerId);
+ }
+ handle.addEventListener('pointerup',endDrag);
+ handle.addEventListener('pointercancel',endDrag);
+ el('sheet-close-all').addEventListener('click',()=>setSheet('closed'));
+ handle.addEventListener('click',()=>{
+  if(suppressClick){suppressClick=false;return;}
+  setSheet(sheet.dataset.sheet==='expanded'?'compact':'expanded');
+ });
+})();
+el('cancel-pick').addEventListener('click',()=>{if(!busy){pick(false);message('notice','Anulowano.');}});
+el('save-point').addEventListener('click',()=>{
+ if(!selected||busy)return;
+ const id=selected,first=trip.waypoints[0].id===id;
+ if(modify(()=>M.change(trip,id,{name:el('point-name').value,kind:el('point-kind').value,
+  ...(first?{}:{mode:el('point-mode').value})}))){
+  closeEditor();refresh();
+  message('notice','Zmieniono punkt. Nieaktualne odcinki będą ponownie obliczane.');
+ }
+});
+el('close-editor').addEventListener('click',()=>{if(!busy){closeEditor();refresh();}});
+el('visible-drive').addEventListener('change',redraw);
+el('visible-walk').addEventListener('change',redraw);
+el('nt-plan-layer-points').addEventListener('change',()=>{if(map)map.closePopup();drawMarkers();});
+el('trip-name').addEventListener('change',()=>{
+ if(!busy)modify(()=>M.renameTrip(trip,el('trip-name').value));
+});
+el('export-gpx').addEventListener('click',()=>{showToast('Eksport wyłączony w izolowanym teście danych fikcyjnych.',true);return;
+ if(busy||trip.waypoints.length<2)return;
+ try{
+  const name=el('trip-name').value.trim()||trip.name;
+  const plan=M.renameTrip(trip,name),data=safeRoutedGpx(plan,segments());
+  if(data.withGaps||data.missing||data.manualCount){
+   const note='Plik zawiera '+data.tracks+' osobnych odcinków OSM i '+data.waypoints+' punktów. '+data.withGaps+' odcinków ma braki przy końcach; pominięto '+data.missing+' nieobliczonych odcinków oraz '+data.manualCount+' ręcznych szkiców. GPX nie stanowi potwierdzenia dojścia ani podstawy nawigacji. Pobierz?';
+   if(!confirm(note))return;
+  }
+  download('nordic-trail-odcinki-osm-test.gpx',data.xml);
+  message('action-status','✓ GPX: '+data.tracks+' oddzielnych odcinków OSM, '+data.waypoints+' punktów. Pominięto '+data.missing+' szkiców odcinków i '+data.manualCount+' szkiców ręcznych.');
+  el('gpx-export-audit').textContent='Pobrano '+data.tracks+' śladów OSM. Trasy nie są sztucznie łączone. Nie potwierdza to możliwości przejścia ani przejazdu.';
+ }catch(error){
+  message('action-status','Nie można wyeksportować GPX: '+String(error.message||error),true);
+ }
+});
+function startNewTrip(){
+ if(busy||activeGapDraft)return;
+ if(trip.waypoints.length){
+  if(history.length&&!confirm('Rozpocząć nową trasę? Bieżące niezapisane zmiany możesz odzyskać przyciskiem Cofnij przed zapisaniem lub otwarciem innej trasy.'))return;
+  remember();
+ }
+ currentRouteId=null;editingRouteId=null;autoAttemptKey=null;el('auto-route-status').hidden=true;el('routing-status').hidden=true;
+ trip=M.emptyTrip();routes=Object.create(null);showResults=false;clearManualGapDrafts();
+ pendingKind='stop';closeEditor();pick(false);setSheet('compact');refresh();
+ message('action-status','Nowa trasa. Zapisane trasy pozostają w Moich trasach.');
+ showToast('Nowa trasa. Wybierz Start.');
+}
+el('quick-new-trip').addEventListener('click',startNewTrip);
+if(window.parent===window)try{
+ const archive=readArchive();
+ const active=archive.items.find(x=>x.id===archive.activeId);
+ if(active){
+  const data=I.unpack(active.data);currentRouteId=active.id;
+  trip=syncReturnNames(data.trip,data.trip);routes=data.routes;showResults=segments().some(x=>x.status==='routed');
+  restoreManualGapDrafts(active.manualGaps);
+  closeBaseline=planFingerprint();
+  message('notice','Otworzono zapisaną trasę: '+active.name+'.');
+ }else if(!localStorage.getItem(ARCHIVE_KEY)&&!archive.items.length){
+  trip=M.renameTrip(M.emptyTrip(),'TEST SYNTETYCZNY – przerwa 111 m');
+  trip=M.add(trip,{lat:0,lon:0,name:'Start testowy',kind:'start',mode:'none'});
+  trip=M.add(trip,{lat:0,lon:0.004,name:'Cel testowy',kind:'finish',mode:'walk'});
+  const key=R.routeKey(trip.waypoints[0],trip.waypoints[1],'walk');
+  routes[key]={key,mode:'walk',status:'routed',legalAccess:'unverified',points:[{lat:0,lon:0},{lat:0,lon:0.003}],km:0.333585};
+  clearManualGapDrafts();showResults=true;
+  message('notice','Dane fikcyjne: odcinek testowy i przerwa około 111 m. Nie jest to rzeczywista trasa.');
+ }
+}catch(e){trip=M.emptyTrip();routes=Object.create(null);clearManualGapDrafts();
+ message('notice','Błąd odczytu zapisów — stare dane pozostały nietknięte: '+String(e.message||e),true);
+}
+try{
+ if(!M||!R||!I||!G||!window.L)throw Error('Brak wymaganych modułów');
+ map=L.map('map',{zoomControl:false,doubleClickZoom:false,touchZoom:true,scrollWheelZoom:true,maxZoom:19,minZoom:2}).setView([0,0.002],15);
+ initMapTapGuard();
+  L.control.zoom({position:'topright'}).addTo(map);
+ window.NTPlannerSearchBridge={getWaypoints:()=>trip.waypoints.map(p=>({name:p.name,lat:p.lat,lon:p.lon})),center:coords=>map.setView(coords,Math.max(14,map.getZoom()),{animate:false}),openTools:()=>{if(!activeMode&&trip.waypoints.length){activeMode=trip.waypoints.at(-1).mode==='walk'?'walk':'drive';pendingMode=activeMode;updateQuick();}setSheet('expanded');},openRoutes:showMyRoutes,newRoute:startNewTrip};
+ // Synthetic geometry only; no real map tiles.
+ lines=L.layerGroup().addTo(map);gapLines=L.layerGroup().addTo(map);manualGapLines=L.layerGroup().addTo(map);pins=L.layerGroup().addTo(map);
+ map.on('zoomend moveend',drawMarkers);
+ map.on('click',event=>{if(!el('nt-osm-detail-sheet').hidden){closeOsmDetail();cancelMapTap();return;}guardedMapTap(event,()=>{
+  if(spiderOpen){drawMarkers();return;}
+  if(activeGapDraft){
+   if(activeGapDraft.via.length>=20){showToast('Maksymalnie 20 załamań szkicu.',true);return;}
+   const newPos=R.coord({lat:Number(event.latlng.lat.toFixed(6)),lon:Number(event.latlng.lng.toFixed(6))});
+   rememberGapEdit();
+   if(selectedGapViaIndex!==null&&activeGapDraft.via[selectedGapViaIndex]){
+    activeGapDraft.via[selectedGapViaIndex]=newPos;
+    selectedGapViaIndex=null;
+    showToast('Punkt szkicu przeniesiony. Cofnij zmianę, aby przywrócić jego położenie.');
+   }else activeGapDraft.via.push(newPos);
+   redraw();updateGapSketchHint();return;
+  }
+   if(busy)return;
+   if(!picking){showRouteInfo(event);return;}
+   addPickedWaypoint(event.latlng.lat,event.latlng.lng);
+ });});
+}catch(error){message('notice','Nie udało się uruchomić mapy: '+String(error.message||error),true);}
+  // Read-only OSM observation layers. Separate from authenticated map_points,
+  // moderation, drafts, Supabase sessions, routing and saved user data.
+  const osmBBox=[59.155,17.81,59.203,17.875];
+  const osmChecks={
+    barrier:el('nt-osm-barriers-layer'),
+    road:el('nt-osm-roads-layer'),
+    path:el('nt-osm-paths-layer')
+  };
+  // Native STAGING points are Leaflet circleMarkers in overlayPane (z=400).
+  // OSM evidence uses a lower pane (z=350), so overlapping approved
+  // STAGING markers remain the first clickable target.
+  const osmPane=map&&window.L?map.createPane('ntOsmEvidencePane'):null;
+  if(osmPane)osmPane.style.zIndex='350';
+  const osmLayers=map&&window.L?{
+    barrier:L.layerGroup().addTo(map),
+    road:L.layerGroup().addTo(map),
+    path:L.layerGroup().addTo(map)
+  }:null;
+  let osmPack=null,osmLoadPromise=null,activeOsmKind=null;
+  const osmClusterLayer=map&&window.L?L.layerGroup().addTo(map):null;
+  const osmSpiderLayer=map&&window.L?L.layerGroup().addTo(map):null;
+  let osmMarkers=[],activeSpiderMarker=null;
+  const osmStatus=text=>{el('nt-osm-status').textContent=text;};
+  const osmValidPoint=p=>Number.isFinite(p.lat)&&Number.isFinite(p.lon)
+    &&p.lat>=osmBBox[0]&&p.lat<=osmBBox[2]&&p.lon>=osmBBox[1]&&p.lon<=osmBBox[3];
+  function osmLabel(p,kind){
+    if(kind==='path')return ({footway:'Ścieżka piesza',path:'Ścieżka',cycleway:'Droga rowerowa'})[p.tags.highway]||'Ścieżka — typ nieznany';
+    if(kind==='barrier')return ({gate:'Brama',lift_gate:'Szlaban podnoszony',swing_gate:'Szlaban obrotowy',bollard:'Słupek blokujący',block:'Blokada blokowa',jersey_barrier:'Zapora prefabrykowana'})[p.tags.barrier]||'Przeszkoda — typ nieznany';
+    return 'Oznaczenie na drodze';
+  }
+  // All symbols are static SVG, never interpolated from untrusted OSM tags.
+  // OSM highway=footway is NOT proof of a hiking trail or legal access.
+  const osmIconHiker="<svg class=\"nt-osm-symbol\" viewBox=\"0 0 64 64\" aria-hidden=\"true\"><path fill=\"#fff\" stroke=\"none\" fill-rule=\"evenodd\" d=\"M35.1,15.9 L30.4,15.9 L21.1,20 L19.5,21.8 L16.4,30.3 L16.4,32.5 L17.6,33.7 L19.5,33.7 L21.1,32.5 L23.2,25.9 L24.5,24 L27.6,22.8 L27.9,23.7 L21.7,44 L14.2,55.3 L14.2,57.8 L15.7,59.4 L17.6,59.7 L19.5,58.7 L26.7,47.8 L29.5,39.4 L30.1,39.4 L36.4,45.9 L38.9,58.1 L40.8,59.7 L42.9,59.7 L44.2,58.7 L44.8,57.5 L42,42.8 L34.8,34.7 L34.8,32.8 L37,26.8 L39.2,30.6 L46.7,34 L48,34 L49.2,33.1 L49.5,30.6 L48.9,29.7 L41.7,25.9 L38.6,18.4 L37,16.8 Z M37,4 L35.4,4.6 L33.9,6.2 L32.9,8.4 L32.9,10.3 L33.9,12.4 L35.1,13.7 L37.3,14.6 L38.9,14.6 L40.8,14 L42.6,12.4 L43.6,10.6 L43.6,7.8 L41.4,4.6 L39.8,4 Z\"/></svg>";
+  const osmIconBike="<svg class=\"nt-osm-symbol\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"5.5\" cy=\"17.5\" r=\"3.2\"/><circle cx=\"18.5\" cy=\"17.5\" r=\"3.2\"/><path d=\"M5.5 17.5l4.2-9h4.5l4.3 9h-6.8L9.7 8.5M8.7 6h3M15.5 6.5H18\"/></svg>";
+  const osmIconTrail="<svg class=\"nt-osm-symbol\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path fill=\"#fff\" stroke=\"none\" d=\"M17.9 2.8 C12.1 2.6 9.2 4.3 10.1 6 C10.9 7.5 17.9 8.4 18.5 11.1 C19.1 13.8 12.3 15 11.6 17 C10.8 19 14.8 20.3 19.2 22 L18.6 23 H6.4 C3.8 20.2 3.4 17.3 6.1 15 C8.6 12.9 15.4 12.4 15 10.3 C14.7 8.6 8.4 7.7 8.2 5.7 C7.9 3.5 12.8 2.2 17.9 2.8 Z\"/></svg>";
+  const osmBarrierIcons=Object.freeze({"gate":"<svg class=\"nt-osm-symbol\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M3 5v15M21 5v15M3 8h18M3 17h18M8 8v9M12 8v9M16 8v9\" stroke-width=\"1.8\"/></svg>","lift_gate":"<svg class=\"nt-osm-symbol\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 13v8\" stroke=\"#fff\" stroke-width=\"3\"/><path d=\"M4 13h17\" stroke=\"#fff\" stroke-width=\"4\"/><path d=\"M8 13h3m5 0h3\" stroke=\"#e33d37\" stroke-width=\"4\"/><path d=\"M13 8V2m-3 3 3-3 3 3\" stroke-width=\"1.7\"/></svg>","swing_gate":"<svg class=\"nt-osm-symbol\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 13v8\" stroke=\"#fff\" stroke-width=\"3\"/><path d=\"M4 13h17\" stroke=\"#fff\" stroke-width=\"4\"/><path d=\"M8 13h3m5 0h3\" stroke=\"#e33d37\" stroke-width=\"4\"/><path d=\"M8 5q6-5 12 0m-4 0h4V1\" stroke-width=\"1.7\"/></svg>","bollard":"<svg class=\"nt-osm-symbol\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"9\" y=\"3\" width=\"6\" height=\"17\" rx=\"2\" fill=\"#fff\" stroke=\"none\"/><path d=\"M9 8h6\" stroke=\"#e33d37\" stroke-width=\"2.5\"/><path d=\"M5 21h14\" stroke-width=\"1.8\"/></svg>","block":"<svg class=\"nt-osm-symbol\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"3\" y=\"7\" width=\"18\" height=\"13\" rx=\"1\" fill=\"#ddd\" stroke=\"#fff\" stroke-width=\"1.5\"/><path d=\"M5 10h14\" stroke=\"#e33d37\" stroke-width=\"2.5\"/><path d=\"M3 21h18\" stroke-width=\"1.5\"/></svg>","jersey_barrier":"<svg class=\"nt-osm-symbol\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M3 20h18l-3.5-6L16 5H8l-1.5 9Z\" fill=\"#ddd\" stroke=\"#fff\" stroke-width=\"1.5\"/><path d=\"M8 9h8\" stroke=\"#e33d37\" stroke-width=\"2.5\"/><path d=\"M6 17h12\" stroke=\"#95612d\" stroke-width=\"1.5\"/></svg>"});
+  function osmIconForEntry(entry){
+    const highway=entry.p.tags.highway;
+    const style=entry.kind==='path'?highway==='footway'?'walk':
+      highway==='cycleway'?'bike':'trail':entry.kind;
+    const symbol=entry.kind==='barrier'?(Object.hasOwn(osmBarrierIcons,entry.p.tags.barrier)?osmBarrierIcons[entry.p.tags.barrier]:'!'):entry.kind==='road'?'?':
+      style==='walk'?osmIconHiker:style==='bike'?osmIconBike:osmIconTrail;
+    return L.divIcon({className:'',html:'<div class="nt-osm-pin '+style+'"><span>'+symbol+'</span></div>',
+      iconSize:[42,44],iconAnchor:[21,37]});
+  }
+  const osmSafeTags=['barrier','highway','motor_vehicle','motorcar','access','locked','name','surface','material'];
+  function checkOsmPack(pack){
+    if(!pack||pack.schema_version!==1||pack.area!=='tumba-lida'||pack.coverage!=='collected'
+       ||pack.source!=='OpenStreetMap'||pack.licence!=='ODbL'
+       ||JSON.stringify(pack.bbox)!==JSON.stringify(osmBBox)
+       ||!Array.isArray(pack.objects)||pack.objects.length>300
+       ||typeof pack.source_checked_at!=='string'||Number.isNaN(Date.parse(pack.source_checked_at))
+       ||typeof pack.source_as_of!=='string'||Number.isNaN(Date.parse(pack.source_as_of)))return false;
+    const ids=new Set(),counts={barrier:0,road:0,path:0};
+    for(const p of pack.objects){
+      if(!p||!['node','way'].includes(p.osm_type)||!Number.isSafeInteger(p.osm_id)||p.osm_id<=0
+         ||p.legal_access!=='unverified'||!osmValidPoint(p)
+         ||!p.tags||typeof p.tags!=='object'||Array.isArray(p.tags))return false;
+      const kind=p.kind==='barrier'?'barrier':
+        p.kind==='restriction'&&['path','footway','cycleway'].includes(p.tags.highway)?'path':
+        p.kind==='restriction'?'road':null;
+      if(!kind)return false;
+      if((kind==='barrier')!==(p.osm_type==='node')
+         ||p.location_precision!==(kind==='barrier'?'mapped_point':'approximate_way_center')
+         ||Object.entries(p.tags).some(([key,value])=>!osmSafeTags.includes(key)
+             ||typeof value!=='string'||value.length>120||/[\u0000-\u001f<>]/.test(value)))return false;
+      if(kind==='barrier'&&!['gate','lift_gate','swing_gate','bollard','block','jersey_barrier'].includes(p.tags.barrier))return false;
+      if(kind!=='barrier'&&(!p.tags.highway||!['no','private'].some(v=>p.tags.access===v||p.tags.motor_vehicle===v)))return false;
+      const id=p.osm_type+':'+p.osm_id;if(ids.has(id))return false;ids.add(id);
+      counts[kind]++;if(counts[kind]>150)return false;
+    }
+    return pack.objects.length===66&&counts.barrier===29&&counts.road===26&&counts.path===11;
+  }
+  // Group only visible OSM observations; never mix with approved NORDIC TRAIL points.
+  // Below zoom 16 the world-pixel grid prevents unnecessary crowding.
+  // At zoom 16+ group only icons whose footprints really overlap, even across grid cells.
+  function clusterOsmEntries(entries,zoom){
+    if(zoom>=16){
+      const pixels=entries.map(entry=>map.project([entry.p.lat,entry.p.lon],zoom));
+      const parents=entries.map((_,i)=>i);
+      function root(i){while(parents[i]!==i){parents[i]=parents[parents[i]];i=parents[i];}return i;}
+      for(let i=0;i<entries.length;i++)for(let j=i+1;j<entries.length;j++){
+        if(Math.abs(pixels[i].x-pixels[j].x)<42&&Math.abs(pixels[i].y-pixels[j].y)<44){
+          const a=root(i),b=root(j);
+          if(a!==b)parents[b]=a;
+        }
+      }
+      const groups=new Map();
+      entries.forEach((entry,i)=>{
+        const key=root(i);
+        if(!groups.has(key))groups.set(key,[]);
+        groups.get(key).push(entry);
+      });
+      return [...groups.values()];
+    }
+    const cells=new Map(),size=64;
+    for(const entry of entries){
+      const px=map.project([entry.p.lat,entry.p.lon],zoom);
+      const key=Math.floor(px.x/size)+':'+Math.floor(px.y/size);
+      if(!cells.has(key))cells.set(key,[]);
+      cells.get(key).push(entry);
+    }
+    return [...cells.values()];
+  }
+  // The displaced pin is a SELECTOR ONLY. Its line/dot leads back to the
+  // exact OSM coordinate (or the approximate way centre in the source).
+  function closeOsmSpiderfy(){
+    if(osmSpiderLayer)osmSpiderLayer.clearLayers();
+    if(activeSpiderMarker&&osmClusterLayer)osmClusterLayer.addLayer(activeSpiderMarker);
+    activeSpiderMarker=null;
+  }
+  function showOsmSpiderfy(entries,clusterMarker,lat,lon){
+    if(!map||!osmSpiderLayer)return;
+    closeOsmSpiderfy();
+    activeSpiderMarker=clusterMarker;
+    osmClusterLayer.removeLayer(clusterMarker);
+    const zoom=map.getZoom(),center=map.project([lat,lon],zoom);
+    const radius=Math.max(68,Math.ceil(entries.length*53/(2*Math.PI)));
+    entries.forEach((entry,i)=>{
+      const angle=-Math.PI/2+i*2*Math.PI/entries.length;
+      const location=map.unproject([center.x+radius*Math.cos(angle),center.y+radius*Math.sin(angle)],zoom);
+      L.polyline([[entry.p.lat,entry.p.lon],location],{pane:'ntOsmEvidencePane',color:'#f4f5e9',
+        weight:1.7,opacity:.78,interactive:false}).addTo(osmSpiderLayer);
+      L.circleMarker([entry.p.lat,entry.p.lon],{pane:'ntOsmEvidencePane',radius:3,
+        color:'#f4f5e9',weight:1,fillColor:'#294635',fillOpacity:1,interactive:false}).addTo(osmSpiderLayer);
+      const icon=osmIconForEntry(entry);
+      L.marker(location,{icon,pane:'ntOsmEvidencePane',bubblingMouseEvents:false,keyboard:true,
+        title:osmLabel(entry.p,entry.kind)+' · OSM (niezweryfikowane) — odsunięta pinezka'})
+        .on('click',event=>{if(event.originalEvent)L.DomEvent.stopPropagation(event.originalEvent);
+          showOsmDetail(entry.p,entry.kind);})
+        .addTo(osmSpiderLayer);
+    });
+    osmStatus('Rozdzielono '+entries.length+' bliskich wpisów OSM. Linie pokazują ich zapisane położenia; nie oznaczają przejezdności.');
+  }
+  function renderOsmClusters(){
+    if(!map||!osmLayers||!osmClusterLayer||!osmPack)return;
+    closeOsmSpiderfy();
+    for(const layer of Object.values(osmLayers))layer.clearLayers();
+    osmClusterLayer.clearLayers();
+    const visible=osmMarkers.filter(entry=>osmChecks[entry.kind].checked);
+    for(const entries of clusterOsmEntries(visible,map.getZoom())){
+      if(entries.length===1){
+        entries[0].marker.addTo(osmLayers[entries[0].kind]);
+        continue;
+      }
+      const lat=entries.reduce((total,entry)=>total+entry.p.lat,0)/entries.length;
+      const lon=entries.reduce((total,entry)=>total+entry.p.lon,0)/entries.length;
+      const icon=L.divIcon({className:'',html:'<div class="nt-osm-cluster" aria-hidden="true">'+entries.length+'</div>',iconSize:[42,42],iconAnchor:[21,21]});
+      const clusterMarker=L.marker([lat,lon],{icon,pane:'ntOsmEvidencePane',bubblingMouseEvents:false,keyboard:true,
+        title:map.getZoom()>=16?'Grupa '+entries.length+' nakładających się oznaczeń — dotknij, aby rozdzielić':
+          'Grupa '+entries.length+' oznaczeń OSM — dotknij, aby przybliżyć'});
+      clusterMarker.on('click',event=>{
+        if(event.originalEvent)L.DomEvent.stopPropagation(event.originalEvent);
+        closeOsmDetail();
+        if(map.getZoom()>=16)showOsmSpiderfy(entries,clusterMarker,lat,lon);
+        else map.setView([lat,lon],Math.min(map.getZoom()+2,16),{animate:false});
+      }).addTo(osmClusterLayer);
+    }
+  }
+  if(map){
+    map.on('zoomend',renderOsmClusters);
+    map.on('dragstart',closeOsmSpiderfy);
+  }
+  function setOsmVisible(){
+    if(!map||!osmLayers)return;
+    for(const [kind,group] of Object.entries(osmLayers)){
+      if(osmChecks[kind].checked&&!map.hasLayer(group))map.addLayer(group);
+      else if(!osmChecks[kind].checked&&map.hasLayer(group))map.removeLayer(group);
+    }
+    const active=Object.entries(osmChecks).filter(([,input])=>input.checked).map(([kind])=>kind);
+    if(activeOsmKind&&!osmChecks[activeOsmKind].checked){
+      el('nt-osm-detail-sheet').hidden=true;
+      activeOsmKind=null;
+    }
+    if(!active.length){
+      el('nt-osm-detail-sheet').hidden=true;
+      activeOsmKind=null;
+      osmStatus('Warstwy OSM są wyłączone.');
+    }else if(osmPack)osmStatus('OSM: '+active.map(kind=>kind==='barrier'?'29 szlabanów':kind==='road'?'26 dróg':'11 ścieżek').join(', ')+'. Niezweryfikowane.');
+    renderOsmClusters();
+    
+  }
+  function addOsmDetailRow(container,label,value){
+    const row=document.createElement('div'),name=document.createElement('span'),text=document.createElement('strong');
+    name.textContent=label;text.textContent=String(value);row.append(name,text);container.appendChild(row);
+  }
+  // Present the source tag in plain language; never infer surface from highway type.
+  // OSM groups compacted, gravel, earth and clay as unpaved; surface says nothing about access.
+  const osmSurfaceLabels={
+    paved:['Utwardzona (ogólnie)','Utwardzona'],
+    asphalt:['Asfaltowa','Utwardzona'],
+    concrete:['Betonowa','Utwardzona'],
+    paving_stones:['Z kostki brukowej','Utwardzona'],
+    sett:['Kamienna (kostka)','Utwardzona'],
+    cobblestone:['Brukowana','Utwardzona'],
+    unpaved:['Nieutwardzona (ogólnie)','Nieutwardzona'],
+    gravel:['Żwirowa','Nieutwardzona'],
+    fine_gravel:['Drobnożwirowa','Nieutwardzona'],
+    compacted:['Zagęszczona (stabilizowana)','Nieutwardzona'],
+    ground:['Gruntowa','Nieutwardzona'],
+    dirt:['Gruntowa','Nieutwardzona'],
+    earth:['Gruntowa','Nieutwardzona'],
+    clay:['Gliniasta','Nieutwardzona'],
+    sand:['Piaszczysta','Nieutwardzona'],
+    mud:['Błotnista','Nieutwardzona'],
+    grass:['Trawiasta','Nieutwardzona']
+  };
+  function describeOsmSurface(value){
+    if(!value)return {name:'Brak danych w OSM',group:'Nieznana'};
+    const known=Object.hasOwn(osmSurfaceLabels,value)?osmSurfaceLabels[value]:null;
+    return known?{name:known[0],group:known[1]}:
+      {name:'Nieopisany w słowniku — sprawdź tag surface',group:'Nieustalona'};
+  }
+  function isOsmPrivateAccess(tags){
+    return tags.access==='private';
+  }
+  function showOsmDetail(p,kind){
+    cancelMapTap();window.NTPlannerSearchBridge?.hidePanels?.();
+    if(!osmPack)return;
+    const sheet=el('nt-osm-detail-sheet'),meta=el('nt-osm-detail-meta'),tags=el('nt-osm-detail-tags');
+    el('nt-osm-private-access').hidden=!isOsmPrivateAccess(p.tags);
+    const surfaceBox=el('nt-osm-detail-surface'),surfaceTitle=el('nt-osm-detail-surface-title');
+    meta.replaceChildren();tags.replaceChildren();surfaceBox.replaceChildren();
+    const showSurface=kind!=='barrier'||Object.hasOwn(p.tags,'surface');
+    surfaceBox.hidden=!showSurface;surfaceTitle.hidden=!showSurface;
+    if(showSurface){
+      const surface=describeOsmSurface(p.tags.surface);
+      addOsmDetailRow(surfaceBox,'Nawierzchnia',surface.name);
+      addOsmDetailRow(surfaceBox,'Klasyfikacja',surface.group);
+    }
+    el('nt-osm-detail-title').textContent=osmLabel(p,kind);
+    el('nt-osm-warning-context').textContent=kind==='barrier'?(['gate','lift_gate','swing_gate'].includes(p.tags.barrier)?'Rodzaj przeszkody nie potwierdza, czy jest otwarta lub zamknięta.':'Aktualna przejezdność i dostępność nie zostały potwierdzone w terenie.'):kind==='path'?'Typ ścieżki nie potwierdza prawa dostępu. Sprawdź miejscowe oznakowanie.':'Środki odcinków nie określają prawnego zasięgu ograniczenia.';
+    el('nt-osm-detail-kind').textContent=kind==='barrier'
+      ?'Punkt oznaczony w OSM — brak weryfikacji w terenie.'
+      :kind==='road'?'Środek odcinka jest przybliżony, nie stanowi zasięgu ograniczenia.'
+      :({
+        path:'Ścieżka o ogólnym przeznaczeniu, np. leśna lub polna. Może służyć pieszym, rowerzystom lub jeźdźcom konnym.',
+        footway:'Ścieżka przeznaczona głównie dla pieszych, np. chodnik, alejka lub przejście między budynkami.',
+        cycleway:'Droga przeznaczona głównie dla rowerzystów.'
+      })[p.tags.highway]||'Typ ścieżki według OSM.';
+    addOsmDetailRow(meta,'Źródło','OpenStreetMap · ODbL');
+    addOsmDetailRow(meta,'Identyfikator',(p.osm_type==='node'?'Węzeł ':'Odcinek OSM ')+'#'+p.osm_id);
+    addOsmDetailRow(meta,'Stan źródła OSM',osmPack.source_as_of.slice(0,16).replace('T',' ')+' UTC');
+    addOsmDetailRow(meta,'Paczka przygotowana',osmPack.source_checked_at.slice(0,16).replace('T',' ')+' UTC');
+    addOsmDetailRow(meta,'Weryfikacja w terenie','Brak');
+    for(const key of osmSafeTags){
+      if(Object.hasOwn(p.tags,key))addOsmDetailRow(tags,key,p.tags[key]);
+    }
+    el('nt-osm-original').href='https://www.openstreetmap.org/'+p.osm_type+'/'+p.osm_id;
+    activeOsmKind=kind;
+    sheet.hidden=false;
+    
+    el('nt-osm-detail-close').focus();
+  }
+  function closeOsmDetail(){
+    el('nt-osm-detail-sheet').hidden=true;
+    activeOsmKind=null;
+    
+  }
+  el('nt-osm-detail-close').addEventListener('click',()=>{closeOsmDetail();el('nt-plan-layers-btn').focus();});
+  document.addEventListener('keydown',event=>{
+    if(event.key==='Escape'&&!el('nt-osm-detail-sheet').hidden){
+      event.preventDefault();closeOsmDetail();el('nt-plan-layers-btn').focus();
+    }
+  });
+  // Opening an approved point's Leaflet popup takes precedence over OSM.
+  if(map)map.on('popupopen',()=>{
+    closeOsmDetail();
+    closeOsmSpiderfy();
+  });
+  function addOsmMarkers(pack){
+    if(!map||!osmLayers)return;
+    for(const group of Object.values(osmLayers))group.clearLayers();
+    osmMarkers=[];
+    for(const p of pack.objects){
+      const kind=p.kind==='barrier'?'barrier':
+        ['path','footway','cycleway'].includes(p.tags.highway)?'path':'road';
+      const entry={p,kind};
+      const icon=osmIconForEntry(entry);
+      const marker=L.marker([p.lat,p.lon],{icon,pane:'ntOsmEvidencePane',bubblingMouseEvents:false,keyboard:true,
+        title:osmLabel(p,kind)+' · OSM (niezweryfikowane)'})
+        .on('click',event=>{if(event.originalEvent)L.DomEvent.stopPropagation(event.originalEvent);showOsmDetail(p,kind);});
+      osmMarkers.push({...entry,marker});
+    }
+  }
+  async function ensureOsmPack(){
+    if(osmPack)return osmPack;
+    if(osmLoadPromise)return osmLoadPromise;
+    osmStatus('Wczytywanie statycznej paczki OSM Tumba–Lida…');
+    osmLoadPromise=(async()=>{
+      const response=await fetch('../staging-app/data/tumba-lida.json',{method:'GET',credentials:'omit',cache:'no-store'});
+      if(!response.ok)throw Error('Invalid snapshot status');
+      const contents=await response.text();
+      if(contents.length>120000)throw Error('OSM snapshot exceeds size limit');
+      const data=JSON.parse(contents);
+      if(!checkOsmPack(data))throw Error('OSM snapshot failed source/bounds review');
+      addOsmMarkers(data);osmPack=data;
+      return data;
+    })();
+    try{return await osmLoadPromise;}
+    catch(_error){
+      for(const input of Object.values(osmChecks))input.checked=false;
+      setOsmVisible();
+      osmStatus('Nie udało się odczytać paczki OSM. Pozostałe funkcje mapy działają.');
+      return null;
+    }finally{osmLoadPromise=null;}
+  }
+  for(const input of Object.values(osmChecks)){
+    input.addEventListener('change',async()=>{
+      if(input.checked){
+        if(!osmPack){const result=await ensureOsmPack();if(!result)return;}
+      }
+      setOsmVisible();
+    });
+  }
+  el('nt-osm-area-btn').addEventListener('click',()=>{
+    if(!map)return;
+    map.fitBounds([[osmBBox[0],osmBBox[1]],[osmBBox[2],osmBBox[3]]],{padding:[18,18],maxZoom:13});
+    window.NTPlannerSearchBridge?.hidePanels?.();
+  });
+
+
+  async function applyOsmVisibility(state){
+    if(!state)return;
+    for(const [kind,input] of Object.entries(osmChecks))input.checked=state[kind]===true;
+    if(Object.values(osmChecks).some(input=>input.checked)&&!osmPack){if(!await ensureOsmPack())return;}
+    setOsmVisible();
+  }
+  function readOsmVisibility(){return Object.fromEntries(Object.entries(osmChecks).map(([kind,input])=>[kind,input.checked]));}
+
+el('route-consent').disabled=true;refresh();fit();updateQuick();if(trip.waypoints.length){activeMode='walk';pendingMode='walk';updateQuick();openGapAudit();}
+ // Local same-origin viewport bridge; no route edits, storage or routing requests.
+ if(map&&window.parent!==window){
+  window.NTPlannerViewport=Object.freeze({
+   read(){const p=map.getCenter();return {lat:p.lat,lon:p.lng,zoom:map.getZoom(),osmLayers:readOsmVisibility()};},
+    prepareClose(){
+     if(busy){showToast('Trwa obliczanie. Zakończ obliczenia przed zamknięciem planera.',true);return false;}
+     let dirty=!!activeGapDraft||!!selected||el('save-dialog').open;
+     try{dirty=dirty||!!(trip.waypoints.length&&(!currentRouteId||closeBaseline!==planFingerprint()));}catch(_){dirty=true;}
+     if(dirty&&!confirm('Zamknąć planer bez zapisywania zmian? Zapisane wcześniej wyprawy pozostaną w Moich trasach. Anuluj, aby wrócić do edycji i zapisać trasę.'))return false;
+     cancelMapTap();closeOsmDetail();closeOsmSpiderfy();
+     for(const id of ['save-dialog','gap-sketch-close-dialog','trips-dialog'])if(el(id).open)el(id).close();
+     resetCurrentRoute();clearStatus();map.closePopup();
+     for(const id of ['notice','radius-test-status','gpx-export-audit','save-toast'])el(id).hidden=true;
+     window.NTPlannerSearchBridge?.hidePanels?.();
+     return true;
+    },
+   apply(view){
+    if(!view||![view.lat,view.lon,view.zoom].every(Number.isFinite)||Math.abs(view.lat)>85.051129||Math.abs(view.lon)>180||view.zoom<0||view.zoom>19)return false;
+    map.invalidateSize({pan:false,animate:false});
+    map.setView([view.lat,view.lon],view.zoom,{animate:false});
+    void applyOsmVisibility(view.osmLayers);
+    return true;
+   }
+  });
+ }
+})();
+</script><script>
+(function(){
+'use strict';
+const get=id=>document.getElementById(id);
+const layerBox=get('nt-plan-layers-box'),searchBox=get('nt-plan-search-box'),menuBox=get('nt-plan-menu-box'),layerBtn=get('nt-plan-layers-btn'),searchBtn=get('nt-plan-search-btn'),menuBtn=get('nt-plan-tools-btn');
+function hidePanels(){get('nt-plan-search-input').blur();for(const box of [layerBox,searchBox,menuBox])box.hidden=true;for(const btn of [layerBtn,searchBtn,menuBtn])btn.setAttribute('aria-expanded','false');}
+if(window.NTPlannerSearchBridge)window.NTPlannerSearchBridge.hidePanels=hidePanels;
+function toggle(box,button){const opening=box.hidden;hidePanels();box.hidden=!opening;button.setAttribute('aria-expanded',String(opening));}
+layerBtn.addEventListener('click',()=>toggle(layerBox,layerBtn));
+searchBtn.addEventListener('click',()=>toggle(searchBox,searchBtn));
+get('nt-plan-layers-close').addEventListener('click',hidePanels);
+get('nt-plan-search-close').addEventListener('click',event=>{event.preventDefault();event.stopPropagation();hidePanels();});
+get('nt-plan-layer-drive').addEventListener('change',()=>{get('visible-drive').checked=get('nt-plan-layer-drive').checked;get('visible-drive').dispatchEvent(new Event('change'));});
+get('nt-plan-layer-walk').addEventListener('change',()=>{get('visible-walk').checked=get('nt-plan-layer-walk').checked;get('visible-walk').dispatchEvent(new Event('change'));});
+get('visible-drive').addEventListener('change',()=>{get('nt-plan-layer-drive').checked=get('visible-drive').checked;});
+get('visible-walk').addEventListener('change',()=>{get('nt-plan-layer-walk').checked=get('visible-walk').checked;});
+menuBtn.addEventListener('click',()=>toggle(menuBox,menuBtn));
+ get('nt-plan-menu-close').addEventListener('click',hidePanels);
+ get('nt-plan-new-route').addEventListener('click',()=>{hidePanels();window.NTPlannerSearchBridge?.newRoute?.();});
+ get('nt-plan-my-routes').addEventListener('click',()=>{hidePanels();window.NTPlannerSearchBridge?.openRoutes?.();});
+ get('nt-plan-current-tools').addEventListener('click',()=>{hidePanels();window.NTPlannerSearchBridge?.openTools?.();});
+ get('nt-plan-about').addEventListener('click',()=>{hidePanels();get('nt-about-dialog').showModal();});
+get('nt-plan-search-box').addEventListener('submit',event=>{
+ event.preventDefault();
+ const input=get('nt-plan-search-input').value.trim(),match=input.match(/^(-?\d{1,2}(?:\.\d+)?)\s*[,;\s]\s*(-?\d{1,3}(?:\.\d+)?)$/);
+ let coords=null;
+ if(match){const lat=Number(match[1]),lon=Number(match[2]);if(Math.abs(lat)<=90&&Math.abs(lon)<=180)coords=[lat,lon];}
+ else{const points=window.NTPlannerSearchBridge?.getWaypoints?.()||[];const found=points.find(p=>p.name.toLocaleLowerCase('pl').includes(input.toLocaleLowerCase('pl')));if(found)coords=[found.lat,found.lon];}
+ if(!coords){get('nt-plan-search-status').hidden=false;get('nt-plan-search-status').textContent='Nie znaleziono punktu. Spróbuj nazwy punktu lub współrzędnych.';return;}
+ window.NTPlannerSearchBridge?.center?.(coords);hidePanels();
+});
+get('nt-plan-locate-btn').addEventListener('click',()=>{
+ if(!navigator.geolocation){get('nt-plan-search-status').hidden=false;get('nt-plan-search-status').textContent='Lokalizacja nie jest dostępna.';toggle(searchBox,searchBtn);return;}
+ navigator.geolocation.getCurrentPosition(pos=>{
+   const coords=[pos.coords.latitude,pos.coords.longitude];
+   window.NTPlannerSearchBridge?.center?.(coords);
+ },()=>{
+   toggle(searchBox,searchBtn);
+   get('nt-plan-search-status').hidden=false;get('nt-plan-search-status').textContent='Nie udało się odczytać lokalizacji. Sprawdź uprawnienia telefonu.';
+ },{enableHighAccuracy:false,timeout:12000,maximumAge:60000});
+});
+})();</script><script>
+(function(){
+ 'use strict';
+ const link=document.getElementById('nt-planner-return');
+ if(window.parent!==window){
+  document.documentElement.classList.add('nt-embedded');
+ }else{
+  const header=document.querySelector('body > header');
+  const syncHeaderHeight=()=>document.documentElement.style.setProperty('--nt-header-height',Math.ceil(header.getBoundingClientRect().height)+'px');
+  syncHeaderHeight();window.addEventListener('resize',syncHeaderHeight);
+  if(typeof ResizeObserver!=='undefined')new ResizeObserver(syncHeaderHeight).observe(header);
+ }
+ link.addEventListener('click',event=>{
+  if(window.parent!==window){
+   event.preventDefault();
+   window.parent.postMessage({kind:'nt:planner:close',version:1},window.location.origin);
+  }
+ });
+})();</script><dialog class="nt-legend-dialog" id="nt-map-legend" aria-labelledby="nt-legend-title"><div class="nt-legend-header"><h2 id="nt-legend-title">Legenda mapy</h2><button type="button" id="nt-legend-close" aria-label="Zamknij legendę">×</button></div><div class="nt-legend-body"><h3>Planowane trasy</h3><ul class="nt-legend-list"><li class="nt-legend-entry"><svg class="nt-legend-line" width="64" height="32" viewBox="0 0 64 32" aria-hidden="true"><rect width="64" height="32" rx="6" fill="#e2e4d8"/><path d="M5 16H59" fill="none" stroke="#173f89" stroke-width="5"  opacity="1"/></svg><span class="nt-legend-copy"><strong>Trasa samochodowa</strong><small>Obliczony odcinek</small></span></li><li class="nt-legend-entry"><svg class="nt-legend-line" width="64" height="32" viewBox="0 0 64 32" aria-hidden="true"><rect width="64" height="32" rx="6" fill="#e2e4d8"/><path d="M5 16H59" fill="none" stroke="#17623d" stroke-width="5" stroke-dasharray="10 6" opacity="1"/></svg><span class="nt-legend-copy"><strong>Trasa piesza</strong><small>Obliczony odcinek</small></span></li><li class="nt-legend-entry"><svg class="nt-legend-line" width="64" height="32" viewBox="0 0 64 32" aria-hidden="true"><rect width="64" height="32" rx="6" fill="#e2e4d8"/><path d="M5 16H59" fill="none" stroke="#173f89" stroke-width="5" stroke-dasharray="2 9" opacity="0.48"/></svg><span class="nt-legend-copy"><strong>Szkic samochodowy</strong><small>Nieobliczony odcinek</small></span></li><li class="nt-legend-entry"><svg class="nt-legend-line" width="64" height="32" viewBox="0 0 64 32" aria-hidden="true"><rect width="64" height="32" rx="6" fill="#e2e4d8"/><path d="M5 16H59" fill="none" stroke="#17623d" stroke-width="5" stroke-dasharray="2 9" opacity="0.48"/></svg><span class="nt-legend-copy"><strong>Szkic pieszy</strong><small>Nieobliczony odcinek</small></span></li><li class="nt-legend-entry"><svg class="nt-legend-line" width="64" height="32" viewBox="0 0 64 32" aria-hidden="true"><rect width="64" height="32" rx="6" fill="#e2e4d8"/><path d="M5 16H59" fill="none" stroke="#ad4e11" stroke-width="5" stroke-dasharray="3 10" opacity="1"/></svg><span class="nt-legend-copy"><strong>Brak wyznaczonego połączenia</strong><small>Linia diagnostyczna, nie trasa</small></span></li><li class="nt-legend-entry"><svg class="nt-legend-line" width="64" height="32" viewBox="0 0 64 32" aria-hidden="true"><rect width="64" height="32" rx="6" fill="#e2e4d8"/><path d="M5 16H59" fill="none" stroke="#bca7ee" stroke-width="5" stroke-dasharray="8 7" opacity="1"/></svg><span class="nt-legend-copy"><strong>Ręczny szkic</strong><small>Niezweryfikowany przebieg</small></span></li><li class="nt-legend-entry"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" fill="#1b1b1b" stroke="white" stroke-width="2"/><text x="18" y="23" text-anchor="middle" fill="white" font-size="15" font-weight="bold">1</text></svg><span class="nt-legend-copy"><strong>Punkt trasy</strong><small>Numer kolejności</small></span></li></ul><p>Wyznaczona trasa nie stanowi potwierdzenia prawa dostępu.</p><h3>Szlabany i przeszkody · OSM</h3><ul class="nt-legend-list"><li class="nt-legend-entry"><span class="nt-legend-pin" aria-hidden="true"><span class="nt-osm-pin barrier"><span><svg class="nt-osm-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v15M21 5v15M3 8h18M3 17h18M8 8v9M12 8v9M16 8v9" stroke-width="1.8"/></svg></span></span></span><span class="nt-legend-copy"><strong>Brama</strong><small>OSM gate; symbol typu, nie stanu otwarcia</small></span></li>
+<li class="nt-legend-entry"><span class="nt-legend-pin" aria-hidden="true"><span class="nt-osm-pin barrier"><span><svg class="nt-osm-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13v8" stroke="#fff" stroke-width="3"/><path d="M4 13h17" stroke="#fff" stroke-width="4"/><path d="M8 13h3m5 0h3" stroke="#e33d37" stroke-width="4"/><path d="M13 8V2m-3 3 3-3 3 3" stroke-width="1.7"/></svg></span></span></span><span class="nt-legend-copy"><strong>Szlaban podnoszony</strong><small>OSM lift_gate; symbol typu, nie stanu otwarcia</small></span></li>
+<li class="nt-legend-entry"><span class="nt-legend-pin" aria-hidden="true"><span class="nt-osm-pin barrier"><span><svg class="nt-osm-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13v8" stroke="#fff" stroke-width="3"/><path d="M4 13h17" stroke="#fff" stroke-width="4"/><path d="M8 13h3m5 0h3" stroke="#e33d37" stroke-width="4"/><path d="M8 5q6-5 12 0m-4 0h4V1" stroke-width="1.7"/></svg></span></span></span><span class="nt-legend-copy"><strong>Szlaban obrotowy</strong><small>OSM swing_gate; symbol typu, nie stanu otwarcia</small></span></li>
+<li class="nt-legend-entry"><span class="nt-legend-pin" aria-hidden="true"><span class="nt-osm-pin barrier"><span><svg class="nt-osm-symbol" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="17" rx="2" fill="#fff" stroke="none"/><path d="M9 8h6" stroke="#e33d37" stroke-width="2.5"/><path d="M5 21h14" stroke-width="1.8"/></svg></span></span></span><span class="nt-legend-copy"><strong>Słupek blokujący</strong><small>OSM bollard; symbol typu, dostępność niezweryfikowana</small></span></li>
+<li class="nt-legend-entry"><span class="nt-legend-pin" aria-hidden="true"><span class="nt-osm-pin barrier"><span><svg class="nt-osm-symbol" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="1" fill="#ddd" stroke="#fff" stroke-width="1.5"/><path d="M5 10h14" stroke="#e33d37" stroke-width="2.5"/><path d="M3 21h18" stroke-width="1.5"/></svg></span></span></span><span class="nt-legend-copy"><strong>Blokada blokowa</strong><small>OSM block; materiał i dostępność według danych źródłowych</small></span></li>
+<li class="nt-legend-entry"><span class="nt-legend-pin" aria-hidden="true"><span class="nt-osm-pin barrier"><span><svg class="nt-osm-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18l-3.5-6L16 5H8l-1.5 9Z" fill="#ddd" stroke="#fff" stroke-width="1.5"/><path d="M8 9h8" stroke="#e33d37" stroke-width="2.5"/><path d="M6 17h12" stroke="#95612d" stroke-width="1.5"/></svg></span></span></span><span class="nt-legend-copy"><strong>Zapora prefabrykowana</strong><small>OSM jersey_barrier; materiał i dostępność według danych źródłowych</small></span></li></ul><p>Symbol oznacza typ przeszkody, nie jej stan otwarcia. Nie wszystkie obsługiwane typy występują w pilotażu.</p><h3>Drogi i ograniczenia · OSM</h3><ul class="nt-legend-list"><li class="nt-legend-entry"><span class="nt-legend-pin" aria-hidden="true"><span class="nt-osm-pin road"><span>?</span></span></span><span class="nt-legend-copy"><strong>Oznaczenie na drodze</strong><small>Tag OSM; pinezka w środku odcinka</small></span></li></ul><p>Pinezka wskazuje przybliżony środek odcinka, nie zasięg ograniczenia.</p><h3>Ścieżki piesze i rowerowe · OSM</h3><ul class="nt-legend-list"><li class="nt-legend-entry"><span class="nt-legend-pin" aria-hidden="true"><span class="nt-osm-pin walk"><span><svg class="nt-osm-symbol" viewBox="0 0 64 64" aria-hidden="true"><path fill="#fff" stroke="none" fill-rule="evenodd" d="M35.1,15.9 L30.4,15.9 L21.1,20 L19.5,21.8 L16.4,30.3 L16.4,32.5 L17.6,33.7 L19.5,33.7 L21.1,32.5 L23.2,25.9 L24.5,24 L27.6,22.8 L27.9,23.7 L21.7,44 L14.2,55.3 L14.2,57.8 L15.7,59.4 L17.6,59.7 L19.5,58.7 L26.7,47.8 L29.5,39.4 L30.1,39.4 L36.4,45.9 L38.9,58.1 L40.8,59.7 L42.9,59.7 L44.2,58.7 L44.8,57.5 L42,42.8 L34.8,34.7 L34.8,32.8 L37,26.8 L39.2,30.6 L46.7,34 L48,34 L49.2,33.1 L49.5,30.6 L48.9,29.7 L41.7,25.9 L38.6,18.4 L37,16.8 Z M37,4 L35.4,4.6 L33.9,6.2 L32.9,8.4 L32.9,10.3 L33.9,12.4 L35.1,13.7 L37.3,14.6 L38.9,14.6 L40.8,14 L42.6,12.4 L43.6,10.6 L43.6,7.8 L41.4,4.6 L39.8,4 Z"/></svg></span></span></span><span class="nt-legend-copy"><strong>Ścieżka piesza</strong><small>OSM footway — głównie dla pieszych</small></span></li>
+<li class="nt-legend-entry"><span class="nt-legend-pin" aria-hidden="true"><span class="nt-osm-pin bike"><span><svg class="nt-osm-symbol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="17.5" r="3.2"/><circle cx="18.5" cy="17.5" r="3.2"/><path d="M5.5 17.5l4.2-9h4.5l4.3 9h-6.8L9.7 8.5M8.7 6h3M15.5 6.5H18"/></svg></span></span></span><span class="nt-legend-copy"><strong>Droga rowerowa</strong><small>OSM cycleway — głównie dla rowerzystów</small></span></li>
+<li class="nt-legend-entry"><span class="nt-legend-pin" aria-hidden="true"><span class="nt-osm-pin trail"><span><svg class="nt-osm-symbol" viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" stroke="none" d="M17.9 2.8 C12.1 2.6 9.2 4.3 10.1 6 C10.9 7.5 17.9 8.4 18.5 11.1 C19.1 13.8 12.3 15 11.6 17 C10.8 19 14.8 20.3 19.2 22 L18.6 23 H6.4 C3.8 20.2 3.4 17.3 6.1 15 C8.6 12.9 15.4 12.4 15 10.3 C14.7 8.6 8.4 7.7 8.2 5.7 C7.9 3.5 12.8 2.2 17.9 2.8 Z"/></svg></span></span></span><span class="nt-legend-copy"><strong>Ścieżka</strong><small>OSM path — ścieżka o ogólnym przeznaczeniu</small></span></li></ul><p>Dane OSM nie potwierdzają prawa dostępu ani oznakowanego szlaku.</p></div></dialog><script>(function(){'use strict';const button=document.getElementById('nt-legend-open'),dialog=document.getElementById('nt-map-legend'),close=document.getElementById('nt-legend-close');button.addEventListener('click',()=>{if(dialog.open)return;dialog.showModal();button.setAttribute('aria-expanded','true');close.focus();});close.addEventListener('click',()=>dialog.close());dialog.addEventListener('click',e=>{if(e.target!==dialog)return;const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();});dialog.addEventListener('close',()=>{button.setAttribute('aria-expanded','false');button.focus();});})();</script></body></html>
