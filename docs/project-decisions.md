@@ -119,3 +119,6 @@ PASS funkcjonalny i wizualny: odcinek dwupunktowy 2,8 km oraz trasa z punktem po
 
 ## Routing pieszy — test zachowania nieobliczonego odcinka 30.11.2026
 PASS wizualny: dwa punkty, odległość w linii prostej 402 m, bledsza zielona kropkowana linia, karta „Szkic · przebieg nieobliczony”, zastrzeżenie dostępu oraz komunikat potwierdzający zapis. Nie ustalono powodu braku obliczenia (brak odpowiedzi/połączenia lub limit), ponieważ zrzuty nie zawierają komunikatu silnika ani budżetu. Nie potwierdzono zachowania po ponownym otwarciu ani ręcznego szkicu. Zauważono niejednoznaczny komunikat zapisu „szkice: 0” mimo nieobliczonego odcinka; licznik ręcznych szkiców wymaga jasnego określenia lub pominięcia w krótkim komunikacie. Bez zmian routingu.
+
+## Trasa mieszana — częściowy test mobilny 30.11.2026
+Zrzuty pokazują cztery numerowane punkty, odrębne kolory szkiców samochodowego i pieszego, poprawne karty 1→2 (samochód, 192 m w linii prostej) i 2→3 (pieszo, 107 m w linii prostej), oba odcinki wyraźnie oznaczone jako nieobliczone. PASS prezentacji szkicu mieszanego i numeracji. Brak potwierdzenia obliczenia etapów, zachowania wcześniej obliczonego odcinka i przyczyny pozostawienia szkiców; sprawdzić komunikat/budżet bez ponawiania zapytań. Nie obchodzić limitów. Bez zmian routingu.
