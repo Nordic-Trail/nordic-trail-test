@@ -65,3 +65,6 @@ Nadrzędna zasada: ikona, nazwa, podpowiedź i karta informacyjna muszą przekaz
 
 ## STAGING — 30.11.2026
 Commits fe2700028f1c957fcb7b4b2b6f3dde589255567a i 3965af9061b7b7693e4b2d94f67571fa6342cde2: ponowne użycie istniejącego SVG nt-walker bez kijka w pinezkach OSM na obu mapach; przywrócona zielona przerywana linia obliczonej trasy pieszej (10 6); szkic obu trybów jaśniejszy kropkowany (2 9, opacity .48), wariant rozróżnienia szkicu do testu. Routing i dane bez zmian. Nie odnaleziono oryginalnego SVG szlabanu w repozytorium ani wynikach wyszukiwania plików; szlaban i ikona path nadal otwarte. Nie utożsamiać highway=path ze szlakiem turystycznym. Test Samsung oczekuje; publikacja Pages niepotwierdzona.
+
+## Testy mobilne — 30.11.2026, Samsung Internet
+PASS: ikona pieszego bez kijka na głównej mapie i w planerze. PASS: zgodność nazw i widocznych danych kart w obu widokach dla footway #636517447, path #1008687166 i gate #453541965. Potwierdzono publikację tych zmian w przeglądarce. Nie testowano jeszcze cycleway, lift_gate, swing_gate ani nowego stylu obliczonej linii pieszej. Do poprawy: różnica przezroczystości kart OSM, informacja o środkach odcinków w ostrzeżeniu karty punktowej bramy, ikony ścieżki, bramy i szlabanów. Nie zmieniono kodu w tym punkcie kontrolnym.
