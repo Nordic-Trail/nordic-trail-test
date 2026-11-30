@@ -369,7 +369,7 @@ html.nt-embedded .nt-map-tool-panel{top:calc(72px + env(safe-area-inset-top));ma
 <p id="auto-route-status" role="status" aria-live="polite" hidden></p>
 </div>
 <div id="sheet-more">
-<section class="card"><h1>Edytor tras</h1>
+<section class="card"><h1>Podsumowanie wyprawy</h1>
 <label for="trip-name">Nazwa wyprawy</label><input id="trip-name" maxlength="100" value="Nowa wyprawa">
  <div class="buttons"><button id="start-pick" type="button">+ Dodaj punkt początkowy</button><button id="cancel-pick" type="button" class="secondary" hidden>Anuluj wybór punktu</button></div>
  <div class="buttons"><button id="toggle-trip-editor" type="button" class="edit-primary" aria-controls="trip-edit-section" aria-expanded="false" disabled>✎ Edycja trasy</button></div>
@@ -555,7 +555,7 @@ function updateQuick(){
  const available=Math.max(0,MAX_CALLS-calls),exhausted=available===0;
  routeBtn.disabled=busy||!segs.length||(done&&!gaps)||(!done&&exhausted);
  const budget=el('route-budget-status');
- budget.textContent='Pozostałe zapytania testowe: '+available+' z '+MAX_CALLS+'.'+(exhausted?' Nieobliczone odcinki pozostają szkicem.':'');
+ budget.textContent='Pozostałe zapytania testowe: '+available+' z '+MAX_CALLS+'.';
  budget.classList.toggle('warning',exhausted);
  routeBtn.classList.toggle('done',done&&!gaps);
  routeBtn.classList.toggle('gap-warning',done&&gaps);
@@ -1176,7 +1176,9 @@ function delay(ms){return new Promise(resolve=>setTimeout(resolve,ms));}
 function isCompleteRoute(){return trip.waypoints.length>=2&&['finish','parking'].includes(trip.waypoints.at(-1).kind);}
 function routeGeometryKey(){return JSON.stringify(trip.waypoints.map(p=>[p.id,p.lat,p.lon,p.mode,['finish','parking'].includes(p.kind)]));}
 function routeStatus(text,error=false){
- message('routing-status',text,error);message('auto-route-status',text,error);
+ el('notice').hidden=true;
+ el('routing-status').hidden=true;
+ message('auto-route-status',text,error);
 }
 function ensureRouteConsent(interactive){
  const box=el('route-consent');
@@ -1252,7 +1254,7 @@ el('toggle-trip-editor').addEventListener('click',()=>{
 });
 el('clear-routes').addEventListener('click',()=>{
  if(busy)return;
- if(!Object.keys(routes).length){message('routing-status','Trasa jest już szkicem.');return;}
+ if(!Object.keys(routes).length){routeStatus('Trasa jest już szkicem.');return;}
  if(!confirm('Przywrócić szkic? Wyznaczone odcinki znikną z bieżącej edycji.'))return;
  remember();routes=Object.create(null);showResults=false;refresh();fit();
  autoAttemptKey=routeGeometryKey();routeStatus('Przywrócono szkic. Zapis lokalny nie został zmieniony.');
@@ -1349,12 +1351,12 @@ function addPickedWaypoint(lat,lon,name){
  const added=modify(()=>M.add(trip,{lat,lon,name:isStart?'Start':name||'Punkt '+(n+1),
   kind:isStart?'start':isGoal?'finish':'stop',mode:isStart?'none':pendingMode}));
  if(!added)return false;
- if(isGoal){pick(false);setSheet('compact');autoCalculate();}
+ if(isGoal){pick(false);setSheet('compact');message('notice','Cel dodany.');autoCalculate();}
  else if(isStart){if(!activeMode)activeMode=pendingMode==='walk'?'walk':'drive';pick(false);setSheet('compact');}
  else{pick(true);}
  // Preserve viewport while placing start/intermediate points; completed routes retain overview.
  if(isGoal)fit();updateQuick();
- message('notice',isGoal?'Cel dodany. Sprawdź wynik obliczenia przebiegu trasy.':isStart?'Dodano start. Wybierz Samochód lub Pieszo, następnie Punkt pośredni lub Cel.':'Dodano punkt pośredni. Dodaj kolejny albo wybierz Cel.');
+ if(!isGoal)message('notice',isStart?'Dodano start. Wybierz Samochód lub Pieszo, następnie Punkt pośredni lub Cel.':'Dodano punkt pośredni. Dodaj kolejny albo wybierz Cel.');
  return true;
 }
 function beginWaypoint(kind){
@@ -1459,7 +1461,7 @@ function commitNamedRoute(){
   currentRouteId=id;editingRouteId=null;trip=data.trip;routes=data.routes;resetHistory();closeBaseline=planFingerprint();
   el('save-dialog').close();pick(false);closeEditor();activeMode=null;pendingKind='stop';setSheet('closed');refresh();
   message('action-status','✓ Zapisano trasę: '+name);
-  showToast('✓ Trasa zapisana: '+name+' · szkice: '+manualGaps.length);
+  showToast('✓ Trasa zapisana: '+name);
  }catch(e){err.textContent='Nie udało się zapisać: '+String(e.message||e);err.hidden=false;}
 }
 function loadNamedRoute(id,editMode=false){
@@ -1472,12 +1474,12 @@ function loadNamedRoute(id,editMode=false){
   localStorage.setItem(ARCHIVE_KEY,JSON.stringify({...archive,activeId:id}));
   currentRouteId=id;editingRouteId=editMode?id:null;autoAttemptKey=null;el('auto-route-status').hidden=true;el('routing-status').hidden=true;
   trip=syncReturnNames(data.trip,data.trip);routes=data.routes;resetHistory();showResults=segments().some(x=>x.status==='routed');
-  const restored=restoreManualGapDrafts(item.manualGaps);
+  restoreManualGapDrafts(item.manualGaps);
   closeBaseline=planFingerprint();
   closeEditor();pick(false);activeMode=null;setSheet('closed');refresh();fit();
   el('trips-dialog').close();
   if(editMode){activeMode=trip.waypoints.at(-1)?.mode==='walk'?'walk':'drive';el('trip-edit-section').hidden=false;el('toggle-trip-editor').setAttribute('aria-expanded','true');el('toggle-trip-editor').textContent='✎ Zamknij edycję';setSheet('expanded');refresh();}
-  showToast((editMode?'Edycja trasy: ':'Otwarta trasa: ')+item.name+' · szkice: '+restored);
+  showToast((editMode?'Edycja trasy: ':'Otwarta trasa: ')+item.name);
  }catch(e){showToast('Nie udało się otworzyć: '+String(e.message||e),true);}
 }
 function resetCurrentRoute(){
@@ -1514,7 +1516,7 @@ function showMyRoutes(){
   if(!archive.items.length){const li=document.createElement('li');li.textContent='Nie masz jeszcze zapisanych tras.';ul.appendChild(li);}
   for(const item of archive.items){
    const li=document.createElement('li'),detail=document.createElement('div'),name=button(item.name,()=>loadNamedRoute(item.id)),date=document.createElement('small'),actions=document.createElement('div');
-   name.className='nt-route-name';date.textContent=new Date(item.updatedAt||item.createdAt).toLocaleString('pl-PL')+' · szkice: '+(Array.isArray(item.manualGaps)?item.manualGaps.length:0)+(currentRouteId===item.id?' · aktualna':'');
+   name.className='nt-route-name';date.textContent=new Date(item.updatedAt||item.createdAt).toLocaleString('pl-PL')+' · ręczne szkice: '+(Array.isArray(item.manualGaps)?item.manualGaps.length:0)+(currentRouteId===item.id?' · aktualna':'');
    const openBtn=button('Otwórz',()=>loadNamedRoute(item.id)),editBtn=button('Edytuj',()=>loadNamedRoute(item.id,true)),deleteBtn=button('Usuń',()=>deleteNamedRoute(item.id));
    openBtn.className='nt-route-open';openBtn.insertAdjacentHTML('afterbegin','<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19V5h6l2 2h10v3M3 19l4-9h15l-4 9Z"/></svg>');
    editBtn.insertAdjacentHTML('afterbegin','<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l5-1 12-12-4-4L5 15Z"/></svg>');
@@ -1635,9 +1637,9 @@ if(window.parent===window)try{
  if(active){
   const data=I.unpack(active.data);currentRouteId=active.id;
   trip=syncReturnNames(data.trip,data.trip);routes=data.routes;showResults=segments().some(x=>x.status==='routed');
-  const recovered=restoreManualGapDrafts(active.manualGaps);
+  restoreManualGapDrafts(active.manualGaps);
   closeBaseline=planFingerprint();
-  message('notice','Otworzono zapisaną trasę: '+active.name+'. Ręczne szkice: '+recovered+'.');
+  message('notice','Otworzono zapisaną trasę: '+active.name+'.');
  }else if(!localStorage.getItem(ARCHIVE_KEY)&&!archive.items.length){
   const loaded=I.load(OLD_TEST_STORAGE);trip=loaded.trip;routes=loaded.routes;clearManualGapDrafts();
   showResults=segments().some(x=>x.status==='routed');
