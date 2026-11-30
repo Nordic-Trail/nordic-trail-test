@@ -433,6 +433,7 @@ html[data-nt-theme="graphite"] #map .leaflet-control-zoom{border-color:rgba(247,
 <details class="card nt-accordion" id="road-check-card" hidden aria-label="Kontrola klasyfikacji dróg"><summary><span>Kontrola dróg – test OSM</span><small id="road-check-status" role="status" aria-live="polite"></small></summary><div class="nt-accordion-body"><p class="hint">Wersja 2 · kontrola geometrii Polyline6</p><p class="hint">Kontrola informacyjna etapów samochodowych. Nie zmienia przebiegu ani nie potwierdza prawa przejazdu. NVDB, szlabany i STFS nie są jeszcze sprawdzane. Tylko publiczne punkty testowe, nie prywatne adresy.</p><button type="button" id="road-check-run" class="secondary">Sprawdź klasyfikację dróg</button><ol id="road-check-list"></ol></div></details><details class="card nt-accordion" id="save-export-section"><summary><span>Zapis i eksport</span></summary><div class="nt-accordion-body"><p id="gpx-export-audit" role="status" class="hint">Eksport nie łączy automatycznie przerw między odcinkami.</p>
 <div class="export-actions"><button id="open-my-trips" type="button" class="secondary"><svg class="ui-icon" aria-hidden="true"><use href="#nt-folder"/></svg>Moje trasy</button><div class="export-stack"><button id="export-gpx" type="button" class="secondary"><svg class="ui-icon" aria-hidden="true"><use href="#nt-download"/></svg>Pobierz plik trasy</button><p class="small-note">GPX zawiera tylko wyznaczone odcinki, każdy osobno, oraz punkty wyprawy. Brakujące fragmenty i ręczne szkice nie są śladami.</p></div></div>
  <p id="action-status" role="status" aria-live="polite" aria-atomic="true" hidden></p>
+ <a id="gpx-download-fallback" hidden style="color:inherit;text-decoration:underline;overflow-wrap:anywhere" download>Ostatni przygotowany GPX — pobierz ręcznie</a>
 <p class="hint">Trasy są zapisywane lokalnie w tej przeglądarce.</p></div></details>
 
 </div></div></main>
@@ -954,11 +955,14 @@ function safeRoutedGpx(modelTrip,display){
  return {xml,tracks:accepted.length,missing,manualCount,withGaps,waypoints:t.waypoints.length};
 }
 
+let lastGpxUrl=null;
 function download(filename,data){
  const blob=new Blob([data],{type:'application/gpx+xml;charset=utf-8'}),url=URL.createObjectURL(blob);
- const link=document.createElement('a');link.href=url;link.download=filename;
- document.body.appendChild(link);link.click();link.remove();
- setTimeout(()=>URL.revokeObjectURL(url),1500);
+ const link=el('gpx-download-fallback');
+ const previous=lastGpxUrl;lastGpxUrl=url;
+ link.href=url;link.download=filename;link.hidden=false;
+ if(previous)setTimeout(()=>URL.revokeObjectURL(previous),60000);
+ link.click();
 }
 async function requestRoute(s,strictRadius=null){
  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),14000);
@@ -1670,8 +1674,9 @@ el('export-gpx').addEventListener('click',()=>{
    if(!confirm(note))return;
   }
   download('nordic-trail-odcinki-osm-test.gpx',data.xml);
-  message('action-status','✓ GPX: '+data.tracks+' oddzielnych odcinków OSM, '+data.waypoints+' punktów. Pominięto '+data.missing+' szkiców odcinków i '+data.manualCount+' szkiców ręcznych.');
-  el('gpx-export-audit').textContent='Pobrano '+data.tracks+' śladów OSM. Trasy nie są sztucznie łączone. Nie potwierdza to możliwości przejścia ani przejazdu.';
+  showToast('GPX przygotowany. Sprawdź pobrane pliki.');
+  message('action-status','GPX przygotowany: '+data.tracks+' oddzielnych odcinków OSM, '+data.waypoints+' punktów. Pominięto '+data.missing+' szkiców odcinków i '+data.manualCount+' szkiców ręcznych.');
+  el('gpx-export-audit').textContent='Przygotowano '+data.tracks+' śladów OSM. Sprawdź pobrane pliki; jeśli pobieranie nie ruszyło, użyj linku poniżej. Trasy nie są sztucznie łączone.';
  }catch(error){
   message('action-status','Nie można wyeksportować GPX: '+String(error.message||error),true);
  }
