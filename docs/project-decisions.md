@@ -68,3 +68,6 @@ Commits fe2700028f1c957fcb7b4b2b6f3dde589255567a i 3965af9061b7b7693e4b2d94f6757
 
 ## Testy mobilne — 30.11.2026, Samsung Internet
 PASS: ikona pieszego bez kijka na głównej mapie i w planerze. PASS: zgodność nazw i widocznych danych kart w obu widokach dla footway #636517447, path #1008687166 i gate #453541965. Potwierdzono publikację tych zmian w przeglądarce. Nie testowano jeszcze cycleway, lift_gate, swing_gate ani nowego stylu obliczonej linii pieszej. Do poprawy: różnica przezroczystości kart OSM, informacja o środkach odcinków w ostrzeżeniu karty punktowej bramy, ikony ścieżki, bramy i szlabanów. Nie zmieniono kodu w tym punkcie kontrolnym.
+
+## Ujednolicenie kart OSM — 30.11.2026
+Commits 0fbddbae5e7e8eda41dc6217fda316c6a5f00204 i 7e2ca65981918defadadb66548fea3ed9e5e4ee2: usunięto nadpisanie krycia .85 w planerze, zachowując wspólne tło rgba(18,42,29,.40). Ostrzeżenia punktowych przeszkód nie zawierają już informacji o środkach odcinków; informują o niepotwierdzonym stanie otwarcia. Klasyfikacja i grafiki bez zmian. Test mobilny oczekuje.
