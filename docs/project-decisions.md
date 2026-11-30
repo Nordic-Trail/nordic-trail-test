@@ -154,3 +154,6 @@ Użytkownik potwierdził działanie obu funkcji na Samsungu po teście dodania s
 
 ## 30.11.2026 — Ponowne otwarcie zapisanego szkicu
 PASS wizualny na Samsungu: pieszy odcinek 1–2, odległość w linii prostej 402 m, kropkowana linia, status Szkic · przebieg nieobliczony oraz ostrzeżenie o niepotwierdzonej dostępności i prawie przejazdu lub przejścia. Zachowano status szkicu po ponownym otwarciu. Nie potwierdzono niezależnie ruchu sieciowego. Bez zmian kodu. Kolejny test: ponowne otwarcie zapisanej trasy mieszanej i kontrola typów odcinków bez routingu online.
+
+## 30.11.2026 — Ponowne otwarcie szkicu trasy mieszanej
+PASS wizualny na Samsungu: samochód 1–2 (192 m w linii prostej), pieszo 2–3 (107 m), zachowane odpowiednio niebieski i zielony szkic, status nieobliczony i ostrzeżenia. Pełne obliczenie mieszanej trasy i trzeci odcinek niepotwierdzone. Bez zmian kodu. Następny test: ręczny szkic brakującego fragmentu, zapis i odczyt, bez nowych zapytań routingowych.
