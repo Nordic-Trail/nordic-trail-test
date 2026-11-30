@@ -148,3 +148,6 @@ PASS testu mobilnego eksportu zapisanej obliczonej trasy pieszej oraz importu do
 
 ## 30.11.2026 — Zamknięcie podstawowych testów GPX
 PASS na Samsungu: blokada eksportu całkowicie nieobliczonego szkicu (komunikat o braku wyznaczonych odcinków). PASS częściowego eksportu: zrzut pokazuje dwa obliczone odcinki i szkic 3–4, ostrzeżenie o pominięciu jednego odcinka. Ponowny bezpośredni odczyt dwóch przesłanych plików GPX 1.1 potwierdził 3 i 4 punkty wyprawy, po dwa ślady (19 i 74 punkty geometrii), identyczną kolejność współrzędnych obu śladów. Dodatkowy punkt zachowany bez sztucznego przedłużenia geometrii. Podstawowe testy GPX zamknięte. Do kosmetycznej korekty: odmiana liczebników i własny panel potwierdzenia eksportu częściowego, zachować ostrzeżenia. Następny etap: regresja Cofnij/Ponów na istniejącej trasie z dodanym szkicem, bez obliczeń online. Bez zmian kodu.
+
+## 30.11.2026 — Regresja Cofnij/Ponów
+Użytkownik potwierdził działanie obu funkcji na Samsungu po teście dodania szkicu do zapisanej trasy. PASS funkcjonalny według potwierdzenia użytkownika; brak osobnego potwierdzenia pozycji/zoomu, numeracji i geometrii po obu operacjach. Bez zmian kodu. Następny test: ponowne otwarcie zapisanego szkicu i kontrola karty odcinka.
