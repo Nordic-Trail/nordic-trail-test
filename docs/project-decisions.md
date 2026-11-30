@@ -142,3 +142,6 @@ Użytkownik zatwierdził automatyczne sufiksy .1, .2, .3 zamiast ostrzeżenia o 
 
 ## 30.11.2026 — Test Usuń z mapy
 PASS na Samsungu: potwierdzenie usunięcia bieżącego widoku, zniknięcie punktów trasy z mapy, zachowanie wersji .1 i .2 na liście Moje trasy, komunikat o zachowaniu archiwum. Bez zmian kodu. Do późniejszej kosmetyki: zastąpienie natywnego okna potwierdzenia grafitowym panelem, z zachowaniem ostrzeżenia o utracie niezapisanych zmian. Następny test: eksport GPX zapisanej obliczonej trasy.
+
+## 30.11.2026 — Eksport GPX i import do Locus Map
+PASS testu mobilnego eksportu zapisanej obliczonej trasy pieszej oraz importu do Locus Map. Zrzuty potwierdzają wyświetlenie geometrii, odrębne ślady Pieszo — 1 (OSM) 706 m i Pieszo — 2 (OSM) 1,9 km oraz punkty Start, Punkt 2, Cel wycieczki. Kolor niebieski jest sposobem prezentacji w aplikacji odbiorcy. Niewielka różnica długości może wynikać z metody pomiaru; przyczyny nie zweryfikowano. Nie potwierdzono zgodności ze wszystkimi aplikacjami, prowadzenia nawigacji ani eksportu trasy z nieobliczonymi odcinkami. Kolejny test: GPX z brakującym przebiegiem, bez nowych zapytań routingowych; potwierdzić brak eksportu nieobliczonego odcinka jako śladu. Bez zmian kodu.
