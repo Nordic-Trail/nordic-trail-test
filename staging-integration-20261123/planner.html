@@ -335,7 +335,7 @@ html[data-nt-theme="graphite"] #map .leaflet-control-zoom{border-color:rgba(247,
 <symbol id="nt-download" viewBox="0 0 64 64"><path fill="currentColor" fill-rule="evenodd" d="M55.3,41.8 L54.4,54.9 L59.1,54.9 L59.1,43.7 Z M4.9,41.8 L4,54.9 L8.7,54.9 L8.7,43.7 Z M32,8.2 L29.2,9.1 L29.2,39 L28.3,39.9 L18.9,30.6 L15.2,33.4 L31.1,50.2 L46.9,34.3 L46.9,32.5 L44.1,30.6 L34.8,39.9 L33.9,39 L33.9,10.1 Z"/></symbol>
 <symbol id="nt-trash" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M5 6l1 14h12l1-14M10 10v6M14 10v6"/></g></symbol><symbol id="nt-folder" viewBox="0 0 24 24"><path d="M3 6h7l2 2h9v12H3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol></svg><header><div><strong>NORDIC TRAIL</strong><small>STAGING · planer + routing OSM</small></div><a id="nt-planner-return" href="./">Powrót do mapy</a></header>
 <dialog id="nt-about-dialog" class="nt-dialog" aria-labelledby="nt-about-title"><h2 id="nt-about-title">O aplikacji</h2><h3>Polityka prywatności — routing STAGING</h3><p>Obliczenia online przekazują współrzędne punktów trasy i rodzaj podróży do publicznego demonstracyjnego serwera Valhalla/FOSSGIS. Żądania kontroli drogi mogą też zawierać geometrię obliczonego odcinka. Nazwy punktów i dane konta nie są przesyłane do serwera routingu. Operator może otrzymać zwykłe dane połączenia, np. adres IP.</p><p>To wersja testowa. Używaj tylko publicznych punktów testowych. Zgoda dotyczy bieżącej sesji planera; możesz ją wycofać tutaj w dowolnym momencie. Wyłączenie obliczeń nie usuwa zapisanych tras ani danych już przekazanych. Bez zgody trasa pozostaje szkicem.</p><label class="layer" style="display:flex;align-items:flex-start;gap:12px"><input id="route-consent" type="checkbox" autocomplete="off" style="width:22px;min-height:22px;height:22px;flex:none;margin-top:3px"> <span>Zgadzam się na obliczenia online w tej sesji.</span></label><p class="hint">Po włączeniu możesz wybrać „Przelicz ponownie” w opcjach dodatkowych; kolejne etapy mogą być obliczane automatycznie.</p><button type="button" id="nt-about-close" class="secondary" style="width:100%">Zamknij</button></dialog>
-<dialog id="save-dialog" class="nt-dialog" aria-labelledby="save-dialog-title"><form id="save-route-form"><h2 id="save-dialog-title">Zapisz trasę</h2><label for="save-route-name">Nazwa trasy</label><input id="save-route-name" maxlength="100" autocomplete="off" placeholder="Np. Wędrówka nad jeziorem" required><p>Trasa i ukończone ręczne szkice zostaną zapisane lokalnie w tej przeglądarce.</p><p id="save-gap-summary" role="status"></p><p>Ręczne szkice nie są potwierdzonymi ścieżkami i nie są dodawane do GPX.</p><p id="save-route-error" role="alert" hidden></p><div class="buttons"><button type="button" id="save-route-back" class="secondary">Wróć</button><button type="submit">Zapisz trasę</button></div></form></dialog>
+<dialog id="save-dialog" class="nt-dialog" aria-labelledby="save-dialog-title"><form id="save-route-form"><h2 id="save-dialog-title">Zapisz trasę</h2><label for="save-route-name">Nazwa trasy</label><input id="save-route-name" maxlength="100" autocomplete="off" placeholder="Np. Wędrówka nad jeziorem" required><p>Trasa i ukończone ręczne szkice zostaną zapisane lokalnie w tej przeglądarce.</p><p id="save-gap-summary" role="status"></p><p>Ręczne szkice nie są potwierdzonymi ścieżkami i nie są dodawane do GPX.</p><p id="save-route-error" role="alert" hidden></p><section id="save-name-conflict" hidden aria-labelledby="save-conflict-title" style="border:1px solid #edc57b;border-radius:10px;padding:12px;margin:12px 0"><h3 id="save-conflict-title">Nazwa trasy już istnieje</h3><p id="save-conflict-message" role="status" aria-live="polite"></p><div class="buttons" style="grid-template-columns:1fr"><button id="save-replace-route" type="button" hidden>Zastąp istniejącą trasę</button><button id="save-rename-route" type="button" class="secondary">Zmień nazwę</button><button id="save-cancel-conflict" type="button" class="secondary">Anuluj</button></div></section><div class="buttons" id="save-normal-actions"><button type="button" id="save-route-back" class="secondary">Wróć</button><button type="submit">Zapisz trasę</button></div></form></dialog>
 <dialog id="gap-sketch-close-dialog" class="nt-dialog" aria-labelledby="gap-sketch-close-title"><h2 id="gap-sketch-close-title">Niezapisane zmiany szkicu</h2><p id="gap-sketch-close-note">Czy chcesz zapisać zmiany przed zamknięciem?</p><div class="buttons"><button type="button" id="gap-sketch-close-save">Zapisz szkic</button><button type="button" class="secondary" id="gap-sketch-close-discard">Odrzuć zmiany</button><button type="button" class="secondary" id="gap-sketch-close-continue" autofocus>Kontynuuj edycję</button></div></dialog>
 <dialog id="trips-dialog" class="nt-dialog" aria-labelledby="trips-dialog-title"><h2 id="trips-dialog-title">Moje trasy</h2><p>Trasy i ręczne szkice zapisane w tej przeglądarce.</p><ul id="named-routes-list"></ul><button id="close-trips-dialog" type="button" class="secondary" style="width:100%">Zamknij</button></dialog>
 <main><section class="map-section" aria-label="Mapa planowania"><div class="map-area"><div id="map"></div><nav id="nt-planner-map-tools" class="nt-map-tools" aria-label="Narzędzia mapy">
@@ -1462,6 +1462,7 @@ async function showSaveDialog(){
  const n=el('trip-name').value.trim();
  el('save-route-name').value=n==='Nowa wyprawa'?'':n;
  el('save-route-error').hidden=true;
+ clearSaveConflict();
  const nDrafts=packManualGapDrafts().length;
  const uncomputed=segments().filter(x=>x.status==='draft').length;
  el('save-gap-summary').textContent='Do zapisu: '+trip.waypoints.length+' punktów, '+segments().length+' odcinków, '+nDrafts+' ręcznych szkiców.'+(uncomputed?' Uwaga: '+uncomputed+' nieobliczonych odcinków pozostanie szkicem, nie trasą po drogach.':'');
@@ -1469,16 +1470,48 @@ async function showSaveDialog(){
  el('save-route-name').focus();
 }
 function planFingerprint(){return JSON.stringify([I.pack(trip,routes),packManualGapDrafts()]);}
-function commitNamedRoute(){
+function saveDecision(items,name,editId,approved){
+ const edited=editId?items.find(x=>x.id===editId):null;
+ if(editId&&!edited)return {kind:'missing'};
+ const matches=items.filter(x=>x.name.trim().toLowerCase()===name.trim().toLowerCase());
+ if(matches.length>1)return {kind:'ambiguous'};
+ if(matches.length===1){
+  const target=matches[0];
+  if(edited&&edited.id!==target.id)return {kind:'other'};
+  const token=JSON.stringify([name,target.id,target.updatedAt||target.createdAt]);
+  if(approved!==token)return {kind:'confirm',token};
+  return {kind:'write',target};
+ }
+ if(approved)return {kind:'changed'};
+ return {kind:'write',target:edited};
+}
+let saveConflictToken=null;
+function clearSaveConflict(){
+ saveConflictToken=null;
+ el('save-name-conflict').hidden=true;
+ el('save-normal-actions').hidden=false;
+ el('save-replace-route').hidden=true;
+}
+function showSaveConflict(decision){
+ saveConflictToken=decision.token||null;
+ el('save-route-error').hidden=true;
+ el('save-conflict-message').textContent=decision.kind==='ambiguous'?'Istnieje kilka tras o tej nazwie. Podaj inną nazwę, aby nie zastąpić niewłaściwego zapisu.':decision.kind==='other'?'Ta nazwa należy do innej zapisanej trasy. Wybierz inną nazwę, aby nie zastąpić jej podczas edycji.':'Trasa o tej nazwie jest już zapisana. Możesz ją zastąpić albo podać inną nazwę.';
+ el('save-name-conflict').hidden=false;
+ el('save-normal-actions').hidden=true;
+ el('save-replace-route').hidden=decision.kind!=='confirm';
+ el('save-rename-route').focus();
+}
+function commitNamedRoute(approved=null){
  const name=el('save-route-name').value.trim().slice(0,100),err=el('save-route-error');
  if(!name){err.textContent='Podaj nazwę trasy.';err.hidden=false;return;}
  try{
   const archive=readArchive();
-  const existing=editingRouteId?archive.items.find(x=>x.id===editingRouteId):null;
-  if(editingRouteId&&!existing)throw Error('Edytowany zapis już nie istnieje. Otwórz listę tras.');
+  const decision=saveDecision(archive.items,name,editingRouteId,approved);
+  if(decision.kind==='missing')throw Error('Edytowany zapis już nie istnieje. Otwórz listę tras.');
+  if(decision.kind==='changed'){clearSaveConflict();throw Error('Lista tras się zmieniła. Sprawdź nazwę i ponów zapis.');}
+  if(decision.kind!=='write'){showSaveConflict(decision);return;}
+  const existing=decision.target;
   if(!existing&&archive.items.length>=30)throw Error('Limit 30 tras; wyeksportuj GPX przed dodaniem kolejnej.');
-  if(existing&&!confirm('Zapisać zmiany w trasie „'+existing.name+'”?'))return;
-  if(!existing&&archive.items.some(x=>x.name.toLowerCase()===name.toLowerCase())&&!confirm('Nazwa jest już używana. Zapisać nową kopię, bez zastępowania poprzedniej?'))return;
   const data=I.pack(M.renameTrip(trip,name),routes),manualGaps=packManualGapDrafts();
   const id=existing?existing.id:'t-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);
   const item={id,name,createdAt:existing?existing.createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),data,manualGaps};
@@ -1556,6 +1589,10 @@ function showMyRoutes(){
 el('quick-done').addEventListener('click',showSaveDialog);
 el('save-route-back').addEventListener('click',()=>el('save-dialog').close());
 el('save-route-form').addEventListener('submit',e=>{e.preventDefault();commitNamedRoute();});
+el('save-route-name').addEventListener('input',()=>{clearSaveConflict();el('save-route-error').hidden=true;});
+el('save-replace-route').addEventListener('click',()=>{if(saveConflictToken)commitNamedRoute(saveConflictToken);});
+el('save-rename-route').addEventListener('click',()=>{clearSaveConflict();el('save-route-name').focus();el('save-route-name').select();});
+el('save-cancel-conflict').addEventListener('click',()=>{clearSaveConflict();el('save-dialog').close();});
 el('open-my-trips').addEventListener('click',showMyRoutes);
 el('close-trips-dialog').addEventListener('click',()=>el('trips-dialog').close());
 
