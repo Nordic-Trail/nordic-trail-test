@@ -1879,11 +1879,15 @@ try{
       addOsmDetailRow(surfaceBox,'Klasyfikacja',surface.group);
     }
     el('nt-osm-detail-title').textContent=osmLabel(p,kind);
-    el('nt-osm-warning-context').textContent=kind==='barrier'?(['gate','lift_gate','swing_gate'].includes(p.tags.barrier)?'Rodzaj przeszkody nie potwierdza, czy jest otwarta lub zamknięta.':'Aktualna przejezdność i dostępność nie zostały potwierdzone w terenie.'):'Środki odcinków nie określają prawnego zasięgu ograniczenia.';
+    el('nt-osm-warning-context').textContent=kind==='barrier'?(['gate','lift_gate','swing_gate'].includes(p.tags.barrier)?'Rodzaj przeszkody nie potwierdza, czy jest otwarta lub zamknięta.':'Aktualna przejezdność i dostępność nie zostały potwierdzone w terenie.'):kind==='path'?'Typ ścieżki nie potwierdza prawa dostępu. Sprawdź miejscowe oznakowanie.':'Środki odcinków nie określają prawnego zasięgu ograniczenia.';
     el('nt-osm-detail-kind').textContent=kind==='barrier'
       ?'Punkt oznaczony w OSM — brak weryfikacji w terenie.'
       :kind==='road'?'Środek odcinka jest przybliżony, nie stanowi zasięgu ograniczenia.'
-      :'Typ według OSM; dostępność i przeznaczenie niezweryfikowane.';
+      :({
+        path:'Ścieżka o ogólnym przeznaczeniu, np. leśna lub polna. Może służyć pieszym, rowerzystom lub jeźdźcom konnym.',
+        footway:'Ścieżka przeznaczona głównie dla pieszych, np. chodnik, alejka lub przejście między budynkami.',
+        cycleway:'Droga przeznaczona głównie dla rowerzystów.'
+      })[p.tags.highway]||'Typ ścieżki według OSM.';
     addOsmDetailRow(meta,'Źródło','OpenStreetMap · ODbL');
     addOsmDetailRow(meta,'Identyfikator',(p.osm_type==='node'?'Węzeł ':'Odcinek OSM ')+'#'+p.osm_id);
     addOsmDetailRow(meta,'Stan źródła OSM',osmPack.source_as_of.slice(0,16).replace('T',' ')+' UTC');
