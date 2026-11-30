@@ -122,3 +122,6 @@ PASS wizualny: dwa punkty, odległość w linii prostej 402 m, bledsza zielona k
 
 ## Trasa mieszana — częściowy test mobilny 30.11.2026
 Zrzuty pokazują cztery numerowane punkty, odrębne kolory szkiców samochodowego i pieszego, poprawne karty 1→2 (samochód, 192 m w linii prostej) i 2→3 (pieszo, 107 m w linii prostej), oba odcinki wyraźnie oznaczone jako nieobliczone. PASS prezentacji szkicu mieszanego i numeracji. Brak potwierdzenia obliczenia etapów, zachowania wcześniej obliczonego odcinka i przyczyny pozostawienia szkiców; sprawdzić komunikat/budżet bez ponawiania zapytań. Nie obchodzić limitów. Bez zmian routingu.
+
+## Potwierdzenie limitu routingu — 30.11.2026
+Zrzuty z Samsunga potwierdzają 0 z 6 pozostałych zapytań w sesji testowej, zablokowany przycisk obliczeń, ostrzeżenie i zachowanie szkiców mieszanej trasy. PASS obsługi limitu; pełne obliczenie mieszanej trasy pozostaje otwarte. Nie można retrospektywnie ustalić przyczyny wcześniejszego szkicu pieszego 402 m. Zauważono dodatkowo niespójny równoległy komunikat „Cel dodany. Sprawdź wynik obliczenia przebiegu trasy.” mimo wyczerpanego limitu; do uporządkowania wraz z komunikatami zapisu i otwierania tras. Bez zmian algorytmu i bez dodatkowych zapytań.
