@@ -956,6 +956,21 @@ function safeRoutedGpx(modelTrip,display){
 }
 
 let lastGpxUrl=null;
+// Use the top-level same-origin document for integrated GPX downloads.
+el('gpx-download-fallback').addEventListener('click',function(event){
+ if(window.parent===window)return;
+ try{
+  const host=window.parent;
+  if(host.location.origin!==window.location.origin)return;
+  const doc=host.document;
+  const link=doc.createElement('a');
+  link.href=this.href;link.download=this.download;
+  doc.body.appendChild(link);
+  event.preventDefault();
+  link.click();
+  setTimeout(()=>link.remove(),1000);
+ }catch(error){console.warn('GPX host download unavailable',error);}
+});
 function download(filename,data){
  const blob=new Blob([data],{type:'application/gpx+xml;charset=utf-8'}),url=URL.createObjectURL(blob);
  const link=el('gpx-download-fallback');
