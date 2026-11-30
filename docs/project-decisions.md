@@ -83,3 +83,6 @@ Na prośbę użytkownika zmieniono etykiety warstw Samochód → Trasa samochode
 
 ## Potwierdzenie nazw warstw — 30.11.2026
 PASS na Samsung Internet: panel Warstwy mapy pokazuje Trasa samochodem, Trasa pieszo i Punkty trasy. Kafelki Samochód i Pieszo zachowane. Test dotyczy nazw i wyglądu; nie powtarzano testu przełączania warstw. Ikony przeszkód nadal oczekują na test wizualny.
+
+## Szlabany i przeszkody — 30.11.2026
+Użytkownik zatwierdził zachowanie nazwy warstwy „Szlabany i przeszkody” oraz czerwony poziomy pasek na słupku. Commits 221023cdc5d2d19345c1a3141b6f49ee5ec58a8a i a22045fda756a092ef925cd9841c4ed825a0af15: poprawiony bollard, obsługa block (Blokada blokowa) i jersey_barrier (Zapora prefabrykowana) w obu mapach, nowe grafiki do akceptacji, material w bezpiecznych tagach, kontekstowe ostrzeżenia dla przeszkód. Legenda głównej mapy zaktualizowana. Kontrola statyczna odczytanego kodu potwierdza symbole, nazwę i zachowanie liczebności pilotażu. Dane Tumba–Lida bez zmian (29 przeszkód), nie dodano fikcyjnych obiektów; nowe typy nie występują w aktualnej paczce. Nie potwierdzono publikacji Pages ani renderowania na Samsungu. Rozszerzenie rzeczywistej paczki wymaga osobnego przeglądu źródła i kontraktu liczebności.
