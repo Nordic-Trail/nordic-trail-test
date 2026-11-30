@@ -80,3 +80,6 @@ Commits 9383a2a2a228574ef87acdb8cf91cc8bfac6cf86 i 5837ed9c3701b5a01a1ae7c33ec9b
 
 ## Nazewnictwo warstw planera — 30.11.2026
 Na prośbę użytkownika zmieniono etykiety warstw Samochód → Trasa samochodem oraz Pieszo → Trasa pieszo (commit fab658bbe6500b717e0ec3507b9ca5d8e72fde4c). Kafelki wyboru trybu i funkcjonalność bez zmian. Test przeglądarkowy oczekuje.
+
+## Potwierdzenie nazw warstw — 30.11.2026
+PASS na Samsung Internet: panel Warstwy mapy pokazuje Trasa samochodem, Trasa pieszo i Punkty trasy. Kafelki Samochód i Pieszo zachowane. Test dotyczy nazw i wyglądu; nie powtarzano testu przełączania warstw. Ikony przeszkód nadal oczekują na test wizualny.
