@@ -74,3 +74,6 @@ Commits 0fbddbae5e7e8eda41dc6217fda316c6a5f00204 i 7e2ca65981918defadadb66548fea
 
 ## Potwierdzenie poprawki kart — 30.11.2026
 PASS na Samsung Internet: karta bramy #453541965 w planerze ma półprzezroczyste tło zgodne z główną mapą i kontekstowe ostrzeżenie o niepotwierdzonym stanie otwarcia. Publikacja poprawki w planerze potwierdzona. Częściowe przycięcie nagłówka na zrzucie przy przewinięciu do ostrzeżenia nie stanowi potwierdzonego błędu. Pozostałe typy przeszkód i ikony nadal do testów.
+
+## Wariant ikon przeszkód — 30.11.2026
+Commits 9383a2a2a228574ef87acdb8cf91cc8bfac6cf86 i 5837ed9c3701b5a01a1ae7c33ec9bf6a0dba9399: odrębne SVG dla gate, lift_gate, swing_gate, bollard na obu mapach; zachowano brązowe tło. Belki czerwono-białe według zatwierdzonego kierunku, nowe grafiki (nie odzyskany oryginał) do akceptacji. Strzałki oznaczają mechanizm, nie stan otwarcia. Legenda głównej mapy zaktualizowana: ikony przeszkód, zatwierdzony pieszy bez kijka, nazwy Droga rowerowa i Ścieżka. Nie zmieniono routingu ani danych. Test przeglądarkowy i akceptacja grafik oczekują.
