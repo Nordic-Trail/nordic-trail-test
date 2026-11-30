@@ -157,3 +157,6 @@ PASS wizualny na Samsungu: pieszy odcinek 1–2, odległość w linii prostej 40
 
 ## 30.11.2026 — Ponowne otwarcie szkicu trasy mieszanej
 PASS wizualny na Samsungu: samochód 1–2 (192 m w linii prostej), pieszo 2–3 (107 m), zachowane odpowiednio niebieski i zielony szkic, status nieobliczony i ostrzeżenia. Pełne obliczenie mieszanej trasy i trzeci odcinek niepotwierdzone. Bez zmian kodu. Następny test: ręczny szkic brakującego fragmentu, zapis i odczyt, bez nowych zapytań routingowych.
+
+## 30.11.2026 — Ręczny szkic brakującego fragmentu
+Kontrola zapisanej trasy pieszej: odchylenia końców 3/3 m i 3/4 m, prawidłowy brak przycisku rysowania; całkowicie nieobliczona trasa również nie udostępnia tego przycisku. Izolowany test syntetyczny gap-sketch-test.html (commit dc4d56ecfee4b56c69b76db0efa34fd48f15fcf9) z przerwą ok. 111 m, odrębnymi kluczami archiwum, bez obliczeń online i eksportu GPX. Samsung PASS: dodanie dwóch punktów pomocniczych, fioletowa geometria, zachowanie zielonego odcinka, komunikat długości i ostrzeżenie, zapis wyprawy i ponowny odczyt szkicu (potwierdzenie użytkownika i zrzut). Podstawowy test zamknięty w środowisku syntetycznym; osobna regresja przesuwania, usuwania punktów szkicu i anulowania pozostaje otwarta. Bez zmian głównego planera.
