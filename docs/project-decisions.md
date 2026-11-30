@@ -92,3 +92,6 @@ Użytkownik zaakceptował wizualizację białej wijącej się wstęgi, szerokiej
 
 ## Wyjaśnienia kategorii ścieżek — 30.11.2026
 Na prośbę użytkownika dodano do kart OSM krótkie opisy path (ogólne przeznaczenie), footway (głównie piesi) i cycleway (głównie rowerzyści), zachowując krótkie nazwy znaczników. Typ nie stanowi potwierdzenia prawa dostępu; ostrzeżenie zaleca sprawdzenie miejscowego oznakowania. Obie mapy: 1878d5d8fb26a90ab4f3c70fc0df31aeac1bc5dc, 54ae6637473e5866d5aa337fa7fc787e6dc6efe9. Bez zmian routingu, ikon i danych. Publikacja i test wizualny oczekują.
+
+## Test ikon i synchronizacja legendy — 30.11.2026
+Zrzuty z Samsung Internet: w planerze widoczna nowa ikona path, brama i szlabany obrotowe; w legendzie głównej mapy pozostała stara ikona path i stary opis. Commit 18d89454849ba045480ee3ce49aa7eea0b0fd1e0 synchronizuje grafikę SVG z mapą i skraca opisy trzech kategorii ścieżek zgodnie z kartami. Kontrola statyczna PASS; odświeżona legenda i karty oczekują na test mobilny. Nie potwierdzono publikacji tej poprawki na Pages. Nie zmieniano danych ani routingu.
