@@ -447,7 +447,7 @@ html.nt-page-scroll-locked,body.nt-page-scroll-locked{overflow:hidden!important;
 <h3>Oznaczenia zapisane w OSM</h3><div id="nt-osm-detail-tags" class="nt-osm-tags"></div>
 <p><a id="nt-osm-original" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">Otwórz oryginalny wpis OSM</a></p>
 <p id="nt-osm-private-access" class="nt-osm-warning" hidden><strong>Uwaga — ograniczony dostęp według OSM (access=private).</strong> Ten tag nie przesądza sam o prawie przejścia pieszego w Szwecji (allemansrätten). Sprawdź oznakowanie, lokalne warunki i obowiązujące przepisy.</p>
-<p class="nt-osm-warning"><strong>Dostępność prawna: niezweryfikowana.</strong> Tagi OSM nie zastępują oznakowania ani obowiązujących przepisów. Środki odcinków nie określają prawnego zasięgu ograniczenia.</p>
+<p class="nt-osm-warning"><strong>Dostępność prawna: niezweryfikowana.</strong> Tagi OSM nie zastępują oznakowania ani obowiązujących przepisów. <span id="nt-osm-warning-context">Środki odcinków nie określają prawnego zasięgu ograniczenia.</span></p>
 </section>
 <div class="workspace" id="workspace">
 <nav class="workspace-nav" aria-label="Nawigacja panelu">
@@ -1494,6 +1494,7 @@ html.nt-page-scroll-locked,body.nt-page-scroll-locked{overflow:hidden!important;
       addOsmDetailRow(surfaceBox,'Klasyfikacja',surface.group);
     }
     el('nt-osm-detail-title').textContent=osmLabel(p,kind);
+    el('nt-osm-warning-context').textContent=kind==='barrier'?'Rodzaj przeszkody nie potwierdza, czy jest otwarta lub zamknięta.':'Środki odcinków nie określają prawnego zasięgu ograniczenia.';
     el('nt-osm-detail-kind').textContent=kind==='barrier'
       ?'Punkt oznaczony w OSM — brak weryfikacji w terenie.'
       :kind==='road'?'Środek odcinka jest przybliżony, nie stanowi zasięgu ograniczenia.'
