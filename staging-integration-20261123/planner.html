@@ -1740,6 +1740,7 @@ if(window.parent===window)try{
 try{
  if(!M||!R||!I||!G||!window.L)throw Error('Brak wymaganych modułów');
  map=L.map('map',{zoomControl:false,doubleClickZoom:false,touchZoom:true,scrollWheelZoom:true}).setView([62.2,15.2],5);
+ map.attributionControl.setPrefix('');
  initMapTapGuard();
   L.control.zoom({position:'topright'}).addTo(map);
  window.NTPlannerSearchBridge={getWaypoints:()=>trip.waypoints.map(p=>({name:p.name,lat:p.lat,lon:p.lon})),center:coords=>map.setView(coords,Math.max(14,map.getZoom()),{animate:false}),openTools:()=>{if(!activeMode&&trip.waypoints.length){activeMode=trip.waypoints.at(-1).mode==='walk'?'walk':'drive';pendingMode=activeMode;updateQuick();}setSheet('expanded');},openRoutes:showMyRoutes,newRoute:startNewTrip};
