@@ -87,7 +87,7 @@ button:disabled{opacity:.5;cursor:wait}
 :root{--nt-glass:rgba(20,42,30,.80);--nt-glass-icon:rgba(18,42,29,.28)}
 .map-top-actions{display:flex;align-items:center;gap:9px}
 .map-top-actions button{background:rgba(18,42,29,.44);border-color:rgba(233,245,224,.85);color:#fffef4;backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
-.map-top-actions #open-layers-btn{display:grid;place-items:center;width:48px;height:48px;min-width:48px;min-height:48px;padding:0;background:var(--nt-glass-icon);border:1.5px solid rgba(241,249,228,.90);backdrop-filter:none;-webkit-backdrop-filter:none}
+.map-top-actions #open-layers-btn{display:grid;place-items:center;width:46px;height:46px;min-width:46px;min-height:46px;padding:0;background:var(--nt-glass-icon);border:1.5px solid rgba(241,249,228,.90);backdrop-filter:none;-webkit-backdrop-filter:none}
 #open-layers-btn svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 2px #06140de6)}
 #open-layers-btn[aria-expanded="true"]{background:rgba(33,62,42,.44)}
 .map-toolbar>button{background:rgba(18,42,29,.50);border-color:rgba(233,245,224,.85);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
@@ -311,7 +311,7 @@ html.nt-page-scroll-locked,body.nt-page-scroll-locked{overflow:hidden!important;
 
 /* Four matching icon-only tools on the right. Integrated preview only. */
 .nt-map-tools{position:absolute;right:calc(12px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));z-index:925;display:flex;flex-direction:column;gap:9px;pointer-events:auto}
-.nt-map-tools .nt-tool-tile{display:grid;place-items:center;width:48px;height:48px;min-width:48px;min-height:48px;max-width:48px;margin:0;padding:0;border:1px solid rgba(231,245,219,.82);border-radius:12px;background:rgba(18,42,29,.40);color:#f4f8ec;box-shadow:0 3px 12px #081b1088;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+.nt-map-tools .nt-tool-tile{display:grid;place-items:center;width:46px;height:46px;min-width:46px;min-height:46px;max-width:46px;margin:0;padding:0;border:1px solid rgba(231,245,219,.82);border-radius:12px;background:rgba(18,42,29,.40);color:#f4f8ec;box-shadow:0 3px 12px #081b1088;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
 .nt-map-tools .nt-tool-tile svg{width:23px;height:23px;display:block;stroke:currentColor;fill:none}
 .nt-map-tools .nt-tool-tile[aria-expanded="true"]{background:rgba(46,85,57,.84);outline:2px solid #e8f8d5;outline-offset:1px}
 .nt-map-search-panel[hidden]{display:none!important}
@@ -336,7 +336,7 @@ html.nt-page-scroll-locked,body.nt-page-scroll-locked{overflow:hidden!important;
 
 /* Navigation zoom + / − immediately beneath four right-hand tiles. */
 #map .leaflet-top.leaflet-right .leaflet-control-zoom{
- margin-top:calc(243px + env(safe-area-inset-top));
+ margin-top:calc(235px + env(safe-area-inset-top));
  margin-right:calc(12px + env(safe-area-inset-right));
  border:1px solid rgba(231,245,219,.85);
  border-radius:12px;overflow:hidden;
@@ -344,7 +344,7 @@ html.nt-page-scroll-locked,body.nt-page-scroll-locked{overflow:hidden!important;
  background:transparent
 }
 #map .leaflet-control-zoom a,#map .leaflet-control-zoom a:focus{
- box-sizing:content-box;display:block;width:46px;height:46px;line-height:46px;
+ box-sizing:content-box;display:block;width:44px;height:44px;line-height:44px;
  font-size:25px;font-weight:700;text-align:center;
  background:rgba(18,42,29,.40);color:#f1f4e9;
  border-color:rgba(231,245,219,.50);
@@ -574,7 +574,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline-color:#F7F
 <!-- Only for integration testing: original map/auth remain unchanged. -->
 <section id="nt-integrated-route-overlay" role="dialog" aria-modal="true" aria-label="Planowanie trasy NORDIC TRAIL" hidden>
 <div class="nt-integrated-route-head"><div><strong>Planowanie trasy</strong><small>Test integracyjny · zapis lokalny · dostępność niepotwierdzona</small></div><button type="button" id="nt-close-planner-btn" aria-label="Zamknij planer i wróć do mapy">✕ Zamknij planer</button></div>
-<iframe id="nt-integrated-route-iframe" title="Planer tras NORDIC TRAIL" data-src="./planner.html?theme=graphite&amp;v=20261201-deab76f1" referrerpolicy="same-origin"></iframe>
+<iframe id="nt-integrated-route-iframe" title="Planer tras NORDIC TRAIL" data-src="./planner.html?theme=graphite&amp;v=20261201-93cd5390" referrerpolicy="same-origin"></iframe>
 </section>
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.min.js"></script>
