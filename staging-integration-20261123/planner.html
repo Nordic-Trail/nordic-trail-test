@@ -318,7 +318,7 @@ html[data-nt-theme="graphite"] #route-modes button{background:rgba(67,91,85,.70)
 html[data-nt-theme="graphite"] #route-modes button.active{background:#626D35;outline-color:#F7F9F6;box-shadow:0 0 0 2px #435B55}
 html[data-nt-theme="graphite"] .nt-map-tools .nt-tool-tile{background:rgba(67,91,85,.40);border-color:rgba(247,249,246,.90);color:#F7F9F6;text-shadow:0 1px 3px #25332f}
 html[data-nt-theme="graphite"] .nt-map-tools .nt-tool-tile[aria-expanded="true"]{background:rgba(98,109,53,.84);outline-color:#F7F9F6}
-html[data-nt-theme="graphite"] .nt-map-tool-panel{background:rgba(67,91,85,.70);border-color:#85968C}
+html[data-nt-theme="graphite"] .nt-map-tool-panel{background:linear-gradient(rgba(67,91,85,.30),rgba(67,91,85,.30)),rgba(9,24,17,.43);border-color:#85968C;text-shadow:0 1px 2px rgba(4,18,10,.90)}
 html[data-nt-theme="graphite"] .nt-osm-detail-sheet{background:rgba(67,91,85,.40);border-color:rgba(133,150,140,.82)}
 html[data-nt-theme="graphite"] .nt-legend-dialog{background:rgba(67,91,85,.94);border-color:rgba(133,150,140,.77)}
 html[data-nt-theme="graphite"] .nt-dialog{background:#435B55;color:#F7F9F6;border-color:#85968C}
@@ -326,11 +326,17 @@ html[data-nt-theme="graphite"] .nt-dialog .secondary,html[data-nt-theme="graphit
 html[data-nt-theme="graphite"] .nt-dialog .nt-route-open{background:#626D35;color:#F7F9F6}
 html[data-nt-theme="graphite"] #map .leaflet-control-zoom a{background:rgba(67,91,85,.40);border-color:rgba(247,249,246,.90);color:#F7F9F6;text-shadow:0 1px 3px #25332f}
 html[data-nt-theme="graphite"] #map .leaflet-control-zoom a.leaflet-disabled{color:#bcc5b6}
-html[data-nt-theme="graphite"] #gap-sketch-tools{background:rgba(67,91,85,.94);border-color:#85968C}
+html[data-nt-theme="graphite"] #gap-sketch-tools{background:linear-gradient(rgba(67,91,85,.30),rgba(67,91,85,.30)),rgba(9,24,17,.43);border-color:#85968C;text-shadow:0 1px 2px rgba(4,18,10,.90);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
 @media(max-width:800px){
 html[data-nt-theme="graphite"] header{background:rgba(67,91,85,.76)}
-html[data-nt-theme="graphite"] .panel#planner-sheet{background:rgba(67,91,85,.82);border-color:rgba(133,150,140,.78)}
-html[data-nt-theme="graphite"] #planner-sheet .sheet-chrome,html[data-nt-theme="graphite"] .panel#planner-sheet .card{background:rgba(67,91,85,.68)}
+/* Match the main-map workspace's layered glass, not its raw card alpha alone. */
+html[data-nt-theme="graphite"] .panel#planner-sheet{background:rgba(9,24,17,.43);border-color:rgba(133,150,140,.78);backdrop-filter:blur(2.5px) saturate(.90);-webkit-backdrop-filter:blur(2.5px) saturate(.90);text-shadow:0 1px 2px rgba(4,18,10,.90)}
+html[data-nt-theme="graphite"] #planner-sheet .sheet-chrome{background:rgba(67,91,85,.32)}
+html[data-nt-theme="graphite"] .panel#planner-sheet .card{background:rgba(67,91,85,.30);border-color:rgba(133,150,140,.82)}
+html[data-nt-theme="graphite"] .panel#planner-sheet .nt-accordion.has-warning{border-color:#edc57b}
+html[data-nt-theme="graphite"] #planner-sheet .hint,html[data-nt-theme="graphite"] #planner-sheet .point-meta,html[data-nt-theme="graphite"] #planner-sheet .nt-accordion>summary small{color:#f1f6e9}
+html[data-nt-theme="graphite"] #planner-sheet .nt-accordion-warning>summary small,html[data-nt-theme="graphite"] #planner-sheet .nt-accordion.has-warning>summary small{color:#ffdaa0}
+html[data-nt-theme="graphite"] #planner-sheet button,html[data-nt-theme="graphite"] #planner-sheet input,html[data-nt-theme="graphite"] #planner-sheet select{text-shadow:none}
 }
 
 /* Graphite preview refinement after mobile comparison. */
