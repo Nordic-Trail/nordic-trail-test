@@ -358,7 +358,31 @@ html[data-nt-theme="graphite"] .nt-dialog{border-color:rgba(195,211,200,.90)}
  html[data-nt-theme="graphite"] .panel#planner-sheet .nt-accordion.has-warning{border-color:#edc57b}
  html[data-nt-theme="graphite"] #planner-sheet .nt-accordion[open]>summary{border-bottom-color:rgba(195,211,200,.68)}
 }
-</style><style>.nt-search-results{display:grid;gap:6px;margin-top:8px}.nt-search-results button.nt-search-result{display:block;width:100%;margin:0;text-align:left;padding:9px 10px;overflow-wrap:anywhere;min-height:44px}.nt-search-result small{display:block;font-size:11px;font-weight:400;margin-top:4px}.nt-map-tool-panel a{color:inherit;text-decoration:underline}</style><style>#nt-plan-search-box{background:linear-gradient(rgba(67,91,85,.30),rgba(67,91,85,.30)),rgba(9,24,17,.43);border-color:rgba(195,211,200,.90);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}#nt-plan-search-close{flex:0 0 44px;width:44px;height:44px;min-width:44px;min-height:44px;background:rgba(82,104,97,.72);color:#F7F9F6;font-size:24px;line-height:1;border:1px solid rgba(195,211,200,.70);border-radius:9px}</style><style>#nt-detour-warnings{display:grid;gap:6px;margin:6px 0;max-height:150px;overflow:auto}#nt-detour-warnings[hidden]{display:none!important}.nt-detour-card{border:1px solid #edc57b;border-left:3px solid #edc57b;background:#3f3e29;color:#fff0d4;border-radius:8px;padding:8px 10px;font-size:12px;line-height:1.35}.nt-detour-card p{margin:4px 0 0}.nt-detour-card strong{display:block;color:#ffdaa0}</style></head>
+</style><style>.nt-search-results{display:grid;gap:6px;margin-top:8px}.nt-search-results button.nt-search-result{display:block;width:100%;margin:0;text-align:left;padding:9px 10px;overflow-wrap:anywhere;min-height:44px}.nt-search-result small{display:block;font-size:11px;font-weight:400;margin-top:4px}.nt-map-tool-panel a{color:inherit;text-decoration:underline}</style><style>#nt-plan-search-box{background:linear-gradient(rgba(67,91,85,.30),rgba(67,91,85,.30)),rgba(9,24,17,.43);border-color:rgba(195,211,200,.90);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}#nt-plan-search-close{flex:0 0 44px;width:44px;height:44px;min-width:44px;min-height:44px;background:rgba(82,104,97,.72);color:#F7F9F6;font-size:24px;line-height:1;border:1px solid rgba(195,211,200,.70);border-radius:9px}</style><style>#nt-detour-warnings{display:grid;gap:6px;margin:6px 0;max-height:150px;overflow:auto}#nt-detour-warnings[hidden]{display:none!important}.nt-detour-card{border:1px solid #edc57b;border-left:3px solid #edc57b;background:#3f3e29;color:#fff0d4;border-radius:8px;padding:8px 10px;font-size:12px;line-height:1.35}.nt-detour-card p{margin:4px 0 0}.nt-detour-card strong{display:block;color:#ffdaa0}</style><style>
+#nt-desktop-panel-toggle{display:none}
+@media(min-width:801px){
+ main{position:relative;display:block;padding:0;gap:0;--nt-desktop-panel:clamp(320px,30vw,360px);--nt-desktop-offset:calc(var(--nt-desktop-panel) + 24px)}
+ main>.map-section{position:absolute;inset:0;display:block}
+ main>.map-section>.map-area{height:100%;width:100%}
+ main>.map-section #map{height:100%;border:0;border-radius:0}
+ main>#planner-sheet{position:absolute;z-index:710;top:12px;bottom:12px;right:12px;width:var(--nt-desktop-panel);padding:10px 6px 10px 10px;margin:0;border:1px solid rgba(195,211,200,.9);border-radius:14px;background:rgba(37,51,47,.80);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);box-shadow:0 6px 24px #07170d77}
+ html[data-nt-theme="graphite"] main>#planner-sheet .card{background:rgba(67,91,85,.80)}
+ #nt-desktop-panel-toggle{position:absolute;display:grid;place-items:center;z-index:720;right:calc(var(--nt-desktop-offset) - 12px);top:50%;transform:translateY(-50%);width:32px;min-width:32px;height:52px;min-height:52px;padding:0;border:1px solid rgba(247,249,246,.90);border-radius:10px 0 0 10px;background:rgba(67,91,85,.85);color:white;box-shadow:0 3px 12px #081b1088}
+ #nt-desktop-panel-toggle svg{width:22px;height:22px}
+ main[data-desktop-collapsed="true"]{--nt-desktop-offset:0px}
+ main[data-desktop-collapsed="true"]>#planner-sheet{visibility:hidden;pointer-events:none}
+ main[data-desktop-collapsed="true"]>#nt-desktop-panel-toggle{right:0}
+ main[data-desktop-collapsed="true"]>#nt-desktop-panel-toggle svg{transform:rotate(180deg)}
+ main .nt-map-tools{right:calc(12px + var(--nt-desktop-offset))}
+ main .nt-map-tool-panel{right:calc(70px + var(--nt-desktop-offset))}
+ main #map .leaflet-top.leaflet-right .leaflet-control-zoom{margin-right:calc(12px + var(--nt-desktop-offset))}
+ main #map .leaflet-bottom.leaflet-right{right:var(--nt-desktop-offset)}
+ main #route-modes{right:calc(12px + var(--nt-desktop-offset));bottom:64px}
+ main>.map-section>.map-fit-actions{position:absolute;z-index:450;bottom:24px;left:12px;right:calc(12px + var(--nt-desktop-offset));margin:0;display:flex;justify-content:center;pointer-events:none}
+ main .map-fit-actions button{width:auto;min-width:0;pointer-events:auto;background:rgba(67,91,85,.85);color:white;border-color:rgba(247,249,246,.90)}
+ main>.map-section>.hint{display:none}
+}
+</style></head>
 <body><svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true">
 <symbol id="nt-car" viewBox="0 0 64 64"><path fill="currentColor" fill-rule="evenodd" d="M4.9,18.9 L4.9,22.7 L9.7,23.2 L10.2,26.1 L9.2,28.4 L6.4,28.9 L4.5,30.3 L4.5,37.0 L14,37 L15.4,39.8 L18.2,39.8 L19.2,40.8 L18.7,43.2 L14.9,43.2 L13.5,41.7 L13,39.4 L4.5,39.4 L4,51.7 L4.5,54.5 L5.9,56 L12.1,56 L13.5,54.5 L14,47.4 L50,47.4 L50.5,54.5 L51.9,56 L57.6,56 L59.5,54.5 L59.5,39.4 L51,39.4 L50.5,42.2 L49.1,43.2 L45.8,43.2 L44.8,42.2 L44.8,40.8 L45.8,39.8 L48.6,39.8 L48.6,38.4 L50,37 L59.5,37 L59.5,30.3 L57.6,28.9 L54.8,28.4 L53.8,25.6 L54.3,23.2 L59.1,22.7 L59.1,18.9 L54.3,18.5 L53.4,21.3 L52.4,20.4 L50.5,10.4 L49.1,8.5 L46.7,7.6 L17.3,7.6 L14.9,8.5 L13.5,10.9 L11.6,19.9 L10.6,21.3 L9.7,20.8 L9.7,18.5 Z M47.7,26.5 L50,26.5 L51.5,27.5 L52.9,30.3 L52.4,32.2 L49.1,34.6 L46.2,33.7 L44.8,31.8 L45.3,28.4 Z M39.6,26.5 L41.5,27.5 L41.5,36.5 L40.5,37.5 L38.6,36.5 L38.6,27.5 Z M36.3,26.5 L38.2,27.5 L38.2,36.5 L37.2,37.5 L35.3,36.5 L35.3,28 Z M33.4,26.5 L34.8,27.5 L34.8,36.5 L33.9,37.5 L32.9,37.5 L32,36 L32.5,27.5 Z M30.1,26.5 L31.5,27.5 L31.5,36.5 L30.6,37.5 L28.7,36 L29.2,27.5 Z M27.3,26.5 L28.7,27.5 L28.7,36.5 L27.7,37.5 L25.8,36.5 L26.3,27.5 Z M23.5,26.5 L25.4,27.5 L25.4,36.5 L24.4,37.5 L22.5,36.5 L22.5,27.5 Z M14,26.5 L17.3,27 L19.2,29.4 L18.7,32.7 L16.3,34.6 L13.5,34.1 L11.1,30.8 L12.1,28 Z M13,20.8 L14.9,12.8 L16.3,10.9 L47.7,10.9 L49.1,12.8 L51,21.8 L13.5,22.3 Z"/></symbol>
 <symbol id="nt-walker" viewBox="0 0 64 64"><path fill="currentColor" fill-rule="evenodd" d="M35.1,15.9 L30.4,15.9 L21.1,20 L19.5,21.8 L16.4,30.3 L16.4,32.5 L17.6,33.7 L19.5,33.7 L21.1,32.5 L23.2,25.9 L24.5,24 L27.6,22.8 L27.9,23.7 L21.7,44 L14.2,55.3 L14.2,57.8 L15.7,59.4 L17.6,59.7 L19.5,58.7 L26.7,47.8 L29.5,39.4 L30.1,39.4 L36.4,45.9 L38.9,58.1 L40.8,59.7 L42.9,59.7 L44.2,58.7 L44.8,57.5 L42,42.8 L34.8,34.7 L34.8,32.8 L37,26.8 L39.2,30.6 L46.7,34 L48,34 L49.2,33.1 L49.5,30.6 L48.9,29.7 L41.7,25.9 L38.6,18.4 L37,16.8 Z M37,4 L35.4,4.6 L33.9,6.2 L32.9,8.4 L32.9,10.3 L33.9,12.4 L35.1,13.7 L37.3,14.6 L38.9,14.6 L40.8,14 L42.6,12.4 L43.6,10.6 L43.6,7.8 L41.4,4.6 L39.8,4 Z"/></symbol>
@@ -427,7 +451,7 @@ html[data-nt-theme="graphite"] .nt-dialog{border-color:rgba(195,211,200,.90)}
 <div class="buttons"><button type="button" class="secondary" id="gap-sketch-undo">Cofnij zmianę</button><button type="button" class="secondary" id="gap-sketch-cancel">Anuluj</button><button type="button" id="gap-sketch-finish">Zapisz szkic</button></div>
 <p id="gap-sketch-status" role="status" aria-live="polite" aria-atomic="true" hidden></p>
 </div>
-<div class="panel" id="planner-sheet" data-sheet="closed">
+<button type="button" id="nt-desktop-panel-toggle" aria-controls="planner-sheet" aria-expanded="true" aria-label="Zwiń panel planera" title="Zwiń panel planera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button><div class="panel" id="planner-sheet" data-sheet="closed">
 <div class="sheet-chrome">
 <button id="sheet-handle" type="button" class="sheet-handle" aria-controls="sheet-more" aria-expanded="false" aria-label="Rozwiń narzędzia"><span class="sheet-grip" aria-hidden="true"></span><span id="sheet-chevron" class="sheet-chevron" aria-hidden="true">⌃</span></button><button id="sheet-close-all" type="button" aria-label="Schowaj panel planowania" title="Schowaj panel planowania">×</button>
 <div class="sheet-heading"><strong id="sheet-mode-title">Edytor tras</strong><span id="sheet-prompt">Wybierz rodzaj trasy na mapie</span></div>
@@ -595,7 +619,10 @@ function syncModeTiles(){
  const sheet=el('planner-sheet');
  document.documentElement.style.setProperty('--nt-visible-sheet-height',sheet.getBoundingClientRect().height+'px');
 }
+function setDesktopPanel(collapsed){const root=el('planner-sheet').parentElement,button=el('nt-desktop-panel-toggle');root.dataset.desktopCollapsed=String(collapsed);button.setAttribute('aria-expanded',String(!collapsed));button.setAttribute('aria-label',collapsed?'Rozwiń panel planera':'Zwiń panel planera');button.title=button.getAttribute('aria-label');}
+el('nt-desktop-panel-toggle').addEventListener('click',()=>setDesktopPanel(el('planner-sheet').parentElement.dataset.desktopCollapsed!=='true'));
 function setSheet(level,preserveHeight=false){
+ if(level==='expanded'&&window.matchMedia('(min-width:801px)').matches)setDesktopPanel(false);
  const sheet=el('planner-sheet');
  if(!preserveHeight)sheet.style.removeProperty('--nt-sheet-height');
  sheet.dataset.sheet=level;
@@ -728,7 +755,7 @@ function fit(){
  const coords=trip.waypoints.map(p=>[p.lat,p.lon]);
  segments().forEach(s=>{if(s.status==='routed')s.points.forEach(p=>coords.push([p.lat,p.lon]));});
  if(coords.length===1)map.setView(coords[0],Math.max(10,map.getZoom()),{animate:false});
- else map.fitBounds(L.latLngBounds(coords),{padding:[36,36],maxZoom:15,animate:false});
+ else {const sheet=el('planner-sheet'),overlay=window.matchMedia('(min-width:801px)').matches&&sheet.parentElement.dataset.desktopCollapsed!=='true'?sheet.offsetWidth+24:0;map.fitBounds(L.latLngBounds(coords),{paddingTopLeft:[36,36],paddingBottomRight:[36+overlay,90],maxZoom:15,animate:false});}
  return true;
 }
 function showPoint(id){
