@@ -717,7 +717,7 @@ function showRouteInfo(event){
  const visible=all.map((seg,index)=>({seg,index})).filter(({seg})=>
   seg.mode==='drive'?el('visible-drive').checked:el('visible-walk').checked);
  const projected=p=>map.latLngToLayerPoint([p.lat,p.lon]);
- const hit=routeHitIndices(visible.map(x=>x.seg),projected,map.latLngToLayerPoint(event.latlng),
+ const hit=routeHitIndices(visible.map(x=>({...x.seg,points:displayRoutePoints.get(x.seg.key)||x.seg.points})),projected,map.latLngToLayerPoint(event.latlng),
   (p,a,b)=>L.LineUtil.pointToSegmentDistance(p,a,b));
  if(!hit.length)return;
  const card=document.createElement('div');card.className='nt-route-info';
@@ -741,16 +741,116 @@ function showRouteInfo(event){
  L.popup({autoPan:true,autoPanPaddingTopLeft:[20,95],autoPanPaddingBottomRight:[60,90],maxWidth:265,maxHeight:270})
   .setLatLng(event.latlng).setContent(card).openOn(map);
 }
+function sharedDisplay(drivePaths,walk,tolerance,offset){
+ const edges=[],cells=new Map(),long=[],cell=256;
+ const key=(x,y)=>x+':'+y;
+ function bounds(a,b,p=0){return [Math.floor((Math.min(a.x,b.x)-p)/cell),Math.floor((Math.min(a.y,b.y)-p)/cell),Math.floor((Math.max(a.x,b.x)+p)/cell),Math.floor((Math.max(a.y,b.y)+p)/cell)];}
+ function eachCell(b,fn){for(let x=b[0];x<=b[2];x++)for(let y=b[1];y<=b[3];y++)fn(key(x,y));}
+ function size(b){return (b[2]-b[0]+1)*(b[3]-b[1]+1);}
+ for(const path of drivePaths)for(let i=1;i<path.length;i++){
+  const a=path[i-1],b=path[i],dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);
+  if(len<1e-6)continue;
+  const e={a,b,ux:dx/len,uy:dy/len,len};edges.push(e);
+  const box=bounds(a,b);
+  if(size(box)>256){long.push(e);continue;}
+  eachCell(box,k=>{if(!cells.has(k))cells.set(k,[]);cells.get(k).push(e);});
+ }
+ const pieces=[];
+ const point=(a,b,t)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t});
+ for(let i=1;i<walk.length;i++){
+  const a=walk[i-1],b=walk[i],dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);
+  if(len<1e-6)continue;
+  const ux=dx/len,uy=dy/len,box=bounds(a,b,tolerance);
+  const candidates=new Set(long);
+  if(size(box)>256){for(const e of edges)candidates.add(e);}
+  else eachCell(box,k=>{for(const e of cells.get(k)||[])candidates.add(e);});
+  const intervals=[];
+  for(const e of candidates){
+   if(Math.abs(ux*e.ux+uy*e.uy)<.97)continue;
+   const t1=(e.a.x-a.x)*ux+(e.a.y-a.y)*uy,t2=(e.b.x-a.x)*ux+(e.b.y-a.y)*uy;
+   let lo=Math.max(0,Math.min(t1,t2)),hi=Math.min(len,Math.max(t1,t2));
+   if(hi-lo<1e-6)continue;
+   // Clip the projected overlap to the narrow distance corridor of the driving edge.
+   const cross=(a.x-e.a.x)*e.uy-(a.y-e.a.y)*e.ux,slope=ux*e.uy-uy*e.ux;
+   if(Math.abs(slope)<1e-9){if(Math.abs(cross)>tolerance)continue;}
+   else{const tA=(-tolerance-cross)/slope,tB=(tolerance-cross)/slope;lo=Math.max(lo,Math.min(tA,tB));hi=Math.min(hi,Math.max(tA,tB));}
+   if(hi-lo>1e-6)intervals.push([lo/len,hi/len]);
+  }
+  intervals.sort((a,b)=>a[0]-b[0]);
+  const merged=[];
+  for(const iv of intervals){const last=merged[merged.length-1];if(last&&iv[0]<=last[1]+1e-8)last[1]=Math.max(last[1],iv[1]);else merged.push(iv);}
+  let prev=0;
+  const push=(lo,hi,shared)=>{if(hi-lo>1e-9)pieces.push({a:point(a,b,lo),b:point(a,b,hi),shared});};
+  for(const [lo,hi] of merged){push(prev,lo,false);push(lo,hi,true);prev=hi;}
+  push(prev,1,false);
+ }
+ if(!pieces.some(p=>p.shared))return walk;
+ const out=[pieces[0].a];
+ for(let i=0;i<pieces.length;){
+  if(!pieces[i].shared){out.push(pieces[i].b);i++;continue;}
+  let j=i;while(j<pieces.length&&pieces[j].shared)j++;
+  const pts=[pieces[i].a,...pieces.slice(i,j).map(p=>p.b)],dist=[0],norm=[];
+  for(let k=1;k<pts.length;k++){const dx=pts[k].x-pts[k-1].x,dy=pts[k].y-pts[k-1].y,len=Math.hypot(dx,dy);dist.push(dist[k-1]+len);norm.push({x:-dy/len,y:dx/len});}
+  const total=dist[dist.length-1];
+  if(total<offset*1.5){out.push(...pts.slice(1));i=j;continue;}
+  const ramp=Math.min(offset,total/3);
+  const samples=[...dist.slice(1,-1),ramp,total-ramp,total].sort((a,b)=>a-b);
+  let edge=0,last=-1;
+  for(const d of samples){
+   if(d-last<1e-7)continue;last=d;
+   while(edge<norm.length-1&&dist[edge+1]<d-1e-8)edge++;
+   const p=point(pts[edge],pts[edge+1],(d-dist[edge])/(dist[edge+1]-dist[edge]));
+   let n=norm[edge];
+   if(edge+1<norm.length&&Math.abs(d-dist[edge+1])<1e-7){
+    const nx=n.x+norm[edge+1].x,ny=n.y+norm[edge+1].y,m=Math.hypot(nx,ny);
+    if(m>.3){const vx=nx/m,vy=ny/m,scale=Math.min(1.5,1/Math.max(.5,vx*n.x+vy*n.y));n={x:vx*scale,y:vy*scale};}
+   }
+   const shift=offset*Math.min(1,d/ramp,(total-d)/ramp);
+   out.push({x:p.x+n.x*shift,y:p.y+n.y*shift});
+  }
+  i=j;
+ }
+ return out;
+}
+ // Only projected display geometry is changed; routing, saved trips and GPX retain originals.
+ let displayRoutePoints=new Map();
+ function buildDisplayRoutePoints(all){
+  const result=new Map();
+  if(!el('visible-drive').checked||!el('visible-walk').checked)return result;
+  const z=19,project=p=>map.project([p.lat,p.lon],z);
+  const drives=all.filter(s=>s.mode==='drive'&&s.status==='routed').map(s=>s.points.map(project));
+  if(!drives.length)return result;
+  const shift=6*map.getZoomScale(z,map.getZoom());
+  for(const s of all){
+   if(s.mode!=='walk'||s.status!=='routed')continue;
+   const original=s.points.map(project);
+   const latitude=s.points[Math.floor(s.points.length/2)].lat;
+   const tolerance=1.5*256*Math.pow(2,z)/(40075016.686*Math.max(.087,Math.cos(latitude*Math.PI/180)));
+   const visual=sharedDisplay(drives,original,tolerance,shift);
+   if(visual!==original)result.set(s.key,visual.map(p=>{const q=map.unproject(L.point(p.x,p.y),z);return {lat:q.lat,lon:q.lng};}));
+  }
+  return result;
+ }
+ function redrawRouteStrokes(all=segments()){
+  if(!map||!lines)return;
+  lines.clearLayers();displayRoutePoints=buildDisplayRoutePoints(all);
+  // Paint driving first, then walking to preserve visibility at junctions.
+  for(const s of [...all.filter(s=>s.mode==='drive'),...all.filter(s=>s.mode==='walk')]){
+   if(s.mode==='drive'&&!el('visible-drive').checked||s.mode==='walk'&&!el('visible-walk').checked)continue;
+   const routed=s.status==='routed',points=displayRoutePoints.get(s.key)||s.points;
+   L.polyline(points.map(p=>[p.lat,p.lon]),{color:s.mode==='drive'?'#173f89':'#17623d',
+    weight:routed?(s.mode==='walk'?3:5):(s.mode==='walk'?2.5:4),opacity:routed?(s.mode==='walk'?0.90:0.95):0.48,dashArray:routed?(s.mode==='walk'?'10 6':null):'2 9',interactive:false}).addTo(lines);
+  }
+ }
+ 
 function redraw(){
  if(!map)return;
- lines.clearLayers();
+ const all=segments();redrawRouteStrokes(all);
  if(gapLines)gapLines.clearLayers();
  const drawnGaps=new Set();
- segments().forEach(s=>{
+ all.forEach(s=>{
   if(s.mode==='drive'&&!el('visible-drive').checked||s.mode==='walk'&&!el('visible-walk').checked)return;
   const routed=s.status==='routed';
-  L.polyline(s.points.map(p=>[p.lat,p.lon]),{color:s.mode==='drive'?'#173f89':'#17623d',
-   weight:routed?(s.mode==='walk'?3:5):(s.mode==='walk'?2.5:4),opacity:routed?(s.mode==='walk'?0.90:0.95):0.48,dashArray:routed?(s.mode==='walk'?'10 6':null):'2 9',interactive:false}).addTo(lines);
   if(routed&&gapLines){
    // Straight diagnostic segments only, not navigable paths or GPX geometry.
    for(const [waypoint,snapped] of [[s.from,s.points[0]],[s.to,s.points[s.points.length-1]]]){
@@ -1850,6 +1950,7 @@ try{
  }).addTo(map);
  lines=L.layerGroup().addTo(map);gapLines=L.layerGroup().addTo(map);manualGapLines=L.layerGroup().addTo(map);pins=L.layerGroup().addTo(map);
  map.on('zoomend moveend',drawMarkers);
+ map.on('zoomend',()=>redrawRouteStrokes());
  map.on('click',event=>{if(!el('nt-osm-detail-sheet').hidden){closeOsmDetail();cancelMapTap();return;}guardedMapTap(event,()=>{
   if(spiderOpen){drawMarkers();return;}
   if(activeGapDraft){
@@ -2310,7 +2411,7 @@ get('nt-plan-locate-btn').addEventListener('click',()=>{
    window.parent.postMessage({kind:'nt:planner:close',version:1},window.location.origin);
   }
  });
-})();</script><dialog class="nt-legend-dialog" id="nt-map-legend" aria-labelledby="nt-legend-title"><div class="nt-legend-header"><h2 id="nt-legend-title">Legenda mapy</h2><button type="button" id="nt-legend-close" aria-label="Zamknij legendę">×</button></div><div class="nt-legend-body"><h3>Planowane trasy</h3><ul class="nt-legend-list"><li class="nt-legend-entry"><svg class="nt-legend-line" width="64" height="32" viewBox="0 0 64 32" aria-hidden="true"><rect width="64" height="32" rx="6" fill="#e2e4d8"/><path d="M5 16H59" fill="none" stroke="#173f89" stroke-width="5"  opacity="1"/></svg><span class="nt-legend-copy"><strong>Trasa samochodowa</strong><small>Obliczony odcinek</small></span></li><li class="nt-legend-entry"><svg class="nt-legend-line" width="64" height="32" viewBox="0 0 64 32" aria-hidden="true"><rect width="64" height="32" rx="6" fill="#e2e4d8"/><path d="M5 16H59" fill="none" stroke="#17623d" stroke-width="3" stroke-dasharray="10 6" opacity="1"/></svg><span class="nt-legend-copy"><strong>Trasa piesza</strong><small>Obliczony odcinek</small></span></li><li class="nt-legend-entry"><svg class="nt-legend-line" width="64" height="32" viewBox="0 0 64 32" aria-hidden="true"><rect width="64" height="32" rx="6" fill="#e2e4d8"/><path d="M5 16H59" fill="none" stroke="#173f89" stroke-width="4" stroke-dasharray="2 9" opacity="0.48"/></svg><span class="nt-legend-copy"><strong>Szkic samochodowy</strong><small>Nieobliczony odcinek</small></span></li><li class="nt-legend-entry"><svg class="nt-legend-line" width="64" height="32" viewBox="0 0 64 32" aria-hidden="true"><rect width="64" height="32" rx="6" fill="#e2e4d8"/><path d="M5 16H59" fill="none" stroke="#17623d" stroke-width="2.5" stroke-dasharray="2 9" opacity="0.48"/></svg><span class="nt-legend-copy"><strong>Szkic pieszy</strong><small>Nieobliczony odcinek</small></span></li><li class="nt-legend-entry"><svg class="nt-legend-line" width="64" height="32" viewBox="0 0 64 32" aria-hidden="true"><rect width="64" height="32" rx="6" fill="#e2e4d8"/><path d="M5 16H59" fill="none" stroke="#ad4e11" stroke-width="5" stroke-dasharray="3 10" opacity="1"/></svg><span class="nt-legend-copy"><strong>Brak wyznaczonego połączenia</strong><small>Linia diagnostyczna, nie trasa</small></span></li><li class="nt-legend-entry"><svg class="nt-legend-line" width="64" height="32" viewBox="0 0 64 32" aria-hidden="true"><rect width="64" height="32" rx="6" fill="#e2e4d8"/><path d="M5 16H59" fill="none" stroke="#bca7ee" stroke-width="5" stroke-dasharray="8 7" opacity="1"/></svg><span class="nt-legend-copy"><strong>Ręczny szkic</strong><small>Niezweryfikowany przebieg</small></span></li><li class="nt-legend-entry"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" fill="#1b1b1b" stroke="white" stroke-width="2"/><text x="18" y="23" text-anchor="middle" fill="white" font-size="15" font-weight="bold">1</text></svg><span class="nt-legend-copy"><strong>Punkt trasy</strong><small>Numer kolejności</small></span></li></ul><p>Wyznaczona trasa nie stanowi potwierdzenia prawa dostępu.</p><h3>Szlabany i przeszkody · OSM</h3><ul class="nt-legend-list"><li class="nt-legend-entry"><span class="nt-legend-pin" aria-hidden="true"><span class="nt-osm-pin barrier"><span><svg class="nt-osm-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v15M21 5v15M3 8h18M3 17h18M8 8v9M12 8v9M16 8v9" stroke-width="1.8"/></svg></span></span></span><span class="nt-legend-copy"><strong>Brama</strong><small>OSM gate; symbol typu, nie stanu otwarcia</small></span></li>
+})();</script><dialog class="nt-legend-dialog" id="nt-map-legend" aria-labelledby="nt-legend-title"><div class="nt-legend-header"><h2 id="nt-legend-title">Legenda mapy</h2><button type="button" id="nt-legend-close" aria-label="Zamknij legendę">×</button></div><div class="nt-legend-body"><h3>Planowane trasy</h3><ul class="nt-legend-list"><li class="nt-legend-entry"><svg class="nt-legend-line" width="64" height="32" viewBox="0 0 64 32" aria-hidden="true"><rect width="64" height="32" rx="6" fill="#e2e4d8"/><path d="M5 16H59" fill="none" stroke="#173f89" stroke-width="5"  opacity="1"/></svg><span class="nt-legend-copy"><strong>Trasa samochodowa</strong><small>Obliczony odcinek</small></span></li><li class="nt-legend-entry"><svg class="nt-legend-line" width="64" height="32" viewBox="0 0 64 32" aria-hidden="true"><rect width="64" height="32" rx="6" fill="#e2e4d8"/><path d="M5 16H59" fill="none" stroke="#17623d" stroke-width="3" stroke-dasharray="10 6" opacity="1"/></svg><span class="nt-legend-copy"><strong>Trasa piesza</strong><small>Obliczony odcinek</small></span></li><li class="nt-legend-entry"><svg class="nt-legend-line" width="64" height="32" viewBox="0 0 64 32" aria-hidden="true"><rect width="64" height="32" rx="6" fill="#e2e4d8"/><path d="M5 16H59" fill="none" stroke="#173f89" stroke-width="4" stroke-dasharray="2 9" opacity="0.48"/></svg><span class="nt-legend-copy"><strong>Szkic samochodowy</strong><small>Nieobliczony odcinek</small></span></li><li class="nt-legend-entry"><svg class="nt-legend-line" width="64" height="32" viewBox="0 0 64 32" aria-hidden="true"><rect width="64" height="32" rx="6" fill="#e2e4d8"/><path d="M5 16H59" fill="none" stroke="#17623d" stroke-width="2.5" stroke-dasharray="2 9" opacity="0.48"/></svg><span class="nt-legend-copy"><strong>Szkic pieszy</strong><small>Nieobliczony odcinek</small></span></li><li class="nt-legend-entry"><svg class="nt-legend-line" width="64" height="32" viewBox="0 0 64 32" aria-hidden="true"><rect width="64" height="32" rx="6" fill="#e2e4d8"/><path d="M5 16H59" fill="none" stroke="#ad4e11" stroke-width="5" stroke-dasharray="3 10" opacity="1"/></svg><span class="nt-legend-copy"><strong>Brak wyznaczonego połączenia</strong><small>Linia diagnostyczna, nie trasa</small></span></li><li class="nt-legend-entry"><svg class="nt-legend-line" width="64" height="32" viewBox="0 0 64 32" aria-hidden="true"><rect width="64" height="32" rx="6" fill="#e2e4d8"/><path d="M5 16H59" fill="none" stroke="#bca7ee" stroke-width="5" stroke-dasharray="8 7" opacity="1"/></svg><span class="nt-legend-copy"><strong>Ręczny szkic</strong><small>Niezweryfikowany przebieg</small></span></li><li class="nt-legend-entry"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" fill="#1b1b1b" stroke="white" stroke-width="2"/><text x="18" y="23" text-anchor="middle" fill="white" font-size="15" font-weight="bold">1</text></svg><span class="nt-legend-copy"><strong>Punkt trasy</strong><small>Numer kolejności</small></span></li></ul><p>Wspólny przebieg trasy pieszej i samochodowej może być rozdzielony wizualnie. Nie zmienia to rzeczywistej geometrii trasy ani GPX. Wyznaczona trasa nie stanowi potwierdzenia prawa dostępu.</p><h3>Szlabany i przeszkody · OSM</h3><ul class="nt-legend-list"><li class="nt-legend-entry"><span class="nt-legend-pin" aria-hidden="true"><span class="nt-osm-pin barrier"><span><svg class="nt-osm-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v15M21 5v15M3 8h18M3 17h18M8 8v9M12 8v9M16 8v9" stroke-width="1.8"/></svg></span></span></span><span class="nt-legend-copy"><strong>Brama</strong><small>OSM gate; symbol typu, nie stanu otwarcia</small></span></li>
 <li class="nt-legend-entry"><span class="nt-legend-pin" aria-hidden="true"><span class="nt-osm-pin barrier"><span><svg class="nt-osm-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13v8" stroke="#fff" stroke-width="3"/><path d="M4 13h17" stroke="#fff" stroke-width="4"/><path d="M8 13h3m5 0h3" stroke="#e33d37" stroke-width="4"/><path d="M13 8V2m-3 3 3-3 3 3" stroke-width="1.7"/></svg></span></span></span><span class="nt-legend-copy"><strong>Szlaban podnoszony</strong><small>OSM lift_gate; symbol typu, nie stanu otwarcia</small></span></li>
 <li class="nt-legend-entry"><span class="nt-legend-pin" aria-hidden="true"><span class="nt-osm-pin barrier"><span><svg class="nt-osm-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13v8" stroke="#fff" stroke-width="3"/><path d="M4 13h17" stroke="#fff" stroke-width="4"/><path d="M8 13h3m5 0h3" stroke="#e33d37" stroke-width="4"/><path d="M8 5q6-5 12 0m-4 0h4V1" stroke-width="1.7"/></svg></span></span></span><span class="nt-legend-copy"><strong>Szlaban obrotowy</strong><small>OSM swing_gate; symbol typu, nie stanu otwarcia</small></span></li>
 <li class="nt-legend-entry"><span class="nt-legend-pin" aria-hidden="true"><span class="nt-osm-pin barrier"><span><svg class="nt-osm-symbol" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="17" rx="2" fill="#fff" stroke="none"/><path d="M9 8h6" stroke="#e33d37" stroke-width="2.5"/><path d="M5 21h14" stroke-width="1.8"/></svg></span></span></span><span class="nt-legend-copy"><strong>Słupek blokujący</strong><small>OSM bollard; symbol typu, dostępność niezweryfikowana</small></span></li>
