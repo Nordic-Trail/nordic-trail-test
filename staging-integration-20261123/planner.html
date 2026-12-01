@@ -153,6 +153,7 @@ h3{font-size:15px;margin:13px 0 6px}
 #radius-test-status{white-space:pre-line;padding:8px 10px;font-size:13px;background:#294533;border-radius:7px;line-height:1.5}
 #gap-sketch-tools{position:fixed;z-index:960;top:calc(78px + env(safe-area-inset-top));left:10px;right:10px;max-width:590px;margin:auto;padding:13px 15px;border-radius:13px;border:1px solid #d3e9bd;background:rgba(24,53,38,.94);box-shadow:0 6px 20px #05160a88;color:#eff7ed}
 #gap-sketch-tools p{font-size:13px;margin:6px 0 9px;line-height:1.5}
+#gap-sketch-tools #gap-sketch-status{margin:9px 0 0;padding:9px 11px;border:1px solid #a9c5ad;border-radius:8px;background:#254934;color:#fff;font-weight:600;overflow-wrap:anywhere}#gap-sketch-tools #gap-sketch-status.error{background:#653a30;border-color:#e9b7a9}
 #gap-sketch-tools .buttons{display:flex;flex-wrap:wrap;gap:6px}
 #gap-sketch-tools button{flex:1 1 85px;font-size:12px;min-height:40px}
 #gap-sketch-tools strong{font-size:15px}
@@ -403,6 +404,7 @@ html[data-nt-theme="graphite"] #map .leaflet-control-zoom{border-color:rgba(247,
 <p id="gap-sketch-hint">Dotknij mapy, aby dodać pierwszy punkt szkicu. To szkic, nie potwierdzona ścieżka.</p>
 <button type="button" class="secondary" id="gap-sketch-delete" hidden>Usuń punkt</button>
 <div class="buttons"><button type="button" class="secondary" id="gap-sketch-undo">Cofnij zmianę</button><button type="button" class="secondary" id="gap-sketch-cancel">Anuluj</button><button type="button" id="gap-sketch-finish">Zapisz szkic</button></div>
+<p id="gap-sketch-status" role="status" aria-live="polite" aria-atomic="true" hidden></p>
 </div>
 <div class="panel" id="planner-sheet" data-sheet="closed">
 <div class="sheet-chrome">
@@ -523,7 +525,10 @@ function initMapTapGuard(){
 }
 
 function showToast(text,error=false){
- const t=el('save-toast');t.textContent=text;t.classList.toggle('error',error);t.hidden=false;
+ const global=el('save-toast'),inline=el('gap-sketch-status');
+ const t=el('gap-sketch-tools').hidden?global:inline;
+ (t===global?inline:global).hidden=true;
+ t.textContent=text;t.classList.toggle('error',error);t.hidden=false;
  if(toastTimer)clearTimeout(toastTimer);toastTimer=setTimeout(()=>{t.hidden=true;},4500);
 }
 function captureHistory(){
@@ -1218,6 +1223,7 @@ function startManualGapSketch(segmentKey,side){
  selectedGapViaIndex=null;
  activeGapDraft={segmentKey,key,side,point:ends.point,nearest:ends.nearest,
    via:previous?previous.via.map(p=>({...p})):[],undo:[]};
+ el('save-toast').hidden=true;el('gap-sketch-status').hidden=true;
  el('gap-sketch-tools').hidden=false;setSheet('closed');updateGapSketchHint();redraw();
  map.fitBounds(L.latLngBounds([[ends.point.lat,ends.point.lon],[ends.nearest.lat,ends.nearest.lon]]),{padding:[110,110],maxZoom:16,animate:false});
 }
@@ -1710,7 +1716,7 @@ function offerWorkingRecovery(){
     }
    }
    workingExpected=raw;workingPayload=null;workingReady=true;dialog.close();setSheet('closed');refresh();fit();
-   if(activeGapDraft){el('gap-sketch-tools').hidden=false;updateGapSketchHint();redraw();}
+   if(activeGapDraft){el('save-toast').hidden=true;el('gap-sketch-status').hidden=true;el('gap-sketch-tools').hidden=false;updateGapSketchHint();redraw();}
    showToast('Przywrócono zapis roboczy wyprawy.');
   }catch(_){info.textContent='Nie udało się przywrócić wyprawy. Zapis roboczy pozostawiono.';}
  });
