@@ -401,7 +401,7 @@ html[data-nt-theme="graphite"] #map .leaflet-control-zoom{border-color:rgba(247,
 <div id="save-toast" role="status" aria-live="polite" aria-atomic="true" hidden></div>
 <div id="gap-sketch-tools" role="region" aria-label="Ręczny szkic brakującego dojścia" hidden>
 <div class="gap-sketch-header"><strong>Ręczny szkic</strong><button type="button" id="gap-sketch-close" aria-label="Zamknij ręczny szkic" title="Zamknij">×</button></div>
-<p id="gap-sketch-hint">Dotknij mapy, aby dodać pierwszy punkt szkicu. To szkic, nie potwierdzona ścieżka.</p>
+<p id="gap-sketch-hint">Zapisz proste połączenie lub dotknij mapy, aby dodać załamanie. To szkic, nie potwierdzona ścieżka.</p>
 <button type="button" class="secondary" id="gap-sketch-delete" hidden>Usuń punkt</button>
 <div class="buttons"><button type="button" class="secondary" id="gap-sketch-undo">Cofnij zmianę</button><button type="button" class="secondary" id="gap-sketch-cancel">Anuluj</button><button type="button" id="gap-sketch-finish">Zapisz szkic</button></div>
 <p id="gap-sketch-status" role="status" aria-live="polite" aria-atomic="true" hidden></p>
@@ -1205,7 +1205,7 @@ function updateGapSketchHint(){
  if(!activeGapDraft)return;
  const count=activeGapDraft.via.length;
  const selected=selectedGapViaIndex!==null&&selectedGapViaIndex>=0&&selectedGapViaIndex<count;
- el('gap-sketch-hint').textContent=(selected?'Wybrano punkt '+(selectedGapViaIndex+1)+'. Dotknij nowego miejsca na mapie, aby go przenieść, lub wybierz Usuń punkt.':count===0?'Dotknij mapy, aby dodać pierwszy punkt szkicu.':'Punkty: '+count+'. Dotknij mapy, aby dodać kolejny punkt. Przytrzymaj i przeciągnij punkt, aby go przesunąć. Dotknij punktu, aby go wybrać, przenieść lub usunąć.')+' To szkic, nie potwierdzona ścieżka.';
+ el('gap-sketch-hint').textContent=(selected?'Wybrano punkt '+(selectedGapViaIndex+1)+'. Dotknij nowego miejsca na mapie, aby go przenieść, lub wybierz Usuń punkt.':count===0?'Zapisz proste połączenie lub dotknij mapy, aby dodać załamanie.':'Punkty: '+count+'. Dotknij mapy, aby dodać kolejny punkt. Przytrzymaj i przeciągnij punkt, aby go przesunąć. Dotknij punktu, aby go wybrać, przenieść lub usunąć.')+' To szkic, nie potwierdzona ścieżka.';
  el('gap-sketch-delete').hidden=!selected;
  el('gap-sketch-delete').disabled=!selected;
  document.querySelectorAll('.nt-manual-via-hit[data-gap-via-index]').forEach(node=>node.classList.toggle('is-selected',selected&&Number(node.dataset.gapViaIndex)===selectedGapViaIndex));
@@ -1229,7 +1229,9 @@ function startManualGapSketch(segmentKey,side){
 }
 function gapSketchHasChanges(){
  if(!activeGapDraft)return false;
- const before=manualGapDrafts[activeGapDraft.key]?.via||[],after=activeGapDraft.via;
+ const previous=manualGapDrafts[activeGapDraft.key];
+ if(!previous)return true;
+ const before=previous.via,after=activeGapDraft.via;
  return before.length!==after.length||before.some((p,i)=>p.lat!==after[i].lat||p.lon!==after[i].lon);
 }
 function openGapAudit(){
@@ -1255,9 +1257,8 @@ el('gap-sketch-close').addEventListener('click',()=>{
  if(!activeGapDraft)return;
  cancelMapTap();
  if(!gapSketchHasChanges()){exitGapSketch();return;}
- const canSave=activeGapDraft.via.length>0;
- el('gap-sketch-close-save').disabled=!canSave;
- el('gap-sketch-close-note').textContent=canSave?'Czy chcesz zapisać zmiany przed zamknięciem?':'Szkic wymaga co najmniej jednego punktu. Odrzuć zmiany lub kontynuuj edycję.';
+ el('gap-sketch-close-save').disabled=false;
+ el('gap-sketch-close-note').textContent='Czy chcesz zapisać zmiany przed zamknięciem?';
  const dialog=el('gap-sketch-close-dialog');if(!dialog.open)dialog.showModal();
 });
 el('gap-sketch-close-discard').addEventListener('click',()=>{exitGapSketch();renderEndpointAudit(segments());});
@@ -1276,7 +1277,6 @@ el('gap-sketch-delete').addEventListener('click',()=>{
 });
 function saveGapSketch(){
  if(!activeGapDraft)return;
- if(!activeGapDraft.via.length){showToast('Dodaj co najmniej jeden punkt pomocniczy.',true);return;}
  const draft=activeGapDraft;
  remember();
  manualGapDrafts[draft.key]={segmentKey:draft.segmentKey,key:draft.key,side:draft.side,
@@ -1582,7 +1582,7 @@ function packManualGapDrafts(){
   if(segment.status!=='routed'||segment.mode!=='walk')continue;
   for(const side of ['start','end']){
    const key=segment.key+'|'+side,draft=manualGapDrafts[key];
-   if(!draft||!Array.isArray(draft.via)||draft.via.length<1||draft.via.length>20)continue;
+   if(!draft||!Array.isArray(draft.via)||draft.via.length>20)continue;
    const {point,nearest}=gapEndpoints(segment,side);
    if(distanceMeters(point,nearest)<=GAP_WARNING_METERS)continue;
    try{result.push({segmentKey:segment.key,side,via:draft.via.map(p=>R.coord(p))});}
@@ -1598,7 +1598,7 @@ function restoreManualGapDrafts(source){
  let restored=0;
  for(const data of source.slice(0,200)){
   if(!data||typeof data.segmentKey!=='string'||!['start','end'].includes(data.side)||
-    !Array.isArray(data.via)||data.via.length<1||data.via.length>20)continue;
+    !Array.isArray(data.via)||data.via.length>20)continue;
   const segment=routesByKey.get(data.segmentKey);
   if(!segment)continue;
   const {point,nearest}=gapEndpoints(segment,data.side);
