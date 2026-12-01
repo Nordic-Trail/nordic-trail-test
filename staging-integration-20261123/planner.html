@@ -179,7 +179,7 @@ h3{font-size:15px;margin:13px 0 6px}
 
 /* Shared four icon-only tiles, paired with STAGING integration host. */
 .nt-map-tools{position:absolute;z-index:650;right:calc(12px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:9px;pointer-events:auto}
-.nt-map-tools .nt-tool-tile{display:grid;place-items:center;width:48px;height:48px;min-width:48px;min-height:48px;max-width:48px;padding:0;margin:0;border-radius:12px;border:1px solid rgba(231,245,219,.82);background:rgba(18,42,29,.40);color:#f4f8ec;box-shadow:0 3px 12px #081b1088;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+.nt-map-tools .nt-tool-tile{display:grid;place-items:center;width:46px;height:46px;min-width:46px;min-height:46px;max-width:46px;padding:0;margin:0;border-radius:12px;border:1px solid rgba(231,245,219,.82);background:rgba(18,42,29,.40);color:#f4f8ec;box-shadow:0 3px 12px #081b1088;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
 .nt-map-tools .nt-tool-tile svg{width:23px;height:23px;fill:none;stroke:currentColor}
 .nt-map-tools .nt-tool-tile[aria-expanded="true"]{background:rgba(46,85,57,.84);outline:2px solid #e8f8d5;outline-offset:1px}
 .nt-map-tool-panel[hidden]{display:none!important}
@@ -194,7 +194,7 @@ html.nt-embedded .nt-map-tool-panel{top:calc(72px + env(safe-area-inset-top));ma
 
 /* Navigation zoom + / − immediately beneath four right-hand tiles. */
 #map .leaflet-top.leaflet-right .leaflet-control-zoom{
- margin-top:calc(243px + env(safe-area-inset-top));
+ margin-top:calc(235px + env(safe-area-inset-top));
  margin-right:calc(12px + env(safe-area-inset-right));
  border:1px solid rgba(231,245,219,.85);
  border-radius:12px;overflow:hidden;
@@ -202,7 +202,7 @@ html.nt-embedded .nt-map-tool-panel{top:calc(72px + env(safe-area-inset-top));ma
  background:transparent
 }
 #map .leaflet-control-zoom a,#map .leaflet-control-zoom a:focus{
- box-sizing:content-box;display:block;width:46px;height:46px;line-height:46px;
+ box-sizing:content-box;display:block;width:44px;height:44px;line-height:44px;
  font-size:25px;font-weight:700;text-align:center;
  background:rgba(18,42,29,.40);color:#f1f4e9;
  border-color:rgba(231,245,219,.50);
@@ -223,7 +223,7 @@ html.nt-embedded .nt-map-tool-panel{top:calc(72px + env(safe-area-inset-top));ma
  html:not(.nt-embedded) .nt-map-tools,
  html:not(.nt-embedded) .nt-map-tool-panel{top:calc(var(--nt-header-height,72px) + 12px + env(safe-area-inset-top))}
  html:not(.nt-embedded) .nt-map-tool-panel{max-height:min(70dvh,calc(100dvh - var(--nt-header-height,72px) - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)))}
- html:not(.nt-embedded) #map .leaflet-top.leaflet-right .leaflet-control-zoom{margin-top:calc(243px + var(--nt-header-height,72px) + env(safe-area-inset-top))}
+ html:not(.nt-embedded) #map .leaflet-top.leaflet-right .leaflet-control-zoom{margin-top:calc(235px + var(--nt-header-height,72px) + env(safe-area-inset-top))}
 }
 @media(max-width:440px){
  html:not(.nt-embedded) #map .leaflet-top.leaflet-right .leaflet-control-zoom{margin-top:calc(232px + var(--nt-header-height,72px) + env(safe-area-inset-top))}
