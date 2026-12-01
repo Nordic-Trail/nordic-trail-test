@@ -412,10 +412,10 @@ html[data-nt-theme="graphite"] .nt-dialog{border-color:rgba(195,211,200,.90)}
 <div id="nt-plan-menu-box" class="nt-map-tool-panel" hidden><div class="nt-tool-panel-head"><strong>Narzędzia</strong><button id="nt-plan-menu-close" type="button" aria-label="Zamknij menu">×</button></div><button type="button" id="nt-plan-new-route" class="secondary nt-plan-submit">＋ Nowa trasa</button><button type="button" id="nt-plan-my-routes" class="secondary nt-plan-submit"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h4v14H4zM10 5h4v14h-4zM16 6l3-1 4 13-4 1z"/></svg>Moja biblioteka</button><button type="button" id="nt-plan-current-tools" class="secondary nt-plan-submit">Edytor tras</button><button type="button" id="nt-plan-about" class="secondary nt-plan-submit">O aplikacji</button></div>
 <form id="nt-plan-search-box" class="nt-map-tool-panel" hidden>
 <div class="nt-tool-panel-head"><strong>Szukaj na mapie</strong><button id="nt-plan-search-close" type="button" aria-label="Zamknij wyszukiwanie">×</button></div>
-<label for="nt-plan-search-input">Nazwa miejsca, punkt lub współrzędne</label><input id="nt-plan-search-input" maxlength="120" placeholder="Np. Bruksvägen lub 59.31, 18.06" required autocomplete="off">
-<button type="submit" class="nt-plan-submit">Szukaj</button>
+<label for="nt-plan-search-input">Nazwa miejsca, punkt lub współrzędne</label><input id="nt-plan-search-input" maxlength="120" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Np. Bruksvägen lub 59.31, 18.06" required autocomplete="off">
 <p id="nt-plan-search-status" role="status" hidden></p>
 <div id="nt-plan-search-results" class="nt-search-results"></div>
+<button type="submit" class="nt-plan-submit">Szukaj</button>
 <p>Obszar testowy: Tumba–Lida · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>. Dostępne także punkty wyprawy i współrzędne.</p>
 </form>
 <div id="route-modes" class="stage-buttons" role="group" aria-label="Rodzaj planowanej trasy"><button id="add-drive-stage" type="button" class="secondary" aria-pressed="false" aria-label="Narzędzia trasy samochodowej" title="Trasa samochodowa"><svg class="ui-icon" aria-hidden="true"><use href="#nt-car"/></svg><span>Samochód</span></button><button id="add-walk-stage" type="button" class="secondary" aria-pressed="false" aria-label="Narzędzia trasy pieszej" title="Trasa piesza"><svg class="ui-icon" aria-hidden="true"><use href="#nt-walker"/></svg><span>Pieszo</span></button></div></div><div class="buttons map-fit-actions"><button id="fit-trip" type="button" class="secondary">◎ Pokaż całą wyprawę</button></div><p class="hint">Samochód: niebieska ciągła · Pieszo: zielona przerywana · Szkic: jaśniejsza linia kropkowana.</p></section>
@@ -475,7 +475,7 @@ html[data-nt-theme="graphite"] .nt-dialog{border-color:rgba(195,211,200,.90)}
 <details class="card nt-accordion nt-accordion-warning" id="important-limits-section"><summary><span>Ważne ograniczenia</span><small>Dostępność i prawo przejazdu lub przejścia niepotwierdzone.</small></summary><div class="nt-accordion-body"><p class="warning">To testowy planer tras i szkiców, nie nawigacja. Planer nie sprawdza dróg, znaków, prawa przejazdu ani dostępności biwaku. Jazda poza drogami jest w Szwecji co do zasady zabroniona na gruncie bezśnieżnym. Weryfikuj warunki i ograniczenia na miejscu.</p><p class="hint">Mapa OpenStreetMap wymaga internetu. Brak funkcji offline w tym prototypie.</p></div></details>
 
 </div></div></main>
-<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script><script src="./place-search.js?v=1b42b83b"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script><script src="./place-search.js?v=7c999ca0"></script>
 <script src="../staging-trips/route-model.js"></script>
 <script src="../staging-trips/routing-core.js"></script>
 <script src="../staging-trips-integrated/integration-model.js"></script>
