@@ -412,7 +412,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline-color:#F7F
 .workspace .card,#my-points li{background:rgba(67,91,85,.30);border-color:rgba(195,211,200,.85)}
 .workspace-nav{background:rgba(67,91,85,.32);border-color:rgba(195,211,200,.90)}
 </style>
-<style>.workspace-nav{flex-wrap:wrap}.workspace-nav #nt-main-library-btn{min-width:0}</style><style>.nt-search-results{display:grid;gap:6px;margin-top:8px}.nt-search-results button.nt-search-result{display:block;width:100%;margin:0;text-align:left;padding:9px 10px;overflow-wrap:anywhere;min-height:44px}.nt-search-result small{display:block;font-size:11px;font-weight:400;margin-top:4px}.nt-map-search-panel a{color:inherit;text-decoration:underline}</style></head>
+<style>.workspace-nav{flex-wrap:wrap}.workspace-nav #nt-main-library-btn{min-width:0}</style><style>.nt-search-results{display:grid;gap:6px;margin-top:8px}.nt-search-results button.nt-search-result{display:block;width:100%;margin:0;text-align:left;padding:9px 10px;overflow-wrap:anywhere;min-height:44px}.nt-search-result small{display:block;font-size:11px;font-weight:400;margin-top:4px}.nt-map-search-panel a{color:inherit;text-decoration:underline}</style><style>#nt-main-search-panel{top:calc(72px + env(safe-area-inset-top));max-height:min(70dvh,calc(100dvh - 84px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));background:linear-gradient(rgba(67,91,85,.30),rgba(67,91,85,.30)),rgba(9,24,17,.43);border-color:rgba(195,211,200,.90);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}#nt-main-search-panel .nt-search-heading button{flex:0 0 44px;width:44px;height:44px;min-width:44px;min-height:44px;background:rgba(82,104,97,.72);color:#F7F9F6;font-size:24px;line-height:1;border:1px solid rgba(195,211,200,.70);border-radius:9px}</style></head>
 <body>
 <header><strong>NORDIC TRAIL</strong><small>STAGING</small></header>
 <main>
@@ -576,9 +576,9 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline-color:#F7F
 <!-- Only for integration testing: original map/auth remain unchanged. -->
 <section id="nt-integrated-route-overlay" role="dialog" aria-modal="true" aria-label="Planowanie trasy NORDIC TRAIL" hidden>
 <div class="nt-integrated-route-head"><div><strong>Planowanie trasy</strong><small>Test integracyjny · zapis lokalny · dostępność niepotwierdzona</small></div><button type="button" id="nt-close-planner-btn" aria-label="Zamknij planer i wróć do mapy">✕ Zamknij planer</button></div>
-<iframe id="nt-integrated-route-iframe" title="Planer tras NORDIC TRAIL" data-src="./planner.html?theme=graphite&amp;v=20261201-5d03eb43" referrerpolicy="same-origin"></iframe>
+<iframe id="nt-integrated-route-iframe" title="Planer tras NORDIC TRAIL" data-src="./planner.html?theme=graphite&amp;v=20261201-20eef9e2" referrerpolicy="same-origin"></iframe>
 </section>
-<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script><script src="./place-search.js?v=fdc48689"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script><script src="./place-search.js?v=61008519"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.min.js"></script>
 <script>
 'use strict';
@@ -1668,8 +1668,9 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline-color:#F7F
    if(opening)el('nt-main-search-input').focus();
  });
  el('nt-main-search-close').addEventListener('click',ntCloseSearch);
+ let ntSearchHighlight=null;
  if(window.NTPlaceSearch){
-  window.NTPlaceSearch.bind({form:ntSearchPanel,input:el('nt-main-search-input'),status:el('nt-main-search-status'),results:el('nt-main-search-results'),local:()=>ntPublicSearchIndex.map(p=>({name:p.text,lat:Number(p.lat),lon:Number(p.lon),detail:'Punkt publiczny NORDIC TRAIL'})),onSelect:coords=>{if(!map)return;map.setView(coords,Math.max(14,map.getZoom()),{animate:false});ntCloseSearch();revealMapViewport();}});
+  window.NTPlaceSearch.bind({form:ntSearchPanel,input:el('nt-main-search-input'),status:el('nt-main-search-status'),results:el('nt-main-search-results'),local:()=>ntPublicSearchIndex.map(p=>({name:p.text,lat:Number(p.lat),lon:Number(p.lon),detail:'Punkt publiczny NORDIC TRAIL'})),onSelect:(coords,p)=>{if(!map)return;ntCloseSearch();revealMapViewport();ntSearchHighlight??=window.NTPlaceSearch.makeHighlighter(map,L);ntSearchHighlight.show(coords,p);}});
  }else{ntSearchPanel.addEventListener('submit',event=>{event.preventDefault();el('nt-main-search-status').hidden=false;el('nt-main-search-status').textContent='Moduł wyszukiwania niedostępny. Odśwież stronę.';});}
  el('nt-main-locate-btn').addEventListener('click',()=>{
   if(!map||!navigator.geolocation){message('map-action-status','Lokalizacja urządzenia nie jest dostępna.');return;}
