@@ -3,7 +3,7 @@
 <title>NORDIC TRAIL — planer tras w mapie STAGING (test integracyjny)</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
 <style>
-#unsaved-exit-dialog .unsaved-exit-head{display:flex;align-items:center;justify-content:space-between;gap:8px}#unsaved-exit-dialog h2{margin:0;display:flex;align-items:center;gap:5px}#unsaved-exit-dialog h2 .ui-icon{flex:none;width:24px;height:24px}#unsaved-exit-dialog .buttons{grid-template-columns:1fr}#unsaved-exit-cancel{flex:none;min-width:44px;font-size:25px;padding:4px}
+#unsaved-exit-dialog .unsaved-exit-head{display:flex;align-items:center;justify-content:space-between;gap:8px}#unsaved-exit-dialog h2{margin:0;display:flex;align-items:center;gap:5px}#unsaved-exit-dialog h2 .ui-icon{flex:none;width:24px;height:24px}#unsaved-exit-dialog .buttons,#working-recovery-dialog .buttons{grid-template-columns:1fr}#unsaved-exit-cancel{flex:none;min-width:44px;font-size:25px;padding:4px}
 :root{color-scheme:dark;--bg:#15251c;--panel:#1c3325;--edge:#657c67;--ink:#f1f4e9;--accent:#c8dba4}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
 header{display:flex;justify-content:space-between;align-items:center;gap:15px;padding:12px 16px;border-bottom:1px solid var(--edge)}header small{display:block;color:#bbccb8}header a{color:var(--accent)}
@@ -1662,7 +1662,9 @@ function offerWorkingRecovery(){
   if(!snapshot||snapshot.version!==1)throw Error('Nieprawidłowa wersja');
   data=I.unpack(snapshot.data);
   if(!data.trip.waypoints.length)throw Error('Brak punktów');
-  info.textContent='Odnaleziono wyprawę „'+data.trip.name+'” · '+data.trip.waypoints.length+' punktów. Możesz kontynuować bez ponownego obliczania zapisanych odcinków.';
+  const count=data.trip.waypoints.length;
+  const pointLabel=count===1?'punkt':count%10>=2&&count%10<=4&&!(count%100>=12&&count%100<=14)?'punkty':'punktów';
+  info.textContent='Odnaleziono wyprawę „'+data.trip.name+'” · '+count+' '+pointLabel+'. Możesz kontynuować bez ponownego obliczania zapisanych odcinków.';
  }catch(_){snapshot=null;data=null;info.textContent='Nie można odczytać zapisu roboczego. Nie zmieniono zapisanych wypraw.';recover.disabled=true;}
  dialog.addEventListener('cancel',e=>e.preventDefault());
  recover.addEventListener('click',()=>{
