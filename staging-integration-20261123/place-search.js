@@ -65,10 +65,17 @@ function makeHighlighter(map,L){
   if(p?.lines?.length){
    for(const line of p.lines){
     const outline=outlinePixels(line.map(ll=>map.project(ll,z)));
-    if(outline.length) L.polygon(outline.map(pt=>map.unproject(L.point(pt.x,pt.y),z)),{pane:'ntSearchHighlight',color:'#ffe000',weight:2.5,opacity:1,fill:false,interactive:false,lineJoin:'round'}).addTo(layer);
+    if(outline.length){
+     const boundary=outline.map(pt=>map.unproject(L.point(pt.x,pt.y),z));
+     const style={pane:'ntSearchHighlight',opacity:1,fill:false,interactive:false,lineJoin:'round'};
+     L.polygon(boundary,{...style,color:'#353535',weight:4.5}).addTo(layer);
+     L.polygon(boundary,{...style,color:'#ffe000',weight:2.5}).addTo(layer);
+    }
    }
   }else if(p?.source==='OSM'){
-   L.circleMarker(coords,{pane:'ntSearchHighlight',radius:8,color:'#ffe000',weight:3,fill:false,interactive:false}).addTo(layer);
+   const style={pane:'ntSearchHighlight',radius:8,fill:false,interactive:false};
+   L.circleMarker(coords,{...style,color:'#353535',weight:5}).addTo(layer);
+   L.circleMarker(coords,{...style,color:'#ffe000',weight:3}).addTo(layer);
   }
  }
  map.on('zoomend',draw);map.on('click',clear);
