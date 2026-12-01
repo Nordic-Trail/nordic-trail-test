@@ -17,27 +17,49 @@ for(const g of grouped){
 }
 const normalize=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('sv-SE').trim().replace(/\s+/g,' ');
 function valid(p){return p&&typeof p.name==='string'&&p.name.trim()&&Number.isFinite(p.lat)&&Number.isFinite(p.lon)&&Math.abs(p.lat)<=90&&Math.abs(p.lon)<=180;}
+// Conservative single-edit matching, only when literal matches are absent.
+function oneEdit(a,b){
+ if(Math.abs(a.length-b.length)>1)return false;
+ if(a===b)return true;
+ if(a.length===b.length){
+  const dif=[];for(let i=0;i<a.length;i++)if(a[i]!==b[i])dif.push(i);
+  return dif.length===1||(dif.length===2&&dif[1]===dif[0]+1&&a[dif[0]]===b[dif[1]]&&a[dif[1]]===b[dif[0]]);
+ }
+ const short=a.length<b.length?a:b,long=a.length<b.length?b:a;
+ let i=0,j=0,edits=0;while(i<short.length&&j<long.length){if(short[i]===long[j]){i++;j++;}else if(++edits>1)return false;else j++;}
+ return true;
+}
+function nearPrefix(q,n){
+ return [q.length-1,q.length,q.length+1].some(k=>k>0&&k<=n.length&&oneEdit(q,n.slice(0,k)));
+}
 function search(query,local=[]){
  const q=normalize(query);if(!q)return [];
  const m=q.match(/^(-?\d{1,2}(?:\.\d+)?)\s*[,;\s]\s*(-?\d{1,3}(?:\.\d+)?)$/);
  if(m){const lat=Number(m[1]),lon=Number(m[2]);return Math.abs(lat)<=90&&Math.abs(lon)<=180?[{name:query,lat,lon,detail:'Współrzędne'}]:[];}
  const score=p=>{const n=normalize(p.name);return n===q?0:n.startsWith(q)?1:2;};
- return [...local,...grouped].filter(valid).filter(p=>normalize(p.name).includes(q)).sort((a,b)=>score(a)-score(b)||a.name.localeCompare(b.name,'sv')).slice(0,30);
+ const all=[...local,...grouped].filter(valid);
+ const direct=all.filter(p=>normalize(p.name).includes(q)).sort((a,b)=>score(a)-score(b)||a.name.localeCompare(b.name,'sv'));
+ if(direct.length)return direct.slice(0,30);
+ if(q.length<4||!/^\p{L}[\p{L}\s-]*$/u.test(q))return [];
+ return all.filter(p=>nearPrefix(q,normalize(p.name))).sort((a,b)=>a.name.localeCompare(b.name,'sv')).slice(0,6).map(p=>({...p,approximateMatch:true}));
 }
 function bind({form,input,status,results,local,onSelect}){
  function clear(){results.replaceChildren();status.hidden=true;}
- input.addEventListener('input',clear);
- form.addEventListener('submit',e=>{
-  e.preventDefault();clear();const query=input.value.trim();if(!query)return;
-  const found=search(query,local());
-  status.hidden=false;status.textContent=found.length?'Wyniki: '+found.length:'Brak wyników w dostępnych danych. Obszar testowy: Tumba–Lida.';
-  for(const p of found){
+ function render(live){
+  clear();const query=input.value.trim();if(!query)return;
+  if(live&&(normalize(query).length<2||/^[-\d.,;\s]+$/.test(query)))return;
+  const found=search(query,local()),shown=live?found.slice(0,6):found;
+  status.hidden=false;status.textContent=found.length?(found[0].approximateMatch?'Możliwe dopasowania: ':live?'Podpowiedzi: ':'Wyniki: ')+shown.length+(live&&found.length>shown.length?' (więcej po naciśnięciu Szukaj)':''):'Brak wyników w dostępnych danych. Obszar testowy: Tumba–Lida.';
+  for(const p of shown){
    const b=document.createElement('button');b.type='button';b.className='nt-search-result secondary';
    const n=document.createElement('strong');n.textContent=p.name;
    const d=document.createElement('small');d.textContent=p.detail;
-   b.append(n,d);b.addEventListener('click',()=>{onSelect([p.lat,p.lon],p);clear();});results.append(b);
+   b.append(n,d);b.addEventListener('click',()=>{input.value=p.name;input.blur();onSelect([p.lat,p.lon],p);clear();});results.append(b);
   }
- });
+ }
+ input.addEventListener('input',e=>{if(!e.isComposing)render(true);});
+ input.addEventListener('compositionend',()=>render(true));
+ form.addEventListener('submit',e=>{e.preventDefault();input.blur();render(false);});
  return {clear};
 }
 // Pixel-width outline from a road centreline, not a surveyed road boundary.
@@ -73,9 +95,8 @@ function makeHighlighter(map,L){
     }
    }
   }else if(p?.source==='OSM'){
-   const style={pane:'ntSearchHighlight',radius:8,fill:false,interactive:false};
-   L.circleMarker(coords,{...style,color:'#353535',weight:5}).addTo(layer);
-   L.circleMarker(coords,{...style,color:'#ffe000',weight:3}).addTo(layer);
+   const icon=L.divIcon({className:'nt-search-pin',iconSize:[24,32],iconAnchor:[12,31],html:'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="32" viewBox="0 0 24 32" aria-hidden="true"><path d="M12 30.5C9 25 1.8 17.4 1.8 11.6a10.2 10.2 0 1 1 20.4 0C22.2 17.4 15 25 12 30.5Z" fill="#ffe000" stroke="#353535" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="11.5" r="3.7" fill="#353535"/></svg>'});
+   L.marker(coords,{pane:'ntSearchHighlight',icon,interactive:false,keyboard:false}).addTo(layer);
   }
  }
  map.on('zoomend',draw);map.on('click',clear);
