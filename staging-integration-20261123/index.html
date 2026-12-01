@@ -427,10 +427,10 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline-color:#F7F
 </nav>
 <form id="nt-main-search-panel" class="nt-map-search-panel" aria-label="Szukaj na mapie" hidden>
 <div class="nt-search-heading"><strong>Szukaj na mapie</strong><button type="button" id="nt-main-search-close" aria-label="Zamknij wyszukiwanie">×</button></div>
-<label for="nt-main-search-input">Nazwa miejsca, punkt lub współrzędne</label><input id="nt-main-search-input" maxlength="120" autocomplete="off" placeholder="Np. Bruksvägen lub 59.31, 18.06" required>
-<button type="submit">Szukaj</button>
+<label for="nt-main-search-input">Nazwa miejsca, punkt lub współrzędne</label><input id="nt-main-search-input" maxlength="120" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="Np. Bruksvägen lub 59.31, 18.06" required>
 <p id="nt-main-search-status" role="status" hidden></p>
 <div id="nt-main-search-results" class="nt-search-results"></div>
+<button type="submit">Szukaj</button>
 <p class="hint">Obszar testowy: Tumba–Lida · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>. Dostępne także wczytane punkty NORDIC TRAIL i współrzędne.</p></form>
 <p class="status" id="map-action-status" role="status" aria-live="polite" hidden></p>
 <div class="map-toolbar">
@@ -576,9 +576,9 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline-color:#F7F
 <!-- Only for integration testing: original map/auth remain unchanged. -->
 <section id="nt-integrated-route-overlay" role="dialog" aria-modal="true" aria-label="Planowanie trasy NORDIC TRAIL" hidden>
 <div class="nt-integrated-route-head"><div><strong>Planowanie trasy</strong><small>Test integracyjny · zapis lokalny · dostępność niepotwierdzona</small></div><button type="button" id="nt-close-planner-btn" aria-label="Zamknij planer i wróć do mapy">✕ Zamknij planer</button></div>
-<iframe id="nt-integrated-route-iframe" title="Planer tras NORDIC TRAIL" data-src="./planner.html?theme=graphite&amp;v=20261201-46c34b7a" referrerpolicy="same-origin"></iframe>
+<iframe id="nt-integrated-route-iframe" title="Planer tras NORDIC TRAIL" data-src="./planner.html?theme=graphite&amp;v=20261201-46866b08" referrerpolicy="same-origin"></iframe>
 </section>
-<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script><script src="./place-search.js?v=1b42b83b"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script><script src="./place-search.js?v=7c999ca0"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.min.js"></script>
 <script>
 'use strict';
