@@ -57,8 +57,18 @@ function bind({form,input,status,results,local,onSelect}){
    b.append(n,d);b.addEventListener('click',()=>{input.value=p.name;input.blur();onSelect([p.lat,p.lon],p);clear();});results.append(b);
   }
  }
- input.addEventListener('input',e=>{if(!e.isComposing)render(true);});
- input.addEventListener('compositionend',()=>render(true));
+ // Android keyboards may keep isComposing=true until a word is committed.
+ // Searching is read-only: it is safe to show provisional text without modifying the input.
+ let lastLive=null;
+ function liveUpdate(){
+  if(input.value===lastLive)return;
+  lastLive=input.value;render(true);
+ }
+ input.addEventListener('input',liveUpdate);
+ input.addEventListener('compositionupdate',()=>{root.requestAnimationFrame(liveUpdate);});
+ input.addEventListener('compositionend',liveUpdate);
+ input.addEventListener('keyup',liveUpdate);
+ input.addEventListener('focus',()=>{lastLive=null;liveUpdate();});
  form.addEventListener('submit',e=>{e.preventDefault();input.blur();render(false);});
  return {clear};
 }
