@@ -457,8 +457,8 @@ html[data-nt-theme="graphite"] .nt-dialog{border-color:rgba(195,211,200,.90)}
 <details class="card nt-accordion" id="summary-section"><summary><span>Podsumowanie wyprawy</span></summary><div class="nt-accordion-body"><div class="stat"><span>Punkty wyprawy</span><b id="count">0</b></div><div id="route-results" hidden><div class="stat"><span>Samochodem</span><b id="drive-km">0 km</b></div><div class="stat"><span>Pieszo</span><b id="walk-km">0 km</b></div><div class="stat"><span>Ręczne szkice</span><b id="manual-km">0 m</b></div><p class="hint">Dostępność dróg i ścieżek niezweryfikowana.</p></div></div></details>
 <details class="card nt-accordion" id="point-list-section"><summary><span>Kolejność punktów</span><small id="point-list-count"></small></summary><div class="nt-accordion-body"><ol id="points"></ol><p id="empty" class="hint">Brak punktów. Dodaj pierwszy na mapie.</p>
 </div></details>
-<details class="card nt-accordion" id="route-compute-options" hidden><summary><span>Obliczanie trasy – opcje dodatkowe</span></summary><div class="nt-accordion-body">
-<button type="button" class="secondary" id="nt-about-routing-open">O aplikacji · ustawienia prywatności</button>
+<details class="card nt-accordion" id="route-compute-options" hidden><summary><span>Ponowne obliczenie trasy</span></summary><div class="nt-accordion-body">
+
 <div class="buttons"><button type="button" id="compute-routes"><svg class="ui-icon" aria-hidden="true"><use href="#nt-route"/></svg><span id="route-button-label">Przelicz ponownie</span></button></div><p class="hint" id="route-budget-status" role="status" aria-live="polite"></p>
 </div></details><section class="card" aria-label="Anulowanie planowania"><div class="buttons"><button type="button" id="undo-step" class="secondary" style="display:none" hidden disabled>Cofnij</button><button type="button" id="cancel-planning" class="secondary"><svg class="ui-icon" aria-hidden="true"><use href="#nt-cancel"/></svg>Anuluj</button></div>
 <p id="routing-status" role="status" aria-live="polite" hidden></p></section>
@@ -630,7 +630,7 @@ function updateQuick(){
  const segs=segments(),remaining=segs.filter(x=>x.status!=='routed'),done=segs.length>0&&!remaining.length;
  const routeBtn=el('compute-routes');
  const gaps=endpointAudit(segs).some(x=>x.warning);
- el('route-compute-options').hidden=!segs.length;
+ el('route-compute-options').hidden=!segs.length||(done&&!gaps);
  const available=Math.max(0,MAX_CALLS-calls),exhausted=available===0;
  routeBtn.disabled=busy||!segs.length||(done&&!gaps)||(!done&&exhausted);
  const budget=el('route-budget-status');
@@ -1429,10 +1429,10 @@ routeConsentInput.addEventListener('change',()=>{
  try{if(routeConsentInput.checked)localStorage.setItem(ROUTE_CONSENT_KEY,'granted');else localStorage.removeItem(ROUTE_CONSENT_KEY);}catch(_){/* Choice remains valid for this session only. */}
  autoAttemptKey=null;
 });
-window.addEventListener('storage',event=>{if(event.key===ROUTE_CONSENT_KEY||event.key===null){routeConsentInput.checked=false;autoAttemptKey=null;}});
+window.addEventListener('storage',event=>{if(event.key===ROUTE_CONSENT_KEY||event.key===null){routeConsentInput.checked=false;try{routeConsentInput.checked=localStorage.getItem(ROUTE_CONSENT_KEY)==='granted';}catch(_){}autoAttemptKey=null;}});
 function ensureRouteConsent(){return routeConsentInput.checked;}
 function openAbout(){const d=el('nt-about-dialog');if(!d.open)d.showModal();}
-el('nt-about-routing-open').addEventListener('click',openAbout);
+
 el('nt-about-close').addEventListener('click',()=>el('nt-about-dialog').close());
 async function autoCalculate(){
  if(busy||activeGapDraft||!isCompleteRoute()||!segments().some(x=>x.status==='draft'))return;
