@@ -433,7 +433,19 @@ html[data-nt-theme="graphite"] .nt-dialog{border-color:rgba(195,211,200,.90)}
  .panel#planner-sheet[data-sheet="closed"] .sheet-chrome{padding-bottom:0}
  .panel#planner-sheet[data-sheet="closed"] #sheet-close-all{display:none}
 }
-/* A contextual action, visible only while the planning panel is collapsed. */
+/* Mobile: one scrolling surface below a permanently accessible grip. */
+#nt-sheet-gripbar{display:none}
+#nt-sheet-scroll{display:contents}
+@media(max-width:800px){
+ #nt-sheet-gripbar{display:block;position:relative;flex:0 0 auto;padding:5px 10px 0}
+ html[data-nt-theme="graphite"] #nt-sheet-gripbar{background:rgba(67,91,85,.32)}
+ #nt-sheet-scroll{display:block;flex:0 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin}
+ #planner-sheet #nt-sheet-scroll #sheet-more{overflow:visible;overscroll-behavior:auto}
+ .panel#planner-sheet[data-sheet="closed"]{transform:none;pointer-events:auto}
+ .panel#planner-sheet[data-sheet="closed"] #nt-sheet-scroll{display:none}
+ .panel#planner-sheet[data-sheet="closed"] #nt-sheet-gripbar{padding-top:0}
+}
+ /* A contextual action, visible only while the planning panel is collapsed. */
 #nt-edit-route-guide{display:none;position:fixed;z-index:690;left:50%;transform:translateX(-50%);bottom:calc(44px + env(safe-area-inset-bottom));width:max-content;max-width:calc(100% - 32px);min-height:44px;margin:0;padding:8px 14px;align-items:center;gap:9px;text-align:left;background:rgba(67,91,85,.90);color:#f7f9f6;border:1px solid rgba(247,249,246,.90);border-radius:12px;box-shadow:0 4px 14px #07170d66;backdrop-filter:blur(4px)}
 #nt-edit-route-guide svg{width:22px;height:22px;flex:none}#nt-edit-route-guide span{display:grid;gap:1px}#nt-edit-route-guide small{font-size:11px;font-weight:400}#nt-edit-route-guide strong{font-size:13px}#nt-edit-route-guide[data-warning="true"] small{color:#ffdaa0}#nt-edit-route-guide:focus-visible{outline:2px solid white;outline-offset:2px}
 @media(max-width:800px){main:has(>#planner-sheet[data-sheet="closed"])>#nt-edit-route-guide:not([hidden]){display:flex}}
@@ -510,8 +522,9 @@ html[data-nt-theme="graphite"] .nt-dialog{border-color:rgba(195,211,200,.90)}
 <p id="gap-sketch-status" role="status" aria-live="polite" aria-atomic="true" hidden></p>
 </div>
 <button type="button" id="nt-desktop-panel-toggle" aria-controls="planner-sheet" aria-expanded="true" aria-label="Zwiń panel planera" title="Zwiń panel planera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button><div class="panel" id="planner-sheet" data-sheet="closed">
-<div class="sheet-chrome">
-<button id="sheet-handle" type="button" class="sheet-handle" aria-controls="sheet-more" aria-expanded="false" aria-label="Rozwiń narzędzia"><span class="sheet-grip" aria-hidden="true"></span><span id="sheet-chevron" class="sheet-chevron" aria-hidden="true">⌃</span></button><button id="sheet-close-all" type="button" aria-label="Schowaj panel planowania" title="Schowaj panel planowania">×</button>
+<div id="nt-sheet-gripbar">
+<button id="sheet-handle" type="button" class="sheet-handle" aria-controls="nt-sheet-scroll" aria-expanded="false" aria-label="Rozwiń narzędzia"><span class="sheet-grip" aria-hidden="true"></span><span id="sheet-chevron" class="sheet-chevron" aria-hidden="true">⌃</span></button><button id="sheet-close-all" type="button" aria-label="Schowaj panel planowania" title="Schowaj panel planowania">×</button>
+</div><div id="nt-sheet-scroll"><div class="sheet-chrome">
 <div class="sheet-heading"><strong id="sheet-mode-title">Planowanie trasy</strong><span id="nt-current-route-name" hidden></span><span id="sheet-prompt" role="status" aria-live="polite">Wybierz Samochód lub Pieszo.</span></div>
 <div id="route-modes" class="stage-buttons" role="group" aria-label="Rodzaj planowanej trasy"><button id="add-drive-stage" type="button" class="secondary" aria-pressed="false" aria-label="Narzędzia trasy samochodowej" title="Trasa samochodowa"><svg class="ui-icon" aria-hidden="true"><use href="#nt-car"/></svg><span>Samochód</span></button><button id="add-walk-stage" type="button" class="secondary" aria-pressed="false" aria-label="Narzędzia trasy pieszej" title="Trasa piesza"><svg class="ui-icon" aria-hidden="true"><use href="#nt-walker"/></svg><span>Pieszo</span></button></div><div class="quick-actions" role="group" aria-label="Podstawowe narzędzia etapu"><button type="button" id="quick-start" class="secondary">Start</button><button type="button" id="quick-point" class="secondary">Punkt<br>pośredni</button><button type="button" id="quick-goal" class="secondary">Cel</button></div><div class="nt-quick-files" id="nt-context-files" hidden role="group" aria-label="Zapis, edycja i eksport"><button type="button" id="quick-done"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 3h13l4 4v14H3V3zM7 3v7h10V3M7 21v-7h10v7"/></svg><span>Zapis</span></button><button id="toggle-trip-editor" type="button" class="edit-primary" aria-controls="trip-edit-section" aria-expanded="false" disabled><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m15 5 4 4M4 20l1-5L16 4l4 4L9 19Z"/></svg><span>Edycja</span></button><button type="button" id="quick-export" class="secondary"><svg class="ui-icon" aria-hidden="true"><use href="#nt-download"/></svg><span>Eksport</span></button></div>
 <div class="quick-history" id="nt-context-history" hidden role="group" aria-label="Historia i nowa trasa"><button id="quick-undo" type="button" class="secondary" aria-label="Cofnij" title="Cofnij"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5 3 11l6 6M3 11h10a7 7 0 0 1 7 7"/></svg>Cofnij</button><button id="quick-redo" type="button" class="secondary" aria-label="Ponów" title="Ponów"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 6 6-6 6M21 11H11a7 7 0 0 0-7 7"/></svg>Ponów</button><button id="quick-new-trip" type="button" class="secondary">＋ Nowa trasa</button></div>
@@ -557,7 +570,7 @@ html[data-nt-theme="graphite"] .nt-dialog{border-color:rgba(195,211,200,.90)}
 <p class="hint">Trasy są zapisywane lokalnie w tej przeglądarce.</p></div></details>
 
 
-</div></div></main>
+</div></div></div></main>
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script><script src="./place-search.js?v=7c999ca0"></script>
 <script src="../staging-trips/route-model.js"></script>
 <script src="../staging-trips/routing-core.js"></script>
@@ -703,7 +716,7 @@ function setSheet(level,preserveHeight=false){
  if(!preserveHeight)sheet.style.removeProperty('--nt-sheet-height');
  sheet.dataset.sheet=level;
  syncModeTiles();
- if(level==='expanded')sheet.scrollTop=0;
+ if(!preserveHeight){sheet.scrollTop=0;el('nt-sheet-scroll').scrollTop=0;}
 }
 function updateQuick(){
  for(const [id,mode] of [['add-drive-stage','drive'],['add-walk-stage','walk']]){
@@ -1251,7 +1264,7 @@ function edit(id){
  refresh();setSheet('expanded');
   if(window.innerWidth<=800){
     requestAnimationFrame(()=>{
-      const content=el('sheet-more'),editor=el('editor');
+      const content=el('nt-sheet-scroll'),editor=el('editor');
       const target=content.scrollTop+editor.getBoundingClientRect().top-content.getBoundingClientRect().top-10;
       content.scrollTo({top:Math.max(0,target),behavior:'smooth'});
     });
@@ -1436,7 +1449,7 @@ function gapSketchHasChanges(){
 function openGapAudit(){
  el('route-audit-card').hidden=false;el('route-audit-card').open=true;setSheet('expanded');
  requestAnimationFrame(()=>{
-  const area=el('sheet-more'),target=el('route-audit-card');
+  const area=window.matchMedia('(max-width:800px)').matches?el('nt-sheet-scroll'):el('planner-sheet'),target=el('route-audit-card');
   const offset=area.scrollTop+target.getBoundingClientRect().top-area.getBoundingClientRect().top-12;
   area.scrollTo({top:Math.max(0,offset),behavior:'smooth'});
  });
@@ -2145,7 +2158,7 @@ el('open-my-trips').addEventListener('click',showMyRoutes);
 el('close-trips-dialog').addEventListener('click',()=>el('trips-dialog').close());
 
 (function initSheetHandle(){
- const handle=el('sheet-handle'),sheet=el('planner-sheet'),chrome=el('sheet-handle').parentElement;
+ const handle=el('sheet-handle'),sheet=el('planner-sheet'),chrome=sheet.querySelector('.sheet-chrome'),grip=el('nt-sheet-gripbar');
  if(typeof ResizeObserver!=='undefined')new ResizeObserver(syncModeTiles).observe(sheet);
  window.addEventListener('resize',syncModeTiles);
  syncModeTiles();
@@ -2155,9 +2168,8 @@ el('close-trips-dialog').addEventListener('click',()=>el('trips-dialog').close()
   pointerId=event.pointerId;beginY=event.clientY;beginLevel=sheet.dataset.sheet;lastDelta=0;
   beginHeight=sheet.getBoundingClientRect().height;currentHeight=beginHeight;
   const css=getComputedStyle(sheet),padding=parseFloat(css.paddingBottom)||0;
-  minHeight=chrome.getBoundingClientRect().height+padding+2;
-  maxHeight=Math.min(window.innerHeight*0.82,760,window.innerHeight-76);
-  maxHeight=Math.max(minHeight,maxHeight);
+  maxHeight=Math.max(100,Math.min(window.innerHeight*0.82,760,window.innerHeight-76));
+  minHeight=Math.min(maxHeight,grip.getBoundingClientRect().height+chrome.getBoundingClientRect().height+padding+2);
   dragged=false;suppressClick=false;
   handle.setPointerCapture(event.pointerId);
  });
