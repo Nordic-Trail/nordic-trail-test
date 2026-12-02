@@ -402,6 +402,9 @@ html[data-nt-theme="graphite"] .nt-dialog{border-color:rgba(195,211,200,.90)}
 #planner-sheet #route-modes button .ui-icon{width:24px;height:24px}
 #nt-planning-notices:not(:has(#cancel-pick:not([hidden]),#notice:not([hidden]),#working-storage-error:not([hidden]))){display:none}
 #save-export-section:not([open]){display:none}
+#planner-sheet .sheet-heading{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+#planner-sheet #sheet-prompt{max-width:none;text-align:left;font-size:13px;line-height:1.35;width:100%;margin:0}
+@media(min-width:801px){main>#planner-sheet{bottom:auto;height:auto;max-height:calc(100% - 24px)}main>#planner-sheet .sheet-chrome{margin-bottom:0}main>#planner-sheet #sheet-more:not(:has(> .card:not([hidden]):not(#nt-planning-notices):not(#save-export-section), > #nt-planning-notices:has(#cancel-pick:not([hidden]),#notice:not([hidden]),#working-storage-error:not([hidden])), > #save-export-section[open])){display:none}main>#planner-sheet #sheet-more{padding-top:10px}main>#nt-desktop-panel-toggle{top:100px;transform:none}}
 #nt-context-files[hidden],#nt-context-history[hidden],#nt-context-fit[hidden],#quick-delete-route[hidden],#summary-section[hidden],#point-list-section[hidden],#nt-context-cancel[hidden],#route-audit-card[hidden],#advanced-route[hidden]{display:none!important}
 @media(max-width:800px){
  .panel#planner-sheet[data-sheet="closed"]{transform:translateY(calc(100% - 34px));pointer-events:auto}
@@ -418,7 +421,7 @@ html[data-nt-theme="graphite"] .nt-dialog{border-color:rgba(195,211,200,.90)}
 <symbol id="nt-cancel" viewBox="0 0 64 64"><path fill="currentColor" fill-rule="evenodd" d="M5.6,4 L4,8.8 L24.8,31.2 L4,52 L4,55.2 L8.8,58.4 L31.2,36 L55.2,58.4 L58.4,52 L37.6,29.6 L58.4,8.8 L58.4,5.6 L50.4,5.6 L31.2,24.8 L10.4,4 Z"/></symbol>
 <symbol id="nt-download" viewBox="0 0 64 64"><path fill="currentColor" fill-rule="evenodd" d="M55.3,41.8 L54.4,54.9 L59.1,54.9 L59.1,43.7 Z M4.9,41.8 L4,54.9 L8.7,54.9 L8.7,43.7 Z M32,8.2 L29.2,9.1 L29.2,39 L28.3,39.9 L18.9,30.6 L15.2,33.4 L31.1,50.2 L46.9,34.3 L46.9,32.5 L44.1,30.6 L34.8,39.9 L33.9,39 L33.9,10.1 Z"/></symbol>
 <symbol id="nt-trash" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M5 6l1 14h12l1-14M10 10v6M14 10v6"/></g></symbol><symbol id="nt-folder" viewBox="0 0 24 24"><path d="M3 6h7l2 2h9v12H3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol></svg><header><div><strong>NORDIC TRAIL</strong><small>STAGING · planer + routing OSM</small></div><a id="nt-planner-return" href="./">Powrót do mapy</a></header>
-<dialog id="nt-about-dialog" class="nt-dialog" aria-labelledby="nt-about-title"><h2 id="nt-about-title">O aplikacji</h2><h3>Polityka prywatności — routing STAGING</h3><p>Obliczenia online przekazują współrzędne punktów trasy i rodzaj podróży do publicznego demonstracyjnego serwera Valhalla/FOSSGIS. Żądania kontroli drogi mogą też zawierać geometrię obliczonego odcinka. Nazwy punktów i dane konta nie są przesyłane do serwera routingu. Operator może otrzymać zwykłe dane połączenia, np. adres IP.</p><p>To wersja testowa. Używaj tylko publicznych punktów testowych. Twój wybór jest zapamiętywany w tej przeglądarce na tym urządzeniu, także po ponownym otwarciu planera. Możesz go wycofać tutaj w dowolnym momencie. Na współdzielonym urządzeniu wyłącz obliczenia online po zakończeniu pracy. Wyłączenie obliczeń nie usuwa zapisanych tras ani danych już przekazanych. Bez zgody trasa pozostaje szkicem.</p><label class="layer" style="display:flex;align-items:flex-start;gap:12px"><input id="route-consent" type="checkbox" autocomplete="off" style="width:22px;min-height:22px;height:22px;flex:none;margin-top:3px"> <span>Zgadzam się na obliczenia online i zapamiętanie tego wyboru w tej przeglądarce.</span></label><p class="hint">Po włączeniu możesz wybrać „Przelicz ponownie” w opcjach dodatkowych; kolejne etapy mogą być obliczane automatycznie.</p><h3>Dystanse wyprawy</h3><p>OSM oznacza dystans obliczonego odcinka. Szkic odcinka to odległość w linii prostej, gdy odcinek nie został wyznaczony. Ręczne szkice brakujących połączeń mają osobny dystans, liczony po narysowanej linii, i nie są śladami GPX.</p><h3>Automatyczny zapis roboczy</h3><p>Kopia robocza wyprawy jest przechowywana lokalnie w tej przeglądarce. Nie pojawia się na liście „Moje trasy” i nie jest synchronizowana między urządzeniami. Przywracanie zachowuje zapisane obliczone odcinki bez konieczności ich ponownego obliczania. Właściwy zapis wyprawy lub świadome odrzucenie usuwa jej kopię roboczą. Wyczyszczenie danych przeglądarki może spowodować utratę lokalnych zapisów.</p><button type="button" id="nt-about-close" class="secondary" style="width:100%">Zamknij</button></dialog>
+<dialog id="nt-about-dialog" class="nt-dialog" aria-labelledby="nt-about-title"><h2 id="nt-about-title">O aplikacji</h2><h3>Polityka prywatności — routing STAGING</h3><p>Obliczenia online przekazują współrzędne punktów trasy i rodzaj podróży do publicznego demonstracyjnego serwera Valhalla/FOSSGIS. Żądania kontroli drogi mogą też zawierać geometrię obliczonego odcinka. Nazwy punktów i dane konta nie są przesyłane do serwera routingu. Operator może otrzymać zwykłe dane połączenia, np. adres IP.</p><p>To wersja testowa. Używaj tylko publicznych punktów testowych. Twój wybór jest zapamiętywany w tej przeglądarce na tym urządzeniu, także po ponownym otwarciu planera. Możesz go wycofać tutaj w dowolnym momencie. Na współdzielonym urządzeniu wyłącz obliczenia online po zakończeniu pracy. Wyłączenie obliczeń nie usuwa zapisanych tras ani danych już przekazanych. Bez zgody trasa pozostaje szkicem.</p><label class="layer" style="display:flex;align-items:flex-start;gap:12px"><input id="route-consent" type="checkbox" autocomplete="off" style="width:22px;min-height:22px;height:22px;flex:none;margin-top:3px"> <span>Zgadzam się na obliczenia online i zapamiętanie tego wyboru w tej przeglądarce.</span></label><p class="hint">Po włączeniu możesz wybrać „Przelicz ponownie” w opcjach dodatkowych; kolejne etapy mogą być obliczane automatycznie.</p><h3>Ważne ograniczenia</h3><p class="warning">To testowy planer tras i szkiców, nie nawigacja. Planer nie sprawdza dróg, znaków, prawa przejazdu ani dostępności biwaku. Jazda poza drogami jest w Szwecji co do zasady zabroniona na gruncie bezśnieżnym. Weryfikuj warunki i ograniczenia na miejscu.</p><p class="hint">Mapa OpenStreetMap wymaga internetu. Brak funkcji offline w tym prototypie.</p><h3>Dystanse wyprawy</h3><p>OSM oznacza dystans obliczonego odcinka. Szkic odcinka to odległość w linii prostej, gdy odcinek nie został wyznaczony. Ręczne szkice brakujących połączeń mają osobny dystans, liczony po narysowanej linii, i nie są śladami GPX.</p><h3>Automatyczny zapis roboczy</h3><p>Kopia robocza wyprawy jest przechowywana lokalnie w tej przeglądarce. Nie pojawia się na liście „Moje trasy” i nie jest synchronizowana między urządzeniami. Przywracanie zachowuje zapisane obliczone odcinki bez konieczności ich ponownego obliczania. Właściwy zapis wyprawy lub świadome odrzucenie usuwa jej kopię roboczą. Wyczyszczenie danych przeglądarki może spowodować utratę lokalnych zapisów.</p><button type="button" id="nt-about-close" class="secondary" style="width:100%">Zamknij</button></dialog>
 <dialog id="save-dialog" class="nt-dialog" aria-labelledby="save-dialog-title"><form id="save-route-form"><h2 id="save-dialog-title">Zapisz trasę</h2><label for="save-route-name">Nazwa trasy</label><input id="save-route-name" maxlength="100" autocomplete="off" placeholder="Np. Wędrówka nad jeziorem" required><p>Trasa i ukończone ręczne szkice zostaną zapisane lokalnie w tej przeglądarce. Kolejny zapis tej samej nazwy otrzyma numer wersji; poprzednie zapisy pozostaną bez zmian.</p><p id="save-gap-summary" role="status"></p><p>Ręczne szkice nie są potwierdzonymi ścieżkami i nie są dodawane do GPX.</p><p id="save-route-error" role="alert" hidden></p><div class="buttons" id="save-normal-actions"><button type="button" id="save-route-back" class="secondary">Wróć</button><button type="submit">Zapisz trasę</button></div></form></dialog>
 <dialog id="gap-sketch-close-dialog" class="nt-dialog" aria-labelledby="gap-sketch-close-title"><h2 id="gap-sketch-close-title">Niezapisane zmiany szkicu</h2><p id="gap-sketch-close-note">Czy chcesz zapisać zmiany przed zamknięciem?</p><div class="buttons"><button type="button" id="gap-sketch-close-save">Zapisz szkic</button><button type="button" class="secondary" id="gap-sketch-close-discard">Odrzuć zmiany</button><button type="button" class="secondary" id="gap-sketch-close-continue" autofocus>Kontynuuj edycję</button></div></dialog>
 <dialog id="unsaved-exit-dialog" class="nt-dialog" aria-labelledby="unsaved-exit-title"><div class="unsaved-exit-head"><h2 id="unsaved-exit-title"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="#e5b978" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 21h20L12 3zM12 9v5M12 17v.2"/></svg> Niezapisana wyprawa</h2><button type="button" class="secondary" id="unsaved-exit-cancel" aria-label="Kontynuuj edycję" autofocus>×</button></div><p>Czy chcesz zapisać wyprawę przed zamknięciem planera?</p><div class="buttons"><button type="button" id="unsaved-exit-save"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h14l4 4v14H3zM7 3v7h10V3M7 21v-7h10v7"/></svg> Zapisz</button><button type="button" class="secondary" id="unsaved-exit-discard">Wyjdź bez zapisania</button></div></dialog>
@@ -480,7 +483,7 @@ html[data-nt-theme="graphite"] .nt-dialog{border-color:rgba(195,211,200,.90)}
 <button type="button" id="nt-desktop-panel-toggle" aria-controls="planner-sheet" aria-expanded="true" aria-label="Zwiń panel planera" title="Zwiń panel planera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button><div class="panel" id="planner-sheet" data-sheet="closed">
 <div class="sheet-chrome">
 <button id="sheet-handle" type="button" class="sheet-handle" aria-controls="sheet-more" aria-expanded="false" aria-label="Rozwiń narzędzia"><span class="sheet-grip" aria-hidden="true"></span><span id="sheet-chevron" class="sheet-chevron" aria-hidden="true">⌃</span></button><button id="sheet-close-all" type="button" aria-label="Schowaj panel planowania" title="Schowaj panel planowania">×</button>
-<div class="sheet-heading"><strong id="sheet-mode-title">Planowanie trasy</strong><span id="sheet-prompt">Wybierz rodzaj trasy na mapie</span></div>
+<div class="sheet-heading"><strong id="sheet-mode-title">Planowanie trasy</strong><span id="sheet-prompt" role="status" aria-live="polite">Wybierz Samochód lub Pieszo.</span></div>
 <div id="route-modes" class="stage-buttons" role="group" aria-label="Rodzaj planowanej trasy"><button id="add-drive-stage" type="button" class="secondary" aria-pressed="false" aria-label="Narzędzia trasy samochodowej" title="Trasa samochodowa"><svg class="ui-icon" aria-hidden="true"><use href="#nt-car"/></svg><span>Samochód</span></button><button id="add-walk-stage" type="button" class="secondary" aria-pressed="false" aria-label="Narzędzia trasy pieszej" title="Trasa piesza"><svg class="ui-icon" aria-hidden="true"><use href="#nt-walker"/></svg><span>Pieszo</span></button></div><div class="quick-actions" role="group" aria-label="Podstawowe narzędzia etapu"><button type="button" id="quick-start" class="secondary">Start</button><button type="button" id="quick-point" class="secondary">Punkt<br>pośredni</button><button type="button" id="quick-goal" class="secondary">Cel</button></div><div class="nt-quick-files" id="nt-context-files" hidden role="group" aria-label="Zapis, edycja i eksport"><button type="button" id="quick-done"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 3h13l4 4v14H3V3zM7 3v7h10V3M7 21v-7h10v7"/></svg><span>Zapis</span></button><button id="toggle-trip-editor" type="button" class="edit-primary" aria-controls="trip-edit-section" aria-expanded="false" disabled><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m15 5 4 4M4 20l1-5L16 4l4 4L9 19Z"/></svg><span>Edycja</span></button><button type="button" id="quick-export" class="secondary"><svg class="ui-icon" aria-hidden="true"><use href="#nt-download"/></svg><span>Eksport</span></button></div>
 <div class="quick-history" id="nt-context-history" hidden role="group" aria-label="Historia i nowa trasa"><button id="quick-undo" type="button" class="secondary" aria-label="Cofnij" title="Cofnij"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5 3 11l6 6M3 11h10a7 7 0 0 1 7 7"/></svg>Cofnij</button><button id="quick-redo" type="button" class="secondary" aria-label="Ponów" title="Ponów"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 6 6-6 6M21 11H11a7 7 0 0 0-7 7"/></svg>Ponów</button><button id="quick-new-trip" type="button" class="secondary">＋ Nowa trasa</button></div>
 <button id="quick-parking-action" type="button" class="secondary" hidden></button>
@@ -523,7 +526,7 @@ html[data-nt-theme="graphite"] .nt-dialog{border-color:rgba(195,211,200,.90)}
  <p id="action-status" role="status" aria-live="polite" aria-atomic="true" hidden></p>
  <a id="gpx-download-fallback" hidden style="color:inherit;text-decoration:underline;overflow-wrap:anywhere" download>Ostatni przygotowany GPX — pobierz ręcznie</a>
 <p class="hint">Trasy są zapisywane lokalnie w tej przeglądarce.</p></div></details>
-<details class="card nt-accordion nt-accordion-warning" id="important-limits-section"><summary><span>Ważne ograniczenia</span><small>Dostępność i prawo przejazdu lub przejścia niepotwierdzone.</small></summary><div class="nt-accordion-body"><p class="warning">To testowy planer tras i szkiców, nie nawigacja. Planer nie sprawdza dróg, znaków, prawa przejazdu ani dostępności biwaku. Jazda poza drogami jest w Szwecji co do zasady zabroniona na gruncie bezśnieżnym. Weryfikuj warunki i ograniczenia na miejscu.</p><p class="hint">Mapa OpenStreetMap wymaga internetu. Brak funkcji offline w tym prototypie.</p></div></details>
+
 
 </div></div></main>
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script><script src="./place-search.js?v=7c999ca0"></script>
@@ -667,8 +670,7 @@ function updateQuick(){
   el(id).disabled=busy||trip.waypoints.length>=M.MAX_POINTS;
  }
  el('sheet-mode-title').textContent=activeMode==='walk'?'Planowanie trasy · pieszo':activeMode==='drive'?'Planowanie trasy · samochód':'Planowanie trasy';
- el('sheet-prompt').textContent=picking?(pendingKind==='start'?'Wskaż start na mapie':pendingKind==='finish'?'Wskaż cel na mapie':'Dotykaj mapy, aby dodawać punkty'):'Wybierz działanie, a następnie miejsce na mapie';
- el('quick-start').disabled=busy||trip.waypoints.length>0;
+ el('quick-start').disabled=busy||!activeMode||trip.waypoints.length>0;
  el('quick-point').disabled=busy||!activeMode||!trip.waypoints.length||trip.waypoints.length>=M.MAX_POINTS;
  el('quick-goal').disabled=busy||!activeMode||!trip.waypoints.length||trip.waypoints.length>=M.MAX_POINTS;
  el('quick-undo').disabled=busy||!!activeGapDraft||!history.length;
@@ -687,6 +689,8 @@ function updateQuick(){
  const gaps=endpointAudit(segs).some(x=>x.warning);
  // Contextual presentation only: retain all route, history and storage handlers.
  const hasPoints=trip.waypoints.length>0,editing=!el('trip-edit-section').hidden;
+ const prompt=busy?'Obliczanie trasy…':activeGapDraft?'Uzupełnij brakujący fragment.':selected?'Edytuj wybrany punkt.':picking?(pendingKind==='start'?'Wskaż punkt początkowy na mapie.':pendingKind==='finish'?'Wskaż cel na mapie.':pendingKind==='stop'&&trip.waypoints.length>1?'Dodaj kolejny punkt lub wybierz Cel.':'Wskaż miejsce na mapie.'):editing?'Edytuj trasę.':complete?(gaps?'Sprawdź brakujące fragmenty trasy.':done?'Trasa gotowa.':'Trasa pozostaje szkicem.'):!activeMode?'Wybierz Samochód lub Pieszo.':!hasPoints?'Wybierz Start.':'Wybierz Punkt pośredni lub Cel.';
+ if(el('sheet-prompt').textContent!==prompt)el('sheet-prompt').textContent=prompt;
  el('nt-context-files').hidden=!complete&&!editing;
  el('nt-context-history').hidden=!hasPoints&&!history.length&&!redoHistory.length;
  el('nt-context-fit').hidden=!segs.length;
@@ -716,7 +720,7 @@ function chooseMode(mode){
  if(picking&&pendingKind==='start'){activeMode=mode;pendingMode=mode;setSheet('compact');updateQuick();return;}
  activeMode=mode;pendingMode=mode;pendingKind='stop';
  closeEditor();pick(false);setSheet('compact');updateQuick();
- message('notice',trip.waypoints.length?'Wybierz Punkt pośredni lub Cel, a następnie miejsce na mapie.':'Wybierz Start, a następnie miejsce na mapie.');
+ el('notice').hidden=true;
 }
 function setBusy(value){
  busy=value;
@@ -1562,7 +1566,7 @@ el('toggle-trip-editor').addEventListener('click',()=>{
  const panel=el('trip-edit-section');panel.hidden=!panel.hidden;
  updateEditButton();
  if(!panel.hidden){el('point-list-section').open=true;setSheet('expanded');}
- redraw();
+ redraw();updateQuick();
 });
 el('clear-routes').addEventListener('click',()=>{
  if(busy)return;
@@ -1663,21 +1667,23 @@ function addPickedWaypoint(lat,lon,name){
  const added=modify(()=>M.add(trip,{lat,lon,name:isStart?'Start':name||'Punkt '+(n+1),
   kind:isStart?'start':isGoal?'finish':'stop',mode:isStart?'none':pendingMode}));
  if(!added)return false;
- if(isGoal){pick(false);setSheet('compact');message('notice','Cel dodany.');autoCalculate();}
+ el('notice').hidden=true;
+ if(isGoal){pick(false);setSheet('compact');autoCalculate();}
  else if(isStart){if(!activeMode)activeMode=pendingMode==='walk'?'walk':'drive';pick(false);setSheet('compact');}
  else{pick(true);}
  // Preserve viewport while placing start/intermediate points; completed routes retain overview.
  if(isGoal)fit();updateQuick();
- if(!isGoal)message('notice',isStart?'Dodano start. Wybierz Samochód lub Pieszo, następnie Punkt pośredni lub Cel.':'Dodano punkt pośredni. Dodaj kolejny albo wybierz Cel.');
+
  return true;
 }
 function beginWaypoint(kind){
  if(busy||activeGapDraft||trip.waypoints.length>=M.MAX_POINTS)return;
- if(kind==='start'&&trip.waypoints.length||kind!=='start'&&!trip.waypoints.length)return;
+ if(kind==='start'&&(!activeMode||trip.waypoints.length)||kind!=='start'&&!trip.waypoints.length)return;
  if(!activeMode){activeMode=trip.waypoints.at(-1)?.mode==='walk'?'walk':'drive';}
  pendingMode=activeMode;pendingKind=kind;closeEditor();
  setSheet('compact');pick(true);
- message('notice',kind==='start'?'Wskaż punkt początkowy na mapie.':kind==='stop'?'Dotykaj mapy, aby dodawać kolejne punkty. Wybierz Cel, aby zakończyć trasę.':'Wskaż cel na mapie.');
+ el('notice').hidden=true;
+ el('auto-route-status').hidden=true;
 }
 el('start-pick').addEventListener('click',()=>beginWaypoint('start'));
 for(const [id,mode] of [['add-drive-stage','drive'],['add-walk-stage','walk']]){
@@ -2071,9 +2077,9 @@ function startNewTrip(){
  }
  currentRouteId=null;editingRouteId=null;autoAttemptKey=null;el('auto-route-status').hidden=true;el('routing-status').hidden=true;
  trip=M.emptyTrip();routes=Object.create(null);showResults=false;clearManualGapDrafts();
- pendingKind='stop';closeEditor();pick(false);setSheet('compact');refresh();
+ pendingKind='stop';activeMode=null;el('notice').hidden=true;closeEditor();pick(false);setSheet('compact');refresh();
  message('action-status','Nowa trasa. Zapisane trasy pozostają w Moich trasach.');
- showToast('Nowa trasa. Wybierz Start.');
+ showToast('Nowa trasa.');
 }
 el('quick-new-trip').addEventListener('click',startNewTrip);
 if(window.parent===window)try{
