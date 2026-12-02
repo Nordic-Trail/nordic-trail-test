@@ -451,6 +451,7 @@ html[data-nt-theme="graphite"] .nt-dialog{border-color:rgba(195,211,200,.90)}
 <dialog id="gap-sketch-close-dialog" class="nt-dialog" aria-labelledby="gap-sketch-close-title"><h2 id="gap-sketch-close-title">Niezapisane zmiany szkicu</h2><p id="gap-sketch-close-note">Czy chcesz zapisać zmiany przed zamknięciem?</p><div class="buttons"><button type="button" id="gap-sketch-close-save">Zapisz szkic</button><button type="button" class="secondary" id="gap-sketch-close-discard">Odrzuć zmiany</button><button type="button" class="secondary" id="gap-sketch-close-continue" autofocus>Kontynuuj edycję</button></div></dialog>
 <dialog id="unsaved-exit-dialog" class="nt-dialog" aria-labelledby="unsaved-exit-title"><div class="unsaved-exit-head"><h2 id="unsaved-exit-title"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="#e5b978" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 21h20L12 3zM12 9v5M12 17v.2"/></svg> Niezapisana wyprawa</h2><button type="button" class="secondary" id="unsaved-exit-cancel" aria-label="Kontynuuj edycję" autofocus>×</button></div><p>Czy chcesz zapisać wyprawę przed zamknięciem planera?</p><div class="buttons"><button type="button" id="unsaved-exit-save"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h14l4 4v14H3zM7 3v7h10V3M7 21v-7h10v7"/></svg> Zapisz</button><button type="button" class="secondary" id="unsaved-exit-discard">Wyjdź bez zapisania</button></div></dialog>
 <dialog id="working-recovery-dialog" class="nt-dialog" aria-labelledby="working-recovery-title"><h2 id="working-recovery-title">Niezapisana wyprawa</h2><p id="working-recovery-info"></p><div class="buttons"><button type="button" id="working-recover">Przywróć wyprawę</button><button type="button" class="secondary" id="working-discard">Odrzuć zapis roboczy</button></div></dialog>
+<dialog id="nt-insert-point-dialog" class="nt-dialog" aria-labelledby="nt-insert-point-title"><h2 id="nt-insert-point-title">Punkt pośredni</h2><p>Wskaż, pomiędzy które punkty trasy wstawić wybrane miejsce.</p><label for="nt-insert-between">Wstaw pomiędzy</label><select id="nt-insert-between" style="width:100%;margin-bottom:12px"></select><p id="nt-insert-note" class="hint" role="status" hidden></p><div class="buttons"><button type="button" id="nt-insert-confirm">Dodaj punkt</button><button type="button" id="nt-insert-cancel" class="secondary">Anuluj</button></div></dialog>
 <dialog id="nt-library-dialog" class="nt-dialog" aria-labelledby="nt-library-title"><h2 id="nt-library-title">Moja biblioteka</h2><button type="button" class="secondary nt-library-item" id="nt-library-routes"><svg class="ui-icon" aria-hidden="true"><use href="#nt-folder"/></svg><span><strong>Moje trasy</strong><small>Zapisane wyprawy</small></span><span aria-hidden="true">›</span></button><button type="button" class="secondary nt-library-item" disabled><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><span><strong>Moje miejsca</strong><small>W przygotowaniu</small></span></button><button id="nt-library-close" type="button" class="secondary" style="width:100%">Zamknij</button></dialog>
 <dialog id="trips-dialog" class="nt-dialog" aria-labelledby="trips-dialog-title"><h2 id="trips-dialog-title">Moje trasy</h2><p>Trasy i ręczne szkice zapisane w tej przeglądarce.</p><ul id="named-routes-list"></ul><button id="close-trips-dialog" type="button" class="secondary" style="width:100%">Zamknij</button></dialog>
 <main><section class="map-section" aria-label="Mapa planowania"><div class="map-area"><div id="map"></div><nav id="nt-planner-map-tools" class="nt-map-tools" aria-label="Narzędzia mapy">
@@ -532,7 +533,7 @@ html[data-nt-theme="graphite"] .nt-dialog{border-color:rgba(195,211,200,.90)}
 <div id="travel-row"><label for="point-mode">Rodzaj etapu od poprzedniego punktu</label><div class="point-mode-choice"><svg class="ui-icon" aria-hidden="true"><use id="point-mode-icon" href="#nt-walker"/></svg><select id="point-mode"><option value="drive">Samochód</option><option value="walk">Pieszo</option></select></div></div>
 <div class="buttons"><button id="save-point" type="button">Zapisz punkt</button><button id="close-editor" type="button" class="secondary">Zamknij</button></div><button id="delete-point" type="button" class="nt-danger"><svg class="ui-icon" aria-hidden="true"><use href="#nt-trash"/></svg>Usuń punkt</button></section>
 <div hidden><input id="visible-drive" type="checkbox" checked><input id="visible-walk" type="checkbox" checked></div>
-<section class="card" id="trip-edit-section" hidden><h2><svg class="ui-icon" aria-hidden="true"><use href="#nt-trail"/></svg> Edycja trasy</h2><label for="trip-name">Nazwa trasy</label><input id="trip-name" maxlength="100" value="Nowa trasa"><p class="hint">W trybie edycji możesz przeciągać pojedyncze punkty bezpośrednio na mapie. Przeciągaj tylko pinezkę, nie linię. Zmienione odcinki zostaną automatycznie przeliczone, jeśli wyrażono zgodę. Możesz użyć Cofnij.</p></section>
+<section class="card" id="trip-edit-section" hidden><h2><svg class="ui-icon" aria-hidden="true"><use href="#nt-trail"/></svg> Edycja trasy</h2><label for="trip-name">Nazwa trasy</label><input id="trip-name" maxlength="100" value="Nowa trasa"><p class="hint">Wybierz Punkt pośredni, aby wstawić miejsce do wyznaczonej trasy. Możesz też przeciągać pojedyncze punkty bezpośrednio na mapie. Przeciągaj tylko pinezkę, nie linię. Zmienione odcinki zostaną automatycznie przeliczone, jeśli wyrażono zgodę. Możesz użyć Cofnij.</p></section>
 <details class="card nt-accordion" id="summary-section" hidden><summary><span>Podsumowanie trasy</span></summary><div class="nt-accordion-body"><div class="stat"><span>Punkty trasy</span><b id="count">0</b></div><div id="route-results" hidden><div class="stat"><span>Samochodem</span><b id="drive-km">0 km</b></div><div class="stat"><span>Pieszo</span><b id="walk-km">0 km</b></div><div class="stat"><span>Ręczne szkice</span><b id="manual-km">0 m</b></div><p class="hint">Dostępność dróg i ścieżek niezweryfikowana.</p></div></div></details>
 <details class="card nt-accordion" id="point-list-section" hidden><summary><span>Kolejność punktów</span><small id="point-list-count"></small></summary><div class="nt-accordion-body"><ol id="points"></ol><p id="empty" class="hint">Brak punktów. Dodaj pierwszy na mapie.</p>
 </div></details>
@@ -583,7 +584,7 @@ const TEST_STORAGE={
 const ROUTER='https://valhalla1.openstreetmap.de/route',MAX_CALLS=6,MAX_SEGMENTS=4,MIN_INTERVAL=1650;
 let trip=M.emptyTrip(),routes=Object.create(null),selected=null,picking=false,map=null,lines=null,pins=null,gapLines=null,manualGapLines=null;
 let currentRouteId=null,editingRouteId=null,closeBaseline=null;
-let overviewBounds=null;
+let overviewBounds=null,insertCandidate=null;
 let exitAfterSave=false,exitApproved=false;
 let spiderOpen=false;
  let roadCheckKey=null,roadCheckReport=null;
@@ -666,6 +667,7 @@ function pick(yes){
  cancelMapTap();
  if(spiderOpen)drawMarkers();
  if(yes&&map)map.closePopup();
+ if(!yes){insertCandidate=null;if(pendingKind==='insert')pendingKind='stop';const dialog=el('nt-insert-point-dialog');if(dialog.open)dialog.close();}
  picking=yes;el('start-pick').textContent=yes?'Wskaż miejsce na mapie':'+ Dodaj punkt początkowy';
  el('cancel-pick').hidden=!yes;
  if(map)map.getContainer().style.cursor=yes?'crosshair':'';
@@ -699,7 +701,7 @@ function updateQuick(){
  }
  el('sheet-mode-title').textContent=activeMode==='walk'?'Planowanie trasy · pieszo':activeMode==='drive'?'Planowanie trasy · samochód':'Planowanie trasy';
  el('quick-start').disabled=busy||!activeMode||trip.waypoints.length>0;
- el('quick-point').disabled=busy||!activeMode||!trip.waypoints.length||trip.waypoints.length>=M.MAX_POINTS;
+ el('quick-point').disabled=busy||(!activeMode&&el('trip-edit-section').hidden)||!trip.waypoints.length||trip.waypoints.length>=M.MAX_POINTS;
  el('quick-goal').disabled=busy||!activeMode||!trip.waypoints.length||trip.waypoints.length>=M.MAX_POINTS;
  el('quick-undo').disabled=busy||!!activeGapDraft||!history.length;
  el('quick-redo').disabled=busy||!!activeGapDraft||!redoHistory.length;
@@ -721,7 +723,7 @@ function updateQuick(){
  guide.hidden=!complete||busy||picking||!!selected||!!activeGapDraft||editing;
  guide.dataset.warning=String(gaps||!done);
  el('nt-edit-route-guide-status').textContent=gaps?'Trasa wymaga sprawdzenia':done?'Trasa wyznaczona':'Szkic trasy';
- const prompt=busy?'Obliczanie trasy…':activeGapDraft?'Uzupełnij brakujący fragment.':selected?'Edytuj wybrany punkt.':picking?(pendingKind==='start'?'Wskaż punkt początkowy na mapie.':pendingKind==='finish'?'Wskaż cel na mapie.':pendingKind==='stop'&&trip.waypoints.length>1?'Dodaj kolejny punkt lub wybierz Cel.':'Wskaż miejsce na mapie.'):editing?'Edytuj trasę.':complete?(gaps?'Sprawdź brakujące fragmenty trasy.':done?'Trasa gotowa.':'Trasa pozostaje szkicem.'):!activeMode?'Wybierz Samochód lub Pieszo.':!hasPoints?'Wybierz Start.':'Wybierz Punkt pośredni lub Cel.';
+ const prompt=busy?'Obliczanie trasy…':activeGapDraft?'Uzupełnij brakujący fragment.':selected?'Edytuj wybrany punkt.':picking?(pendingKind==='insert'?'Wskaż punkt pośredni na mapie.':pendingKind==='start'?'Wskaż punkt początkowy na mapie.':pendingKind==='finish'?'Wskaż cel na mapie.':pendingKind==='stop'&&trip.waypoints.length>1?'Dodaj kolejny punkt lub wybierz Cel.':'Wskaż miejsce na mapie.'):editing?'Wybierz Punkt pośredni lub edytuj istniejący punkt.':complete?(gaps?'Sprawdź brakujące fragmenty trasy.':done?'Trasa gotowa.':'Trasa pozostaje szkicem.'):!activeMode?'Wybierz Samochód lub Pieszo.':!hasPoints?'Wybierz Start.':'Wybierz Punkt pośredni lub Cel.';
  if(el('sheet-prompt').textContent!==prompt)el('sheet-prompt').textContent=prompt;
  el('nt-context-files').hidden=!complete&&!editing;
  el('nt-context-history').hidden=!hasPoints&&!history.length&&!redoHistory.length;
@@ -747,7 +749,7 @@ function updateQuick(){
  routeBtn.classList.toggle('gap-warning',done&&gaps);
  el('route-button-label').textContent=busy?'Obliczanie…':done&&gaps?'Zobacz brakujące fragmenty':done?'Trasa obliczona':exhausted?'Wykorzystano limit zapytań':'Przelicz ponownie';
  for(const [id,kind] of [['quick-start','start'],['quick-point','stop'],['quick-goal','finish']]){
-  el(id).classList.toggle('active',picking&&pendingKind===kind);
+  el(id).classList.toggle('active',picking&&(pendingKind===kind||kind==='stop'&&pendingKind==='insert'));
  }
 }
 function chooseMode(mode){
@@ -1627,6 +1629,8 @@ el('nt-edit-route-guide').addEventListener('click',()=>{
 el('toggle-trip-editor').addEventListener('click',()=>{
  if(busy||!trip.waypoints.length)return;
  const panel=el('trip-edit-section');panel.hidden=!panel.hidden;
+ if(panel.hidden&&picking&&pendingKind==='insert')pick(false);
+ if(!panel.hidden&&!activeMode){activeMode=trip.waypoints.at(-1)?.mode==='walk'?'walk':'drive';pendingMode=activeMode;}
  updateEditButton();
  if(!panel.hidden){el('point-list-section').open=true;setSheet('expanded');}
  redraw();updateQuick();
@@ -1716,13 +1720,59 @@ el('quick-parking-action').addEventListener('click',()=>{
 function activateWaypoint(id){
  if(busy||activeGapDraft)return;
  const p=trip.waypoints.find(x=>x.id===id);if(!p)return;
- if(picking&&(pendingKind==='stop'||pendingKind==='finish')){
+ if(picking&&(pendingKind==='stop'||pendingKind==='finish'||pendingKind==='insert')){
   addPickedWaypoint(p.lat,p.lon);return;
  }
  edit(id);
 }
+function insertWaypointBetween(source,index,values){
+ // Keep both existing endpoints and inherit the split segment's transport.
+ const from=source.waypoints[index],to=source.waypoints[index+1];
+ if(!from||!to)throw Error('Nie znaleziono wybranego odcinka.');
+ const lat=Number(values.lat.toFixed(6)),lon=Number(values.lon.toFixed(6));
+ if([from,to].some(p=>p.lat===lat&&p.lon===lon))throw Error('Punkt pokrywa się z końcem wybranego odcinka. Wybierz inne miejsce.');
+ const next=M.add(source,{lat,lon,name:values.name||'Punkt '+(index+2),kind:'stop',mode:to.mode});
+ const added=next.waypoints.pop();next.waypoints.splice(index+1,0,added);
+ return M.normalize(next);
+}
+function suggestInsertSegment(all,lat,lon){
+ const target=map.latLngToLayerPoint([lat,lon]);let best=Infinity,index=0;
+ all.forEach((s,i)=>{const pts=s.points;for(let j=1;j<pts.length;j++){
+  const a=map.latLngToLayerPoint([pts[j-1].lat,pts[j-1].lon]),b=map.latLngToLayerPoint([pts[j].lat,pts[j].lon]);
+  const d=L.LineUtil.pointToSegmentDistance(target,a,b);if(d<best){best=d;index=i;}
+ }});return index;
+}
+function updateInsertNote(){
+ const candidate=insertCandidate,idx=Number(el('nt-insert-between').value),seg=candidate?.segments[idx],note=el('nt-insert-note');
+ const hasSketch=!!seg&&['start','end'].some(side=>manualGapDrafts[seg.key+'|'+side]);
+ note.hidden=!hasSketch;note.textContent=hasSketch?'Zmiana tego odcinka może zastąpić jego ręczny szkic. Możesz użyć Cofnij.':'';
+}
+function commitInsertedPoint(index){
+ const candidate=insertCandidate;
+ if(!candidate||candidate.trip!==trip||!picking||pendingKind!=='insert'||busy)return false;
+ const seg=candidate.segments[index];if(!seg)return false;
+ let next;try{next=insertWaypointBetween(trip,index,candidate);}catch(e){showToast(String(e.message||e),true);if(el('nt-insert-point-dialog').open){const note=el('nt-insert-note');note.textContent=String(e.message||e);note.hidden=false;}return false;}
+ if(['start','end'].some(side=>manualGapDrafts[seg.key+'|'+side])&&!confirm('Wybrany odcinek ma ręczny szkic. Zmiana może go zastąpić. Kontynuować?'))return false;
+ if(!modify(()=>next))return false;
+ pick(false);redraw();setSheet('compact');el('notice').hidden=true;showToast('Dodano punkt pośredni. Start i Cel pozostały bez zmian.');
+ return true;
+}
+function chooseInsertLocation(lat,lon,name){
+ const all=segments();if(!all.length)return false;
+ insertCandidate={trip,segments:all,lat,lon,name};
+ if(all.length===1)return commitInsertedPoint(0);
+ const select=el('nt-insert-between');select.replaceChildren();
+ all.forEach((s,i)=>select.add(new Option((i+1)+'. '+s.from.name+' → '+(i+2)+'. '+s.to.name+' · '+M.MODE_LABELS[s.mode],String(i))));
+ select.value=String(suggestInsertSegment(all,lat,lon));updateInsertNote();
+ el('nt-insert-point-dialog').showModal();return true;
+}
+el('nt-insert-between').addEventListener('change',updateInsertNote);
+el('nt-insert-confirm').addEventListener('click',()=>commitInsertedPoint(Number(el('nt-insert-between').value)));
+el('nt-insert-cancel').addEventListener('click',()=>pick(false));
+el('nt-insert-point-dialog').addEventListener('cancel',e=>{e.preventDefault();pick(false);});
 function addPickedWaypoint(lat,lon,name){
  if(!picking||busy||activeGapDraft||trip.waypoints.length>=M.MAX_POINTS)return false;
+ if(pendingKind==='insert')return chooseInsertLocation(lat,lon,name);
  const n=trip.waypoints.length,last=trip.waypoints.at(-1);
  lat=Number(lat.toFixed(6));lon=Number(lon.toFixed(6));
  if(last&&last.lat===lat&&last.lon===lon){showToast('To aktualny koniec trasy. Wybierz inny punkt.',true);return false;}
@@ -1742,6 +1792,10 @@ function addPickedWaypoint(lat,lon,name){
 function beginWaypoint(kind){
  if(busy||activeGapDraft||trip.waypoints.length>=M.MAX_POINTS)return;
  if(kind==='start'&&(!activeMode||trip.waypoints.length)||kind!=='start'&&!trip.waypoints.length)return;
+ if(kind==='stop'&&!el('trip-edit-section').hidden&&isCompleteRoute()){
+  if(picking&&pendingKind==='insert'){pick(false);redraw();return;}
+  pendingKind='insert';closeEditor();setSheet('compact');pick(true);el('notice').hidden=true;el('auto-route-status').hidden=true;return;
+ }
  if(!activeMode){activeMode=trip.waypoints.at(-1)?.mode==='walk'?'walk':'drive';}
  pendingMode=activeMode;pendingKind=kind;closeEditor();
  setSheet('compact');pick(true);
@@ -2527,7 +2581,7 @@ try{
 
 function preparePlannerClose(){
  if(busy){showToast('Trwa obliczanie. Zakończ obliczenia przed zamknięciem planera.',true);return false;}
- if(el('working-recovery-dialog').open||el('unsaved-exit-dialog').open||el('save-dialog').open||el('gap-sketch-close-dialog').open)return false;
+ if(el('nt-insert-point-dialog').open||el('working-recovery-dialog').open||el('unsaved-exit-dialog').open||el('save-dialog').open||el('gap-sketch-close-dialog').open)return false;
  let dirty=!!selected;
  try{dirty=dirty||hasWorkingChanges();}catch(_){dirty=true;}
  if(dirty&&!exitApproved){
