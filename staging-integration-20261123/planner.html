@@ -675,10 +675,25 @@ function pick(yes){
  if(map)map.getContainer().style.cursor=yes?'crosshair':'';
  updateQuick();
 }
+function sheetHasMore(){
+ return !!el('sheet-more').querySelector(':scope > .card:not([hidden]):not(#nt-planning-notices):not(#save-export-section), :scope > #nt-planning-notices:has(#cancel-pick:not([hidden]),#notice:not([hidden]),#working-storage-error:not([hidden])), :scope > #save-export-section[open]');
+}
+function nextSheetLevel(level,hasMore){
+ if(level==='closed')return 'compact';
+ if(level==='compact')return hasMore?'expanded':'closed';
+ return hasMore?'compact':'closed';
+}
+function syncSheetHandle(){
+ const sheet=el('planner-sheet'),handle=el('sheet-handle'),level=sheet.dataset.sheet;
+ const next=nextSheetLevel(level,sheetHasMore());
+ handle.setAttribute('aria-expanded',String(level!=='closed'));
+ handle.setAttribute('aria-label',next==='closed'?'Schowaj panel planowania':next==='expanded'?'Rozwiń narzędzia':level==='closed'?'Otwórz panel planowania':'Zwiń narzędzia');
+ el('sheet-chevron').textContent=level==='closed'||next==='expanded'?'⌃':'⌄';
+}
 function syncModeTiles(){
  const sheet=el('planner-sheet');
  document.documentElement.style.setProperty('--nt-visible-sheet-height',sheet.getBoundingClientRect().height+'px');
- updateFitVisibility();
+ syncSheetHandle();updateFitVisibility();
 }
 function setDesktopPanel(collapsed){const root=el('planner-sheet').parentElement,button=el('nt-desktop-panel-toggle');root.dataset.desktopCollapsed=String(collapsed);button.setAttribute('aria-expanded',String(!collapsed));button.setAttribute('aria-label',collapsed?'Rozwiń panel planera':'Zwiń panel planera');button.title=button.getAttribute('aria-label');updateFitVisibility();}
 el('nt-desktop-panel-toggle').addEventListener('click',()=>setDesktopPanel(el('planner-sheet').parentElement.dataset.desktopCollapsed!=='true'));
@@ -688,11 +703,7 @@ function setSheet(level,preserveHeight=false){
  if(!preserveHeight)sheet.style.removeProperty('--nt-sheet-height');
  sheet.dataset.sheet=level;
  syncModeTiles();
- const expanded=level==='expanded',handle=el('sheet-handle');
- handle.setAttribute('aria-expanded',String(expanded));
- handle.setAttribute('aria-label',expanded?'Zwiń narzędzia':'Rozwiń narzędzia');
- el('sheet-chevron').textContent=expanded?'⌄':'⌃';
- if(expanded)sheet.scrollTop=0;
+ if(level==='expanded')sheet.scrollTop=0;
 }
 function updateQuick(){
  for(const [id,mode] of [['add-drive-stage','drive'],['add-walk-stage','walk']]){
@@ -754,6 +765,7 @@ function updateQuick(){
  for(const [id,kind] of [['quick-start','start'],['quick-point','stop'],['quick-goal','finish']]){
   el(id).classList.toggle('active',picking&&(pendingKind===kind||kind==='stop'&&pendingKind==='insert'));
  }
+ syncSheetHandle();
 }
 function chooseMode(mode){
  if(busy)return;
@@ -2182,7 +2194,7 @@ el('close-trips-dialog').addEventListener('click',()=>el('trips-dialog').close()
  el('sheet-close-all').addEventListener('click',()=>setSheet('closed'));
  handle.addEventListener('click',()=>{
   if(suppressClick){suppressClick=false;return;}
-  setSheet(sheet.dataset.sheet==='expanded'?'compact':'expanded');
+  setSheet(nextSheetLevel(sheet.dataset.sheet,sheetHasMore()));
  });
 })();
 el('cancel-pick').addEventListener('click',()=>{if(!busy){pick(false);message('notice','Anulowano.');}});
