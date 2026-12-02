@@ -699,9 +699,10 @@ function updateQuick(){
   el(id).setAttribute('aria-pressed',String(active));
   el(id).disabled=busy||trip.waypoints.length>=M.MAX_POINTS;
  }
- el('sheet-mode-title').textContent=activeMode==='walk'?'Planowanie trasy · pieszo':activeMode==='drive'?'Planowanie trasy · samochód':'Planowanie trasy';
+ const heading=el('trip-edit-section').hidden?'Planowanie trasy':'Edycja trasy';
+ el('sheet-mode-title').textContent=heading+(activeMode==='walk'?' · pieszo':activeMode==='drive'?' · samochód':'');
  el('quick-start').disabled=busy||!activeMode||trip.waypoints.length>0;
- el('quick-point').disabled=busy||(!activeMode&&el('trip-edit-section').hidden)||!trip.waypoints.length||trip.waypoints.length>=M.MAX_POINTS;
+ el('quick-point').disabled=busy||!!activeGapDraft||(!activeMode&&!isCompleteRoute()&&el('trip-edit-section').hidden)||!trip.waypoints.length||trip.waypoints.length>=M.MAX_POINTS;
  el('quick-goal').disabled=busy||!activeMode||!trip.waypoints.length||trip.waypoints.length>=M.MAX_POINTS;
  el('quick-undo').disabled=busy||!!activeGapDraft||!history.length;
  el('quick-redo').disabled=busy||!!activeGapDraft||!redoHistory.length;
@@ -1792,8 +1793,12 @@ function addPickedWaypoint(lat,lon,name){
 function beginWaypoint(kind){
  if(busy||activeGapDraft||trip.waypoints.length>=M.MAX_POINTS)return;
  if(kind==='start'&&(!activeMode||trip.waypoints.length)||kind!=='start'&&!trip.waypoints.length)return;
- if(kind==='stop'&&!el('trip-edit-section').hidden&&isCompleteRoute()){
+ // A completed route defaults to insertion, even without opening Edit first.
+ // A different transport chosen outside Edit starts the next stage (e.g. walk from parking).
+ if(kind==='stop'&&isCompleteRoute()&&(!el('trip-edit-section').hidden||!activeMode||activeMode===trip.waypoints.at(-1).mode)){
   if(picking&&pendingKind==='insert'){pick(false);redraw();return;}
+  if(!activeMode){activeMode=trip.waypoints.at(-1).mode;pendingMode=activeMode;}
+  el('trip-edit-section').hidden=false;updateEditButton();
   pendingKind='insert';closeEditor();setSheet('compact');pick(true);el('notice').hidden=true;el('auto-route-status').hidden=true;return;
  }
  if(!activeMode){activeMode=trip.waypoints.at(-1)?.mode==='walk'?'walk':'drive';}
