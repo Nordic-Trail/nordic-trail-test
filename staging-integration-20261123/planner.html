@@ -430,6 +430,11 @@ html[data-nt-theme="graphite"] .nt-dialog{border-color:rgba(195,211,200,.90)}
  .panel#planner-sheet[data-sheet="closed"] .sheet-chrome{padding-bottom:0}
  .panel#planner-sheet[data-sheet="closed"] #sheet-close-all{display:none}
 }
+/* A contextual action, visible only while the planning panel is collapsed. */
+#nt-edit-route-guide{display:none;position:fixed;z-index:690;left:50%;transform:translateX(-50%);bottom:calc(44px + env(safe-area-inset-bottom));width:max-content;max-width:calc(100% - 32px);min-height:44px;margin:0;padding:8px 14px;align-items:center;gap:9px;text-align:left;background:rgba(67,91,85,.90);color:#f7f9f6;border:1px solid rgba(247,249,246,.90);border-radius:12px;box-shadow:0 4px 14px #07170d66;backdrop-filter:blur(4px)}
+#nt-edit-route-guide svg{width:22px;height:22px;flex:none}#nt-edit-route-guide span{display:grid;gap:1px}#nt-edit-route-guide small{font-size:11px;font-weight:400}#nt-edit-route-guide strong{font-size:13px}#nt-edit-route-guide[data-warning="true"] small{color:#ffdaa0}#nt-edit-route-guide:focus-visible{outline:2px solid white;outline-offset:2px}
+@media(max-width:800px){main:has(>#planner-sheet[data-sheet="closed"])>#nt-edit-route-guide:not([hidden]){display:flex}}
+@media(min-width:801px){main[data-desktop-collapsed="true"]>#nt-edit-route-guide:not([hidden]){display:flex;bottom:80px}}
 </style></head>
 <body><svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true">
 <symbol id="nt-car" viewBox="0 0 64 64"><path fill="currentColor" fill-rule="evenodd" d="M4.9,18.9 L4.9,22.7 L9.7,23.2 L10.2,26.1 L9.2,28.4 L6.4,28.9 L4.5,30.3 L4.5,37.0 L14,37 L15.4,39.8 L18.2,39.8 L19.2,40.8 L18.7,43.2 L14.9,43.2 L13.5,41.7 L13,39.4 L4.5,39.4 L4,51.7 L4.5,54.5 L5.9,56 L12.1,56 L13.5,54.5 L14,47.4 L50,47.4 L50.5,54.5 L51.9,56 L57.6,56 L59.5,54.5 L59.5,39.4 L51,39.4 L50.5,42.2 L49.1,43.2 L45.8,43.2 L44.8,42.2 L44.8,40.8 L45.8,39.8 L48.6,39.8 L48.6,38.4 L50,37 L59.5,37 L59.5,30.3 L57.6,28.9 L54.8,28.4 L53.8,25.6 L54.3,23.2 L59.1,22.7 L59.1,18.9 L54.3,18.5 L53.4,21.3 L52.4,20.4 L50.5,10.4 L49.1,8.5 L46.7,7.6 L17.3,7.6 L14.9,8.5 L13.5,10.9 L11.6,19.9 L10.6,21.3 L9.7,20.8 L9.7,18.5 Z M47.7,26.5 L50,26.5 L51.5,27.5 L52.9,30.3 L52.4,32.2 L49.1,34.6 L46.2,33.7 L44.8,31.8 L45.3,28.4 Z M39.6,26.5 L41.5,27.5 L41.5,36.5 L40.5,37.5 L38.6,36.5 L38.6,27.5 Z M36.3,26.5 L38.2,27.5 L38.2,36.5 L37.2,37.5 L35.3,36.5 L35.3,28 Z M33.4,26.5 L34.8,27.5 L34.8,36.5 L33.9,37.5 L32.9,37.5 L32,36 L32.5,27.5 Z M30.1,26.5 L31.5,27.5 L31.5,36.5 L30.6,37.5 L28.7,36 L29.2,27.5 Z M27.3,26.5 L28.7,27.5 L28.7,36.5 L27.7,37.5 L25.8,36.5 L26.3,27.5 Z M23.5,26.5 L25.4,27.5 L25.4,36.5 L24.4,37.5 L22.5,36.5 L22.5,27.5 Z M14,26.5 L17.3,27 L19.2,29.4 L18.7,32.7 L16.3,34.6 L13.5,34.1 L11.1,30.8 L12.1,28 Z M13,20.8 L14.9,12.8 L16.3,10.9 L47.7,10.9 L49.1,12.8 L51,21.8 L13.5,22.3 Z"/></symbol>
@@ -492,6 +497,7 @@ html[data-nt-theme="graphite"] .nt-dialog{border-color:rgba(195,211,200,.90)}
 </form>
 </div><div class="buttons map-fit-actions" id="nt-context-fit" hidden><button id="fit-trip" type="button" class="secondary">◎ Pokaż całą trasę</button></div><p class="hint">Samochód: niebieska ciągła · Pieszo: zielona przerywana · Szkic: jaśniejsza linia kropkowana.</p></section>
 <div id="save-toast" role="status" aria-live="polite" aria-atomic="true" hidden></div>
+<button type="button" id="nt-edit-route-guide" aria-controls="trip-edit-section" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l1-5L16 4l4 4L9 19Z"/></svg><span><small id="nt-edit-route-guide-status">Trasa wyznaczona</small><strong>Edytuj aktualną trasę</strong></span></button>
 <div id="gap-sketch-tools" role="region" aria-label="Ręczny szkic brakującego dojścia" hidden>
 <div class="gap-sketch-header"><strong>Ręczny szkic</strong><button type="button" id="gap-sketch-close" aria-label="Zamknij ręczny szkic" title="Zamknij">×</button></div>
 <p id="gap-sketch-hint">Zapisz proste połączenie lub dotknij mapy, aby dodać załamanie. To szkic, nie potwierdzona ścieżka.</p>
@@ -708,6 +714,10 @@ function updateQuick(){
  const gaps=endpointAudit(segs).some(x=>x.warning);
  // Contextual presentation only: retain all route, history and storage handlers.
  const hasPoints=trip.waypoints.length>0,editing=!el('trip-edit-section').hidden;
+ const guide=el('nt-edit-route-guide');
+ guide.hidden=!complete||busy||picking||!!selected||!!activeGapDraft||editing;
+ guide.dataset.warning=String(gaps||!done);
+ el('nt-edit-route-guide-status').textContent=gaps?'Trasa wymaga sprawdzenia':done?'Trasa wyznaczona':'Szkic trasy';
  const prompt=busy?'Obliczanie trasy…':activeGapDraft?'Uzupełnij brakujący fragment.':selected?'Edytuj wybrany punkt.':picking?(pendingKind==='start'?'Wskaż punkt początkowy na mapie.':pendingKind==='finish'?'Wskaż cel na mapie.':pendingKind==='stop'&&trip.waypoints.length>1?'Dodaj kolejny punkt lub wybierz Cel.':'Wskaż miejsce na mapie.'):editing?'Edytuj trasę.':complete?(gaps?'Sprawdź brakujące fragmenty trasy.':done?'Trasa gotowa.':'Trasa pozostaje szkicem.'):!activeMode?'Wybierz Samochód lub Pieszo.':!hasPoints?'Wybierz Start.':'Wybierz Punkt pośredni lub Cel.';
  if(el('sheet-prompt').textContent!==prompt)el('sheet-prompt').textContent=prompt;
  el('nt-context-files').hidden=!complete&&!editing;
@@ -1580,6 +1590,10 @@ el('fit-trip').addEventListener('click',()=>{
  else message('notice','Mapa obejmuje całą trasę.');
 });
 el('compute-routes').addEventListener('click',()=>calculate());
+el('nt-edit-route-guide').addEventListener('click',()=>{
+ if(busy||picking||activeGapDraft||!isCompleteRoute()||!el('trip-edit-section').hidden)return;
+ el('toggle-trip-editor').click();
+});
 el('toggle-trip-editor').addEventListener('click',()=>{
  if(busy||!trip.waypoints.length)return;
  const panel=el('trip-edit-section');panel.hidden=!panel.hidden;
