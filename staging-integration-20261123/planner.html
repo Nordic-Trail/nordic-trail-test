@@ -444,6 +444,9 @@ html[data-nt-theme="graphite"] .nt-dialog{border-color:rgba(195,211,200,.90)}
  .panel#planner-sheet[data-sheet="closed"]{transform:none;pointer-events:auto}
  .panel#planner-sheet[data-sheet="closed"] #nt-sheet-scroll{display:none}
  .panel#planner-sheet[data-sheet="closed"] #nt-sheet-gripbar{padding-top:0}
+ .panel#planner-sheet[data-dragging="true"] #nt-sheet-gripbar{padding-top:0}
+ .panel#planner-sheet[data-dragging="true"]{touch-action:none}
+ #nt-sheet-gripbar .sheet-handle{touch-action:none}
 }
  /* A contextual action, visible only while the planning panel is collapsed. */
 #nt-edit-route-guide{display:none;position:fixed;z-index:690;left:50%;transform:translateX(-50%);bottom:calc(44px + env(safe-area-inset-bottom));width:max-content;max-width:calc(100% - 32px);min-height:44px;margin:0;padding:8px 14px;align-items:center;gap:9px;text-align:left;background:rgba(67,91,85,.90);color:#f7f9f6;border:1px solid rgba(247,249,246,.90);border-radius:12px;box-shadow:0 4px 14px #07170d66;backdrop-filter:blur(4px)}
@@ -2157,42 +2160,68 @@ el('save-route-name').addEventListener('input',()=>{el('save-route-error').hidde
 el('open-my-trips').addEventListener('click',showMyRoutes);
 el('close-trips-dialog').addEventListener('click',()=>el('trips-dialog').close());
 
-function sheetSwipeLevel(level,delta,hasMore){
- if(Math.abs(delta)<24)return level;
- if(delta<0){
-  if(level==='closed')return 'compact';
-  if(level==='compact')return hasMore?'expanded':'compact';
-  return 'expanded';
- }
- if(level==='closed')return 'closed';
- if(level==='compact'||!hasMore||delta>=140)return 'closed';
- return 'compact';
+function dragSheetHeight(initial,delta,min,max){
+ return Math.max(min,Math.min(max,initial-delta));
+}
+function releaseSheetLevel(height,collapsedHeight){
+ return height<=collapsedHeight+12?'closed':'expanded';
 }
 (function initSheetHandle(){
- const handle=el('sheet-handle'),sheet=el('planner-sheet');
+ const handle=el('sheet-handle'),sheet=el('planner-sheet'),grip=el('nt-sheet-gripbar');
  if(typeof ResizeObserver!=='undefined')new ResizeObserver(syncModeTiles).observe(sheet);
  window.addEventListener('resize',syncModeTiles);
  syncModeTiles();
- let pointerId=null,beginY=0,beginLevel='closed',suppressClick=false;
+ let pointerId=null,beginY=0,beginHeight=0,beginLevel='closed',beginCap='',minHeight=0,maxHeight=0,currentHeight=0,dragged=false,suppressClick=false;
  handle.addEventListener('pointerdown',event=>{
   if(event.button!==0||pointerId!==null)return;
-  pointerId=event.pointerId;beginY=event.clientY;beginLevel=sheet.dataset.sheet;suppressClick=false;
+  pointerId=event.pointerId;beginY=event.clientY;beginLevel=sheet.dataset.sheet;
+  beginHeight=sheet.getBoundingClientRect().height;currentHeight=beginHeight;
+  beginCap=sheet.style.getPropertyValue('--nt-sheet-height');
+  const css=getComputedStyle(sheet),gripCss=getComputedStyle(grip);
+  const gripBase=grip.getBoundingClientRect().height-(parseFloat(gripCss.paddingTop)||0);
+  minHeight=Math.ceil(gripBase+(parseFloat(css.borderTopWidth)||0)+(parseFloat(css.paddingBottom)||0));
+  maxHeight=Math.max(minHeight,Math.min(window.innerHeight*0.82,760,window.innerHeight-76));
+  dragged=false;suppressClick=false;
   try{handle.setPointerCapture(event.pointerId);}catch(_){}
  });
- function finishGesture(event){
+ function moveGesture(event){
   if(pointerId!==event.pointerId)return;
   const delta=event.clientY-beginY;
-  pointerId=null;
-  if(event.type==='pointerup'&&Math.abs(delta)>=24){
+  if(!dragged&&Math.abs(delta)<6)return;
+  if(!dragged){
+   if(beginLevel==='closed'&&delta>0)return;
+   dragged=true;sheet.dataset.dragging='true';
+   sheet.style.setProperty('--nt-sheet-height',Math.max(minHeight,beginHeight)+'px');
+   setSheet('expanded',true);
+  }
+  currentHeight=dragSheetHeight(beginHeight,delta,minHeight,maxHeight);
+  sheet.style.setProperty('--nt-sheet-height',currentHeight+'px');syncModeTiles();
+ }
+ handle.addEventListener('pointermove',moveGesture);
+ function restoreGesture(){
+  if(beginCap)sheet.style.setProperty('--nt-sheet-height',beginCap);
+  else sheet.style.removeProperty('--nt-sheet-height');
+  setSheet(beginLevel,true);
+ }
+ function finishGesture(event){
+  if(pointerId!==event.pointerId)return;
+  if(event.type==='pointerup')moveGesture(event);
+  const wasDragged=dragged;pointerId=null;dragged=false;delete sheet.dataset.dragging;
+  if(event.type!=='pointerup'){if(wasDragged)restoreGesture();suppressClick=true;}
+  else if(wasDragged){
    suppressClick=true;
-   const next=sheetSwipeLevel(beginLevel,delta,sheetHasMore());
-   if(next!==beginLevel)setSheet(next);
-  }else if(event.type==='pointercancel'){suppressClick=true;}
+   if(releaseSheetLevel(currentHeight,minHeight)==='closed')setSheet('closed');
+   else{
+    // Keep the selected height unless the visible content is naturally shorter.
+    if(sheet.getBoundingClientRect().height<currentHeight-2)sheet.style.removeProperty('--nt-sheet-height');
+    setSheet('expanded',true);
+   }
+  }
   if(handle.hasPointerCapture(event.pointerId))handle.releasePointerCapture(event.pointerId);
  }
  handle.addEventListener('pointerup',finishGesture);
  handle.addEventListener('pointercancel',finishGesture);
- handle.addEventListener('lostpointercapture',event=>{if(pointerId===event.pointerId){pointerId=null;suppressClick=true;}});
+ handle.addEventListener('lostpointercapture',event=>{if(pointerId===event.pointerId)finishGesture(event);});
  el('sheet-close-all').addEventListener('click',()=>setSheet('closed'));
  handle.addEventListener('click',event=>{
   if(suppressClick&&event.detail!==0){suppressClick=false;return;}
