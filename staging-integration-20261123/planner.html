@@ -2157,55 +2157,46 @@ el('save-route-name').addEventListener('input',()=>{el('save-route-error').hidde
 el('open-my-trips').addEventListener('click',showMyRoutes);
 el('close-trips-dialog').addEventListener('click',()=>el('trips-dialog').close());
 
+function sheetSwipeLevel(level,delta,hasMore){
+ if(Math.abs(delta)<24)return level;
+ if(delta<0){
+  if(level==='closed')return 'compact';
+  if(level==='compact')return hasMore?'expanded':'compact';
+  return 'expanded';
+ }
+ if(level==='closed')return 'closed';
+ if(level==='compact'||!hasMore||delta>=140)return 'closed';
+ return 'compact';
+}
 (function initSheetHandle(){
- const handle=el('sheet-handle'),sheet=el('planner-sheet'),chrome=sheet.querySelector('.sheet-chrome'),grip=el('nt-sheet-gripbar');
+ const handle=el('sheet-handle'),sheet=el('planner-sheet');
  if(typeof ResizeObserver!=='undefined')new ResizeObserver(syncModeTiles).observe(sheet);
  window.addEventListener('resize',syncModeTiles);
  syncModeTiles();
- let pointerId=null,beginY=0,beginHeight=0,currentHeight=0,minHeight=0,maxHeight=0,dragged=false,suppressClick=false,beginLevel='closed',lastDelta=0;
+ let pointerId=null,beginY=0,beginLevel='closed',suppressClick=false;
  handle.addEventListener('pointerdown',event=>{
-  if(event.button!==0||sheet.dataset.sheet==='closed'||pointerId!==null)return;
-  pointerId=event.pointerId;beginY=event.clientY;beginLevel=sheet.dataset.sheet;lastDelta=0;
-  beginHeight=sheet.getBoundingClientRect().height;currentHeight=beginHeight;
-  const css=getComputedStyle(sheet),padding=parseFloat(css.paddingBottom)||0;
-  maxHeight=Math.max(100,Math.min(window.innerHeight*0.82,760,window.innerHeight-76));
-  minHeight=Math.min(maxHeight,grip.getBoundingClientRect().height+chrome.getBoundingClientRect().height+padding+2);
-  dragged=false;suppressClick=false;
-  handle.setPointerCapture(event.pointerId);
+  if(event.button!==0||pointerId!==null)return;
+  pointerId=event.pointerId;beginY=event.clientY;beginLevel=sheet.dataset.sheet;suppressClick=false;
+  try{handle.setPointerCapture(event.pointerId);}catch(_){}
  });
- handle.addEventListener('pointermove',event=>{
+ function finishGesture(event){
   if(pointerId!==event.pointerId)return;
-  const delta=event.clientY-beginY;lastDelta=delta;
-  if(!dragged&&Math.abs(delta)<7)return;
-  if(!dragged){
-   dragged=true;
-   sheet.style.setProperty('--nt-sheet-height',beginHeight+'px');
-   setSheet('expanded',true);
-   sheet.dataset.dragging='true';
-  }
-  currentHeight=Math.max(minHeight,Math.min(maxHeight,beginHeight-delta));
-  sheet.style.setProperty('--nt-sheet-height',currentHeight+'px');syncModeTiles();
- });
- function endDrag(event){
-  if(pointerId!==event.pointerId)return;
-  const wasDragged=dragged;
-  pointerId=null;dragged=false;
-  delete sheet.dataset.dragging;
-  if(wasDragged){
+  const delta=event.clientY-beginY;
+  pointerId=null;
+  if(event.type==='pointerup'&&Math.abs(delta)>=24){
    suppressClick=true;
-   if(event.type==='pointercancel')setSheet(beginLevel);
-   else if((beginLevel==='compact'&&lastDelta>28)||beginHeight-lastDelta<minHeight-38)setSheet('closed');
-   else if(currentHeight<=minHeight+12)setSheet('compact');
-   else if(sheet.getBoundingClientRect().height<currentHeight-2)setSheet('expanded');
-   else setSheet('expanded',true);
-  }
+   const next=sheetSwipeLevel(beginLevel,delta,sheetHasMore());
+   if(next!==beginLevel)setSheet(next);
+  }else if(event.type==='pointercancel'){suppressClick=true;}
   if(handle.hasPointerCapture(event.pointerId))handle.releasePointerCapture(event.pointerId);
  }
- handle.addEventListener('pointerup',endDrag);
- handle.addEventListener('pointercancel',endDrag);
+ handle.addEventListener('pointerup',finishGesture);
+ handle.addEventListener('pointercancel',finishGesture);
+ handle.addEventListener('lostpointercapture',event=>{if(pointerId===event.pointerId){pointerId=null;suppressClick=true;}});
  el('sheet-close-all').addEventListener('click',()=>setSheet('closed'));
- handle.addEventListener('click',()=>{
-  if(suppressClick){suppressClick=false;return;}
+ handle.addEventListener('click',event=>{
+  if(suppressClick&&event.detail!==0){suppressClick=false;return;}
+  suppressClick=false;
   setSheet(nextSheetLevel(sheet.dataset.sheet,sheetHasMore()));
  });
 })();
