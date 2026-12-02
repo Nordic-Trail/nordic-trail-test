@@ -1758,12 +1758,18 @@ function commitInsertedPoint(index){
  pick(false);redraw();setSheet('compact');el('notice').hidden=true;showToast('Dodano punkt pośredni. Start i Cel pozostały bez zmian.');
  return true;
 }
+function insertPointLabel(p,i){
+ const n=i+1,name=typeof p?.name==='string'?p.name.trim():'';
+ const role=i===0?'Start':p?.kind==='finish'?'Cel':'Punkt '+n;
+ if(!name||name==='Start'||name==='Cel'||name==='Meta'||/^Punkt \d+$/.test(name))return role+' ('+n+')';
+ return n+'. '+name;
+}
 function chooseInsertLocation(lat,lon,name){
  const all=segments();if(!all.length)return false;
  insertCandidate={trip,segments:all,lat,lon,name};
  if(all.length===1)return commitInsertedPoint(0);
  const select=el('nt-insert-between');select.replaceChildren();
- all.forEach((s,i)=>select.add(new Option((i+1)+'. '+s.from.name+' → '+(i+2)+'. '+s.to.name+' · '+M.MODE_LABELS[s.mode],String(i))));
+ all.forEach((s,i)=>select.add(new Option(insertPointLabel(trip.waypoints[i],i)+' → '+insertPointLabel(trip.waypoints[i+1],i+1)+' · '+M.MODE_LABELS[s.mode],String(i))));
  select.value=String(suggestInsertSegment(all,lat,lon));updateInsertNote();
  el('nt-insert-point-dialog').showModal();return true;
 }
