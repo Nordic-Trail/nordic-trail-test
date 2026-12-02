@@ -38,7 +38,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .warning{padding:10px;border-left:4px solid #ecc383;background:#304433;border-radius:7px;font-size:13px}
 .number{background:#1b1b1b;color:white;border:3px solid white;width:36px;height:36px;border-radius:100%;display:grid;place-items:center;font-size:17px;font-weight:800;box-shadow:0 0 0 1px #1b1b1b,0 2px 5px #0008}.number.start{background:#1b1b1b;border-color:#fff}
 .number.parking{background:#1b1b1b;border-color:#fff;position:relative}
-.number.parking::after{content:'P';position:absolute;top:-9px;right:-9px;background:#275d81;border:1px solid white;color:white;border-radius:4px;font-size:10px;line-height:15px;width:15px;text-align:center}
+.nt-parking-badge{position:absolute;top:-8px;right:-8px;z-index:3;display:grid;place-items:center;box-sizing:border-box;width:18px;height:18px;background:#275d81;border:1px solid white;color:white;border-radius:4px;font-size:11px;font-weight:800;line-height:1;text-align:center;pointer-events:none;box-shadow:0 1px 3px #0006}.nt-group-stack>.nt-parking-badge{top:-3px;right:-4px}
 #quick-parking-action{width:100%;margin-top:7px;min-height:44px}
 #quick-parking-action[hidden],#quick-return-tools[hidden]{display:none!important}
 #quick-return-tools{display:grid;gap:6px;margin-top:7px}
@@ -1068,6 +1068,14 @@ function redraw(){
  drawMarkers();
  syncWorkingDraft();
 }
+function waypointMarkerHtml(p,i){
+ const parking=p.kind==='parking';
+ return '<div class="number'+(parking?' parking':i===0?' start':'')+'">'+(i+1)+(parking?'<span class="nt-parking-badge" aria-hidden="true">P</span>':'')+'</div>';
+}
+function groupMarkerHtml(indices,waypoints){
+ const parking=indices.some(i=>waypoints[i]?.kind==='parking');
+ return '<div class="nt-group-stack"><div class="number group">'+indices.length+'</div>'+(parking?'<span class="nt-parking-badge" aria-hidden="true">P</span>':'')+'</div>';
+}
 function drawMarkers(){
  if(!map||!pins)return;
  spiderOpen=false; pins.clearLayers();
@@ -1076,10 +1084,10 @@ function drawMarkers(){
  groups.forEach(g=>{
   if(g.indices.length===1){
    const i=g.indices[0],p=trip.waypoints[i];
-   const icon=L.divIcon({className:'',html:'<div class="number'+(p.kind==='parking'?' parking':i===0?' start':'')+'">'+(i+1)+'</div>',
+   const icon=L.divIcon({className:'',html:waypointMarkerHtml(p,i),
     iconSize:[36,36],iconAnchor:[18,18]});
    const canDrag=!el('trip-edit-section').hidden&&!busy&&!picking;
-    const marker=L.marker([p.lat,p.lon],{icon,draggable:canDrag,autoPan:false,zIndexOffset:100}).addTo(pins);
+    const marker=L.marker([p.lat,p.lon],{icon,draggable:canDrag,autoPan:false,zIndexOffset:100,title:(i+1)+'. '+p.name+(p.kind==='parking'?' · Parking':''),alt:'Punkt '+(i+1)+(p.kind==='parking'?' · Parking':'')}).addTo(pins);
     marker.on('click',event=>guardedMapTap(event,()=>activateWaypoint(p.id)));
     if(canDrag)marker.on('dragend',()=>{
       const pos=marker.getLatLng(),lat=Number(pos.lat.toFixed(6)),lon=Number(pos.lng.toFixed(6));
@@ -1092,9 +1100,10 @@ function drawMarkers(){
     });
    return;
   }
-  const icon=L.divIcon({className:'',html:'<div class="nt-group-stack"><div class="number group">'+g.indices.length+'</div></div>',
+  const icon=L.divIcon({className:'',html:groupMarkerHtml(g.indices,trip.waypoints),
    iconSize:[46,44],iconAnchor:[18,26]});
-  const marker=L.marker([g.lat,g.lon],{icon,zIndexOffset:100,title:'Grupa '+g.indices.length+' punktów',alt:'Grupa '+g.indices.length+' punktów'}).addTo(pins);
+  const groupLabel='Grupa '+g.indices.length+' punktów'+(g.indices.some(i=>trip.waypoints[i]?.kind==='parking')?' · zawiera parking':'');
+  const marker=L.marker([g.lat,g.lon],{icon,zIndexOffset:100,title:groupLabel,alt:groupLabel}).addTo(pins);
   marker.on('click',event=>guardedMapTap(event,()=>{
    if(spiderOpen){drawMarkers();return;}
    if(g.indices.length<=8){expandMarkerGroup(g,marker);return;}
@@ -1140,7 +1149,7 @@ function expandMarkerGroup(g,marker){
   const p=trip.waypoints[i],angle=2*Math.PI*j/n+(n===2?0:-Math.PI/2);
   const display=map.containerPointToLatLng(L.point(center.x+radius*Math.cos(angle),center.y+radius*Math.sin(angle)));
   L.polyline([[p.lat,p.lon],display],{color:'#536d60',weight:2,dashArray:'3 4',opacity:.9,interactive:false}).addTo(pins);
-  const icon=L.divIcon({className:'',html:'<div class="number'+(p.kind==='parking'?' parking':i===0?' start':'')+'">'+(i+1)+'</div>',iconSize:[36,36],iconAnchor:[18,18]});
+  const icon=L.divIcon({className:'',html:waypointMarkerHtml(p,i),iconSize:[36,36],iconAnchor:[18,18]});
   const item=L.marker(display,{icon,draggable:false,bubblingMouseEvents:false,zIndexOffset:1100,title:(i+1)+'. '+p.name,alt:'Punkt '+(i+1)}).addTo(pins);
   item.on('click',event=>guardedMapTap(event,()=>{drawMarkers();activateWaypoint(p.id);}));
  });
