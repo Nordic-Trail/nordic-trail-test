@@ -642,7 +642,7 @@ function pushHistory(stack,state){stack.push(state);if(stack.length>25)stack.shi
 function remember(){pushHistory(history,captureHistory());redoHistory.length=0;}
 function resetHistory(){history.length=0;redoHistory.length=0;}
 function restoreHistory(state){
- trip=state.trip;routes=state.routes;showResults=state.showResults;currentRouteId=state.currentRouteId;editingRouteId=state.editingRouteId;
+ trip=syncReturnNames(state.trip,state.trip);routes=state.routes;showResults=state.showResults;currentRouteId=state.currentRouteId;editingRouteId=state.editingRouteId;
  activeMode=state.activeMode;pendingMode=state.pendingMode;pendingKind='stop';autoAttemptKey=routeGeometryKey();
  clearManualGapDrafts();Object.assign(manualGapDrafts,state.manualGaps);
  el('auto-route-status').hidden=true;el('routing-status').hidden=true;
@@ -1673,7 +1673,18 @@ function returnName(p,index){
  const prefix='Powrót: '+label;
  return prefix+(custom?' — '+custom.slice(0,Math.max(0,80-prefix.length-suffix.length-3)):'')+suffix;
 }
+function syncDefaultPointNames(source){
+ const waypoints=source.waypoints.map((p,i)=>{
+  const name=p.name;
+  // Legacy auto-generated names did not carry a separate metadata flag.
+  if(!/^Punkt [1-9]\d*$/.test(name)&&!(name==='Cel'&&['finish','parking'].includes(p.kind)))return p;
+  const expected=i===0?'Start':p.kind==='finish'?'Cel':p.kind==='parking'?'Parking':'Punkt '+(i+1);
+  return name===expected?p:{...p,name:expected};
+ });
+ return {...source,waypoints};
+}
 function syncReturnNames(previous,next){
+ next=syncDefaultPointNames(next);
  const old=previous.waypoints;
  const points=next.waypoints.map((p,i)=>{
   const prior=old.find(x=>x.id===p.id);
@@ -1714,7 +1725,7 @@ el('quick-return-target').addEventListener('change',()=>{
 el('quick-parking-action').addEventListener('click',()=>{
  const action=parkingAction();if(!action)return;
  const p=action.point;
- if(modify(()=>M.change(trip,p.id,{kind:'parking',name:p.name==='Punkt '+action.index?'Parking':p.name}))){
+ if(modify(()=>M.change(trip,p.id,{kind:'parking',name:p.name==='Cel'||/^Punkt [1-9]\d*$/.test(p.name)?'Parking':p.name}))){
   closeEditor();pick(false);setSheet('compact');refresh();showToast('Oznaczono planowany parking. Dostępność niezweryfikowana.');
  }
 });
@@ -1760,8 +1771,8 @@ function commitInsertedPoint(index){
 }
 function insertPointLabel(p,i){
  const n=i+1,name=typeof p?.name==='string'?p.name.trim():'';
- const role=i===0?'Start':p?.kind==='finish'?'Cel':'Punkt '+n;
- if(!name||name==='Start'||name==='Cel'||name==='Meta'||/^Punkt \d+$/.test(name))return role+' ('+n+')';
+ const role=i===0?'Start':p?.kind==='finish'?'Cel':p?.kind==='parking'?'Parking':'Punkt '+n;
+ if(!name||name==='Start'||name==='Cel'||name==='Meta'||name==='Parking'||/^Punkt \d+$/.test(name))return role==='Punkt '+n?role:role+' ('+n+')';
  return n+'. '+name;
 }
 function chooseInsertLocation(lat,lon,name){
@@ -1784,7 +1795,7 @@ function addPickedWaypoint(lat,lon,name){
  lat=Number(lat.toFixed(6));lon=Number(lon.toFixed(6));
  if(last&&last.lat===lat&&last.lon===lon){showToast('To aktualny koniec trasy. Wybierz inny punkt.',true);return false;}
  const isGoal=pendingKind==='finish',isStart=n===0;
- const added=modify(()=>M.add(trip,{lat,lon,name:isStart?'Start':name||'Punkt '+(n+1),
+ const added=modify(()=>M.add(trip,{lat,lon,name:isStart?'Start':name||(isGoal?'Cel':'Punkt '+(n+1)),
   kind:isStart?'start':isGoal?'finish':'stop',mode:isStart?'none':pendingMode}));
  if(!added)return false;
  el('notice').hidden=true;
@@ -1956,7 +1967,7 @@ function offerWorkingRecovery(){
   if(!snapshot||!data)return;
   try{
    if(localStorage.getItem(WORKING_KEY)!==raw){info.textContent='Zapis zmienił się w innej karcie. Odśwież stronę, aby odczytać aktualny zapis.';return;}
-   trip=data.trip;routes=data.routes;currentRouteId=typeof snapshot.currentRouteId==='string'?snapshot.currentRouteId:null;
+   trip=syncReturnNames(data.trip,data.trip);routes=data.routes;currentRouteId=typeof snapshot.currentRouteId==='string'?snapshot.currentRouteId:null;
    editingRouteId=null;closeBaseline=null;resetHistory();closeEditor();pick(false);
    activeMode=['drive','walk'].includes(snapshot.activeMode)?snapshot.activeMode:null;
    pendingMode=snapshot.pendingMode==='walk'?'walk':'drive';
@@ -2220,7 +2231,7 @@ if(window.parent===window)try{
   closeBaseline=planFingerprint();
   message('notice','Otworzono zapisaną trasę: '+active.name+'.');
  }else if(!localStorage.getItem(ARCHIVE_KEY)&&!archive.items.length){
-  const loaded=I.load(OLD_TEST_STORAGE);trip=loaded.trip;routes=loaded.routes;clearManualGapDrafts();
+  const loaded=I.load(OLD_TEST_STORAGE);trip=syncReturnNames(loaded.trip,loaded.trip);routes=loaded.routes;clearManualGapDrafts();
   showResults=segments().some(x=>x.status==='routed');
   if(loaded.from==='v2')message('notice','Odczytano trasę z poprzedniego testu bez modyfikowania jej zapisu. Użyj Zapisz, by dodać ją do Moje trasy.');
  }
