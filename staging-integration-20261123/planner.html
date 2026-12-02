@@ -405,6 +405,25 @@ html[data-nt-theme="graphite"] .nt-dialog{border-color:rgba(195,211,200,.90)}
 #planner-sheet .sheet-heading{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
 #planner-sheet #sheet-prompt{max-width:none;text-align:left;font-size:13px;line-height:1.35;width:100%;margin:0}
 @media(min-width:801px){main>#planner-sheet{bottom:auto;height:auto;max-height:calc(100% - 24px)}main>#planner-sheet .sheet-chrome{margin-bottom:0}main>#planner-sheet #sheet-more:not(:has(> .card:not([hidden]):not(#nt-planning-notices):not(#save-export-section), > #nt-planning-notices:has(#cancel-pick:not([hidden]),#notice:not([hidden]),#working-storage-error:not([hidden])), > #save-export-section[open])){display:none}main>#planner-sheet #sheet-more{padding-top:10px}main>#nt-desktop-panel-toggle{top:100px;transform:none}}
+/* Desktop map toolbar dock: follow the left edge of the planner or the right edge of the map. */
+@media(min-width:801px){
+ main{--nt-dock-right:calc(var(--nt-desktop-offset) - 12px);--nt-dock-gap:5px}
+ main[data-desktop-collapsed="true"]{--nt-dock-right:12px}
+ main #nt-planner-map-tools{right:var(--nt-dock-right);top:12px;gap:var(--nt-dock-gap)}
+ main #nt-planner-map-tools .nt-legend-toggle{position:static;order:-1}
+ main>#nt-desktop-panel-toggle,main[data-desktop-collapsed="true"]>#nt-desktop-panel-toggle{right:var(--nt-dock-right);top:calc(12px + 5 * (46px + var(--nt-dock-gap)));transform:none;width:46px;min-width:46px;height:46px;min-height:46px;padding:0;border-radius:12px}
+ main .nt-map-tool-panel{right:calc(var(--nt-dock-right) + 58px);width:min(330px,calc(100% - var(--nt-dock-right) - 70px))}
+ main #map .leaflet-top.leaflet-right{top:auto;bottom:26px}
+ main #map .leaflet-top.leaflet-right .leaflet-control-zoom{margin-top:0;margin-right:var(--nt-dock-right)}
+}
+@media(min-width:801px) and (max-height:430px){
+ main #map .leaflet-top.leaflet-right .leaflet-control-zoom{margin-right:calc(var(--nt-dock-right) + 58px)}
+}
+@media(min-width:801px) and (prefers-reduced-motion:no-preference){
+ main #nt-planner-map-tools,main>#nt-desktop-panel-toggle{transition:right .16s ease}
+ main #map .leaflet-top.leaflet-right .leaflet-control-zoom{transition:margin-right .16s ease}
+}
+
 #nt-context-files[hidden],#nt-context-history[hidden],#nt-context-fit[hidden],#quick-delete-route[hidden],#summary-section[hidden],#point-list-section[hidden],#nt-context-cancel[hidden],#route-audit-card[hidden],#advanced-route[hidden]{display:none!important}
 @media(max-width:800px){
  .panel#planner-sheet[data-sheet="closed"]{transform:translateY(calc(100% - 34px));pointer-events:auto}
