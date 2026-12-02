@@ -403,6 +403,7 @@ html[data-nt-theme="graphite"] .nt-dialog{border-color:rgba(195,211,200,.90)}
 #nt-planning-notices:not(:has(#cancel-pick:not([hidden]),#notice:not([hidden]),#working-storage-error:not([hidden]))){display:none}
 #save-export-section:not([open]){display:none}
 #planner-sheet .sheet-heading{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+#nt-current-route-name{font-size:13px;font-weight:600;color:#dce7d7;line-height:1.35;max-width:100%;overflow-wrap:anywhere}#nt-current-route-name[hidden]{display:none!important}
 #planner-sheet #sheet-prompt{max-width:none;text-align:left;font-size:13px;line-height:1.35;width:100%;margin:0}
 @media(min-width:801px){main>#planner-sheet{bottom:auto;height:auto;max-height:calc(100% - 24px)}main>#planner-sheet .sheet-chrome{margin-bottom:0}main>#planner-sheet #sheet-more:not(:has(> .card:not([hidden]):not(#nt-planning-notices):not(#save-export-section), > #nt-planning-notices:has(#cancel-pick:not([hidden]),#notice:not([hidden]),#working-storage-error:not([hidden])), > #save-export-section[open])){display:none}main>#planner-sheet #sheet-more{padding-top:10px}main>#nt-desktop-panel-toggle{top:100px;transform:none}}
 /* Desktop map toolbar dock: follow the left edge of the planner or the right edge of the map. */
@@ -508,7 +509,7 @@ html[data-nt-theme="graphite"] .nt-dialog{border-color:rgba(195,211,200,.90)}
 <button type="button" id="nt-desktop-panel-toggle" aria-controls="planner-sheet" aria-expanded="true" aria-label="Zwiń panel planera" title="Zwiń panel planera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button><div class="panel" id="planner-sheet" data-sheet="closed">
 <div class="sheet-chrome">
 <button id="sheet-handle" type="button" class="sheet-handle" aria-controls="sheet-more" aria-expanded="false" aria-label="Rozwiń narzędzia"><span class="sheet-grip" aria-hidden="true"></span><span id="sheet-chevron" class="sheet-chevron" aria-hidden="true">⌃</span></button><button id="sheet-close-all" type="button" aria-label="Schowaj panel planowania" title="Schowaj panel planowania">×</button>
-<div class="sheet-heading"><strong id="sheet-mode-title">Planowanie trasy</strong><span id="sheet-prompt" role="status" aria-live="polite">Wybierz Samochód lub Pieszo.</span></div>
+<div class="sheet-heading"><strong id="sheet-mode-title">Planowanie trasy</strong><span id="nt-current-route-name" hidden></span><span id="sheet-prompt" role="status" aria-live="polite">Wybierz Samochód lub Pieszo.</span></div>
 <div id="route-modes" class="stage-buttons" role="group" aria-label="Rodzaj planowanej trasy"><button id="add-drive-stage" type="button" class="secondary" aria-pressed="false" aria-label="Narzędzia trasy samochodowej" title="Trasa samochodowa"><svg class="ui-icon" aria-hidden="true"><use href="#nt-car"/></svg><span>Samochód</span></button><button id="add-walk-stage" type="button" class="secondary" aria-pressed="false" aria-label="Narzędzia trasy pieszej" title="Trasa piesza"><svg class="ui-icon" aria-hidden="true"><use href="#nt-walker"/></svg><span>Pieszo</span></button></div><div class="quick-actions" role="group" aria-label="Podstawowe narzędzia etapu"><button type="button" id="quick-start" class="secondary">Start</button><button type="button" id="quick-point" class="secondary">Punkt<br>pośredni</button><button type="button" id="quick-goal" class="secondary">Cel</button></div><div class="nt-quick-files" id="nt-context-files" hidden role="group" aria-label="Zapis, edycja i eksport"><button type="button" id="quick-done"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 3h13l4 4v14H3V3zM7 3v7h10V3M7 21v-7h10v7"/></svg><span>Zapis</span></button><button id="toggle-trip-editor" type="button" class="edit-primary" aria-controls="trip-edit-section" aria-expanded="false" disabled><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m15 5 4 4M4 20l1-5L16 4l4 4L9 19Z"/></svg><span>Edycja</span></button><button type="button" id="quick-export" class="secondary"><svg class="ui-icon" aria-hidden="true"><use href="#nt-download"/></svg><span>Eksport</span></button></div>
 <div class="quick-history" id="nt-context-history" hidden role="group" aria-label="Historia i nowa trasa"><button id="quick-undo" type="button" class="secondary" aria-label="Cofnij" title="Cofnij"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5 3 11l6 6M3 11h10a7 7 0 0 1 7 7"/></svg>Cofnij</button><button id="quick-redo" type="button" class="secondary" aria-label="Ponów" title="Ponów"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 6 6-6 6M21 11H11a7 7 0 0 0-7 7"/></svg>Ponów</button><button id="quick-new-trip" type="button" class="secondary">＋ Nowa trasa</button></div>
 <button id="quick-parking-action" type="button" class="secondary" hidden></button>
@@ -582,6 +583,7 @@ const TEST_STORAGE={
 const ROUTER='https://valhalla1.openstreetmap.de/route',MAX_CALLS=6,MAX_SEGMENTS=4,MIN_INTERVAL=1650;
 let trip=M.emptyTrip(),routes=Object.create(null),selected=null,picking=false,map=null,lines=null,pins=null,gapLines=null,manualGapLines=null;
 let currentRouteId=null,editingRouteId=null,closeBaseline=null;
+let overviewBounds=null;
 let exitAfterSave=false,exitApproved=false;
 let spiderOpen=false;
  let roadCheckKey=null,roadCheckReport=null;
@@ -672,8 +674,9 @@ function pick(yes){
 function syncModeTiles(){
  const sheet=el('planner-sheet');
  document.documentElement.style.setProperty('--nt-visible-sheet-height',sheet.getBoundingClientRect().height+'px');
+ updateFitVisibility();
 }
-function setDesktopPanel(collapsed){const root=el('planner-sheet').parentElement,button=el('nt-desktop-panel-toggle');root.dataset.desktopCollapsed=String(collapsed);button.setAttribute('aria-expanded',String(!collapsed));button.setAttribute('aria-label',collapsed?'Rozwiń panel planera':'Zwiń panel planera');button.title=button.getAttribute('aria-label');}
+function setDesktopPanel(collapsed){const root=el('planner-sheet').parentElement,button=el('nt-desktop-panel-toggle');root.dataset.desktopCollapsed=String(collapsed);button.setAttribute('aria-expanded',String(!collapsed));button.setAttribute('aria-label',collapsed?'Rozwiń panel planera':'Zwiń panel planera');button.title=button.getAttribute('aria-label');updateFitVisibility();}
 el('nt-desktop-panel-toggle').addEventListener('click',()=>setDesktopPanel(el('planner-sheet').parentElement.dataset.desktopCollapsed!=='true'));
 function setSheet(level,preserveHeight=false){
  if(level==='expanded'&&window.matchMedia('(min-width:801px)').matches)setDesktopPanel(false);
@@ -722,7 +725,11 @@ function updateQuick(){
  if(el('sheet-prompt').textContent!==prompt)el('sheet-prompt').textContent=prompt;
  el('nt-context-files').hidden=!complete&&!editing;
  el('nt-context-history').hidden=!hasPoints&&!history.length&&!redoHistory.length;
- el('nt-context-fit').hidden=!segs.length;
+ const routeName=el('nt-current-route-name');
+ routeName.hidden=!hasPoints;
+ routeName.textContent='Trasa: '+(trip.name==='Nowa wyprawa'?'Nowa trasa':trip.name||'Nowa trasa');
+ overviewBounds=map&&segs.length?routeOverviewBounds(segs):null;
+ updateFitVisibility();
  el('quick-delete-route').hidden=!complete;
  el('summary-section').hidden=!hasPoints;
  el('point-list-section').hidden=!hasPoints;
@@ -823,12 +830,35 @@ function renderEndpointAudit(segs){
   list.appendChild(li);
  }
 }
+function routeOverviewBounds(segs=segments()){
+ const coords=trip.waypoints.map(p=>[p.lat,p.lon]);
+ for(const s of segs){
+  if(s.status!=='routed')continue;
+  for(const p of s.points)coords.push([p.lat,p.lon]);
+  if(s.mode==='walk')for(const side of ['start','end']){
+   const draft=manualGapDrafts[s.key+'|'+side];
+   if(draft&&Array.isArray(draft.via)){const ends=gapEndpoints(s,side);if(distanceMeters(ends.point,ends.nearest)>GAP_WARNING_METERS)for(const p of draft.via)coords.push([p.lat,p.lon]);}
+  }
+ }
+ return coords.length?L.latLngBounds(coords):null;
+}
+function overviewRightInset(){
+ const sheet=el('planner-sheet');
+ return window.matchMedia('(min-width:801px)').matches&&sheet.parentElement.dataset.desktopCollapsed!=='true'?sheet.offsetWidth+24:0;
+}
+function updateFitVisibility(){
+ const action=el('nt-context-fit');
+ if(!map||!overviewBounds||!overviewBounds.isValid()){action.hidden=true;return;}
+ const size=map.getSize(),nw=map.latLngToContainerPoint(overviewBounds.getNorthWest()),se=map.latLngToContainerPoint(overviewBounds.getSouthEast());
+ const right=size.x-overviewRightInset()-12;
+ action.hidden=nw.x>=12&&nw.y>=12&&se.x<=right&&se.y<=size.y-12;
+}
 function fit(){
  if(!map||!trip.waypoints.length)return false;
- const coords=trip.waypoints.map(p=>[p.lat,p.lon]);
- segments().forEach(s=>{if(s.status==='routed')s.points.forEach(p=>coords.push([p.lat,p.lon]));});
- if(coords.length===1)map.setView(coords[0],Math.max(10,map.getZoom()),{animate:false});
- else {const sheet=el('planner-sheet'),overlay=window.matchMedia('(min-width:801px)').matches&&sheet.parentElement.dataset.desktopCollapsed!=='true'?sheet.offsetWidth+24:0;map.fitBounds(L.latLngBounds(coords),{paddingTopLeft:[36,36],paddingBottomRight:[36+overlay,90],maxZoom:15,animate:false});}
+ const bounds=routeOverviewBounds();
+ if(trip.waypoints.length===1)map.setView([trip.waypoints[0].lat,trip.waypoints[0].lon],Math.max(10,map.getZoom()),{animate:false});
+ else {overviewBounds=bounds;map.fitBounds(bounds,{paddingTopLeft:[36,36],paddingBottomRight:[36+overviewRightInset(),90],maxZoom:15,animate:false});}
+ updateFitVisibility();
  return true;
 }
 function showPoint(id){
@@ -1587,7 +1617,7 @@ async function calculate({automatic=false}={}){
 }
 el('fit-trip').addEventListener('click',()=>{
  if(!fit())message('notice','Najpierw dodaj punkt.',true);
- else message('notice','Mapa obejmuje całą trasę.');
+ else el('notice').hidden=true;
 });
 el('compute-routes').addEventListener('click',()=>calculate());
 el('nt-edit-route-guide').addEventListener('click',()=>{
@@ -2145,6 +2175,7 @@ try{
  }).addTo(map);
  lines=L.layerGroup().addTo(map);gapLines=L.layerGroup().addTo(map);manualGapLines=L.layerGroup().addTo(map);pins=L.layerGroup().addTo(map);
  map.on('zoomend moveend',drawMarkers);
+ map.on('zoomend moveend resize',updateFitVisibility);
  map.on('zoomend',()=>redrawRouteStrokes());
  map.on('click',event=>{if(!el('nt-osm-detail-sheet').hidden){closeOsmDetail();cancelMapTap();return;}guardedMapTap(event,()=>{
   if(spiderOpen){drawMarkers();return;}
