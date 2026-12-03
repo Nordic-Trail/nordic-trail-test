@@ -60,7 +60,18 @@ function createRouteLibrary(getContext){
   if(!existing.data||canonical(existing.data.item)!==canonical(item))fail('ROUTE_ID_CONFLICT');
   return {status:'already_saved',id:item.id};
  }
- return Object.freeze({list,save});
+ async function get(expected,id){
+  if(typeof id!=='string'||!id||id.length>100)fail('INVALID_ROUTE');
+  const c=await verified(expected);
+  const result=await c.db.from('saved_routes').select('route_id,item').eq('user_id',expected).eq('route_id',id).maybeSingle();
+  same(c,expected);
+  if(result.error)throw result.error;
+  if(!result.data)fail('ROUTE_NOT_FOUND');
+  const item=validate(result.data.item);
+  if(result.data.route_id!==id||item.id!==id)fail('INVALID_RESPONSE');
+  return item;
+ }
+ return Object.freeze({list,save,get});
 }
 if(typeof module==='object'&&module.exports)module.exports=createRouteLibrary;
 else root.NTCreateRouteLibrary=createRouteLibrary;
