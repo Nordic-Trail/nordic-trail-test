@@ -80,6 +80,7 @@ function createRouteLibrary(getContext){
  async function get(expected,id){
   return (await getVersioned(expected,id)).item;
  }
+ // Conditional write: an obsolete revision must never overwrite a newer route.
  async function update(expected,source,revision){
   if(!validRevision(revision))fail('INVALID_REVISION');
   const item=validate(source),c=await verified(expected);
