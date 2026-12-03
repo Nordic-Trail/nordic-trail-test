@@ -576,10 +576,11 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline-color:#F7F
 <!-- Only for integration testing: original map/auth remain unchanged. -->
 <section id="nt-integrated-route-overlay" role="dialog" aria-modal="true" aria-label="Planowanie trasy NORDIC TRAIL" hidden>
 <div class="nt-integrated-route-head"><div><strong>Planowanie trasy</strong><small>Test integracyjny · zapis lokalny · dostępność niepotwierdzona</small></div><button type="button" id="nt-close-planner-btn" aria-label="Zamknij planer i wróć do mapy">✕ Zamknij planer</button></div>
-<iframe id="nt-integrated-route-iframe" title="Planer tras NORDIC TRAIL" data-src="./planner.html?theme=graphite&amp;v=20261202-14db292" referrerpolicy="same-origin"></iframe>
+<iframe id="nt-integrated-route-iframe" title="Planer tras NORDIC TRAIL" data-src="./planner.html?theme=graphite&amp;v=20261203-private-library" referrerpolicy="same-origin"></iframe>
 </section>
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script><script src="./place-search.js?v=7c999ca0"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.min.js"></script>
+<script src="./private-route-library.js?v=2"></script>
 <script>
 'use strict';
 (function(){
@@ -619,6 +620,21 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline-color:#F7F
   let db=null,seq=0,loggingIn=false;
   let markers=null,map=null;
   let activeUser=null,selectedPoint=null,selectionMarker=null,writingDraft=false,submittingDraft=false,movingPoint=false,editingDraft=null;
+  // Reuse the main map session; the planner must pass the expected account ID.
+  if(window.NTCreateRouteLibrary){
+    const library=window.NTCreateRouteLibrary(()=>({db,userId:activeUser?.id||null}));
+    window.NTPrivateRouteLibrary=Object.freeze({account:()=>activeUser?.id||null,list:library.list,save:library.save,get:library.get});
+  }
+  function setActiveUser(user){
+    const previous=activeUser?.id||null;
+    activeUser=user||null;
+    const owner=activeUser?.id||null;
+    if(previous!==owner){
+      const frame=el('nt-integrated-route-iframe');
+      try{frame.contentWindow?.NTAccountRouteSessionChanged?.(owner);}
+      catch(_){frame.src='about:blank';}
+    }
+  }
   let moderationBusy=false,adminVerifiedUserId=null;
   const pointStatuses={gate:['Otwarty','Zamknięty','Nieznany'],closed:['Przejezdna','Nieprzejezdna','Do sprawdzenia'],place:['Dostępne','Niedostępne']};
   const colours={gate:'#e5b65c',closed:'#ef7168',place:'#a8c68a'};
@@ -1153,7 +1169,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline-color:#F7F
       if(request!==seq)return;
       const user=response.data&&response.data.user;
       if(!user){
-        activeUser=null;clearSelection();el('my-points').replaceChildren();clearAdminQueue();
+        setActiveUser(null);clearSelection();el('my-points').replaceChildren();clearAdminQueue();
         el('moderation-result').hidden=true;
         show('draft-card',false);show('jump-mine-btn',false);show('login-card',true);show('account-card',false);
         message('login-status','Nie jesteś zalogowany.');
@@ -1161,13 +1177,13 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline-color:#F7F
       }
       const changed=activeUser?.id!==user.id;
       if(changed){clearSelection();el('my-points').replaceChildren();clearAdminQueue();el('moderation-result').hidden=true;}
-      activeUser=user;
+      setActiveUser(user);
       show('login-card',false);show('account-card',true);show('draft-card',true);show('jump-mine-btn',true);
       el('account-email').textContent='Zalogowano: '+(user.email||'konto testowe');
       void loadMyPoints(user,request);
       await checkRole(user);
     }catch(_error){
-      if(request===seq){activeUser=null;clearSelection();el('my-points').replaceChildren();clearAdminQueue();el('moderation-result').hidden=true;show('draft-card',false);show('jump-mine-btn',false);show('login-card',true);show('account-card',false);message('login-status','Nie udało się sprawdzić sesji.',true);}
+      if(request===seq){setActiveUser(null);clearSelection();el('my-points').replaceChildren();clearAdminQueue();el('moderation-result').hidden=true;show('draft-card',false);show('jump-mine-btn',false);show('login-card',true);show('account-card',false);message('login-status','Nie udało się sprawdzić sesji.',true);}
     }
   }
   function connect(key){
@@ -1179,7 +1195,8 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline-color:#F7F
       el('public-key').value='';
       show('setup-card',false);
       show('login-card',true);
-      db.auth.onAuthStateChange(event=>{
+      db.auth.onAuthStateChange((event,session)=>{
+        if(event==='SIGNED_OUT'||(activeUser&&session?.user?.id!==activeUser.id))setActiveUser(null);
         if(['SIGNED_IN','SIGNED_OUT','USER_UPDATED','INITIAL_SESSION'].includes(event))
           queueMicrotask(()=>{void updateSession();});
       });
@@ -1208,7 +1225,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline-color:#F7F
   });
   el('logout-btn').addEventListener('click',async()=>{
     if(!db||moderationBusy)return;
-    activeUser=null;clearSelection();el('my-points').replaceChildren();clearAdminQueue();el('moderation-result').hidden=true;show('draft-card',false);show('jump-mine-btn',false);
+    setActiveUser(null);clearSelection();el('my-points').replaceChildren();clearAdminQueue();el('moderation-result').hidden=true;show('draft-card',false);show('jump-mine-btn',false);
     const r=await db.auth.signOut({scope:'local'});
     if(r.error)message('role-status','Nie udało się potwierdzić wylogowania.',true);
     await updateSession();
