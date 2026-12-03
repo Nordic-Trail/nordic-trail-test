@@ -240,14 +240,15 @@ html.nt-embedded .nt-map-tool-panel{top:calc(72px + env(safe-area-inset-top));ma
 #trips-dialog[open]{display:flex;flex-direction:column;overflow:hidden;gap:8px}
 #trips-dialog h2{flex:none;margin:0 0 4px}
 #nt-trips-scroll{min-height:0;display:flex;flex-direction:column;gap:8px;overflow:hidden}
-.nt-trips-section{min-height:0;display:flex;flex-direction:column;gap:4px;flex:0 1 auto}
-.nt-trips-section[data-expanded="true"]{overflow:hidden}
+.nt-trips-section{min-height:0;display:flex;flex-direction:column;gap:4px;flex:0 0 auto}
+.nt-trips-section[data-expanded="true"]{overflow:hidden;flex:0 1 auto}
+#trips-dialog-title:focus{outline:none}
 .nt-trips-heading{display:flex;align-items:center;gap:8px;text-align:left;width:100%;flex:none;min-height:48px;padding:10px;font-size:14px}
 .nt-trips-heading .nt-trips-heading-title{flex:1;min-width:0;white-space:normal;overflow-wrap:anywhere}
 .nt-trips-heading .nt-trips-count{font-variant-numeric:tabular-nums;font-size:13px;font-weight:600;min-width:18px;text-align:center}
 .nt-trips-chevron{width:16px;height:16px;flex:none;transition:transform .15s}
 .nt-trips-heading[aria-expanded="true"] .nt-trips-chevron{transform:rotate(180deg)}
-.nt-trips-content{min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.nt-trips-content{min-height:0;flex:0 1 auto;overflow-y:auto;overscroll-behavior:contain}
 .nt-trips-content>p{margin:8px 0}
 #nt-trips-scroll-hint{margin:0}
 #trips-dialog #named-routes-list,#nt-account-routes-list{list-style:none;padding:0;margin:8px 0;max-height:none;overflow:visible;display:grid;gap:8px}
