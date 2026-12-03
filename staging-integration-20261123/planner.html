@@ -250,7 +250,7 @@ html.nt-embedded .nt-map-tool-panel{top:calc(72px + env(safe-area-inset-top));ma
 .nt-trips-heading[aria-expanded="true"] .nt-trips-chevron{transform:rotate(180deg)}
 .nt-trips-content{min-height:0;flex:0 1 auto;overflow-y:auto;overscroll-behavior:contain}
 .nt-trips-content>p{margin:8px 0}
-#nt-trips-scroll-hint{margin:0}
+#nt-trips-scroll-hint{margin:0;width:100%}
 #trips-dialog #named-routes-list,#nt-account-routes-list{list-style:none;padding:0;margin:8px 0;max-height:none;overflow:visible;display:grid;gap:8px}
 #nt-account-routes-list li{display:grid;gap:8px;background:#294633;padding:9px;border-radius:9px;min-width:0}
 html[data-nt-theme="graphite"] #nt-account-routes-list li{background:#354944}
@@ -2254,16 +2254,21 @@ function setTripsSection(key){
   root.dataset.expanded=String(open);toggle.setAttribute('aria-expanded',String(open));content.hidden=!open;
   if(open)content.scrollTop=0;
  }
+ const hint=el('nt-trips-scroll-hint'),scroll=activeTripsContent();
+ hint.hidden=true;hint.disabled=true;
+ if(scroll)scroll.after(hint);
  requestAnimationFrame(updateTripsScrollHint);
 }
 function updateTripsScrollHint(){
  const scroll=activeTripsContent(),hint=el('nt-trips-scroll-hint');
- const more=!!scroll&&scroll.scrollHeight-scroll.clientHeight>4;
+ if(!scroll||!el('trips-dialog').open){hint.hidden=true;hint.disabled=true;return;}
+ if(hint.parentElement!==scroll.parentElement){hint.hidden=true;scroll.after(hint);}
+ // Measure overflow without the indicator's own height, avoiding self-created overflow.
+ const reserved=hint.hidden?0:hint.offsetHeight+(parseFloat(getComputedStyle(scroll.parentElement).rowGap)||0);
+ const more=scroll.scrollHeight-scroll.clientHeight-reserved>4;
+ hint.hidden=!more;hint.disabled=!more;
  const bottom=more&&scroll.scrollTop+scroll.clientHeight>=scroll.scrollHeight-4;
- const visible=el('trips-dialog').open&&more;
- hint.style.visibility=visible?'visible':'hidden';
- hint.disabled=!visible;
- hint.setAttribute('aria-controls',scroll?.id||'nt-trips-scroll');
+ hint.setAttribute('aria-controls',scroll.id);
  el('nt-trips-scroll-arrow').textContent=bottom?'⌃':'⌄';
  el('nt-trips-scroll-label').textContent=bottom?'Wróć na górę':'Więcej poniżej';
 }
@@ -2272,7 +2277,6 @@ for(const key of ['local','account']){
  toggle.addEventListener('click',()=>setTripsSection(toggle.getAttribute('aria-expanded')==='true'?null:key));
  content.addEventListener('scroll',updateTripsScrollHint,{passive:true});
 }
-el('nt-trips-scroll-hint').hidden=false;
 el('nt-trips-scroll-hint').addEventListener('click',()=>{
  const scroll=activeTripsContent();if(!scroll)return;
  const bottom=scroll.scrollTop+scroll.clientHeight>=scroll.scrollHeight-4;
