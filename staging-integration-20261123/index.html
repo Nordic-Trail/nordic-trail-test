@@ -580,6 +580,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline-color:#F7F
 </section>
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script><script src="./place-search.js?v=7c999ca0"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.min.js"></script>
+<script src="./private-route-library.js?v=1"></script>
 <script>
 'use strict';
 (function(){
@@ -619,6 +620,11 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline-color:#F7F
   let db=null,seq=0,loggingIn=false;
   let markers=null,map=null;
   let activeUser=null,selectedPoint=null,selectionMarker=null,writingDraft=false,submittingDraft=false,movingPoint=false,editingDraft=null;
+  // Reuse the main map session; the planner must pass the expected account ID.
+  if(window.NTCreateRouteLibrary){
+    const library=window.NTCreateRouteLibrary(()=>({db,userId:activeUser?.id||null}));
+    window.NTPrivateRouteLibrary=Object.freeze({account:()=>activeUser?.id||null,list:library.list,save:library.save});
+  }
   let moderationBusy=false,adminVerifiedUserId=null;
   const pointStatuses={gate:['Otwarty','Zamknięty','Nieznany'],closed:['Przejezdna','Nieprzejezdna','Do sprawdzenia'],place:['Dostępne','Niedostępne']};
   const colours={gate:'#e5b65c',closed:'#ef7168',place:'#a8c68a'};
