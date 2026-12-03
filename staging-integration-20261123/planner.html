@@ -236,7 +236,20 @@ html.nt-embedded .nt-map-tool-panel{top:calc(72px + env(safe-area-inset-top));ma
 .nt-danger:disabled{opacity:.45}
 #quick-delete-route,#delete-point{width:100%;margin-top:7px}
 #named-routes-list li{display:grid;gap:8px}
-#named-routes-list .nt-route-name{display:block;text-align:left;width:100%;white-space:normal;overflow-wrap:anywhere;background:transparent;border:0;padding:4px 0;color:#f1f4e9}
+#trips-dialog .nt-route-name{display:block;overflow-wrap:anywhere;font-weight:700;line-height:1.35;color:#f1f4e9;margin:0 0 3px}
+#trips-dialog[open]{display:flex;flex-direction:column;overflow:hidden;gap:8px}
+#trips-dialog h2{flex:none;margin:0 0 4px}
+#nt-trips-scroll{min-height:0;overflow-y:auto;overscroll-behavior:contain}
+#trips-dialog #named-routes-list,#nt-account-routes-list{list-style:none;padding:0;margin:8px 0;max-height:none;overflow:visible;display:grid;gap:8px}
+#nt-account-routes-list li{display:grid;gap:8px;background:#294633;padding:9px;border-radius:9px;min-width:0}
+html[data-nt-theme="graphite"] #nt-account-routes-list li{background:#354944}
+#nt-account-routes-list small{display:block;color:#c2d3c2}
+#nt-trips-scroll-hint{flex:none;min-height:30px;padding:2px 8px;display:flex;align-items:center;justify-content:center;gap:6px;background:transparent;color:inherit;border:0;font-size:12px}
+#nt-trips-scroll-hint[hidden],#trips-dialog [hidden],#nt-context-files>[hidden]{display:none!important}
+#close-trips-dialog{flex:none}
+#trips-dialog .nt-route-list-actions button{min-height:48px}
+#trips-dialog .nt-route-copy{width:100%;min-height:40px}
+#nt-account-routes-refresh{width:100%}
 .nt-route-list-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
 .nt-route-list-actions button{width:100%;min-width:0}
 @media(max-width:800px){#quick-point{line-height:1.15;white-space:normal}#quick-delete-route{min-height:44px}}
@@ -470,7 +483,7 @@ html[data-nt-theme="graphite"] .nt-dialog{border-color:rgba(195,211,200,.90)}
 <dialog id="working-recovery-dialog" class="nt-dialog" aria-labelledby="working-recovery-title"><h2 id="working-recovery-title">Niezapisana wyprawa</h2><p id="working-recovery-info"></p><div class="buttons"><button type="button" id="working-recover">Przywróć wyprawę</button><button type="button" class="secondary" id="working-discard">Odrzuć zapis roboczy</button></div></dialog>
 <dialog id="nt-insert-point-dialog" class="nt-dialog" aria-labelledby="nt-insert-point-title"><h2 id="nt-insert-point-title">Punkt pośredni</h2><p>Wskaż, pomiędzy które punkty trasy wstawić wybrane miejsce.</p><label for="nt-insert-between">Wstaw pomiędzy</label><select id="nt-insert-between" style="width:100%;margin-bottom:12px"></select><p id="nt-insert-note" class="hint" role="status" hidden></p><div class="buttons"><button type="button" id="nt-insert-confirm">Dodaj punkt</button><button type="button" id="nt-insert-cancel" class="secondary">Anuluj</button></div></dialog>
 <dialog id="nt-library-dialog" class="nt-dialog" aria-labelledby="nt-library-title"><h2 id="nt-library-title">Moja biblioteka</h2><button type="button" class="secondary nt-library-item" id="nt-library-routes"><svg class="ui-icon" aria-hidden="true"><use href="#nt-folder"/></svg><span><strong>Moje trasy</strong><small>Zapisane wyprawy</small></span><span aria-hidden="true">›</span></button><button type="button" class="secondary nt-library-item" disabled><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><span><strong>Moje miejsca</strong><small>W przygotowaniu</small></span></button><button id="nt-library-close" type="button" class="secondary" style="width:100%">Zamknij</button></dialog>
-<dialog id="trips-dialog" class="nt-dialog" aria-labelledby="trips-dialog-title"><h2 id="trips-dialog-title">Moje trasy</h2><p>Trasy i ręczne szkice zapisane w tej przeglądarce.</p><ul id="named-routes-list"></ul><section id="nt-account-routes" hidden><h3>Trasy na koncie</h3><p id="nt-account-routes-status" role="status" aria-live="polite"></p><ul id="nt-account-routes-list"></ul><button id="nt-account-routes-refresh" type="button" class="secondary">Odśwież trasy na koncie</button></section><button id="close-trips-dialog" type="button" class="secondary" style="width:100%">Zamknij</button></dialog>
+<dialog id="trips-dialog" class="nt-dialog" aria-labelledby="trips-dialog-title"><h2 id="trips-dialog-title" tabindex="-1">Moje trasy</h2><div id="nt-trips-scroll"><h3>Trasy na urządzeniu</h3><p>Trasy i ręczne szkice zapisane w tej przeglądarce.</p><ul id="named-routes-list"></ul><section id="nt-account-routes" hidden><h3>Trasy na koncie</h3><p id="nt-account-routes-status" role="status" aria-live="polite"></p><ul id="nt-account-routes-list"></ul><button id="nt-account-routes-refresh" type="button" class="secondary">Odśwież trasy na koncie</button></section></div><button id="nt-trips-scroll-hint" type="button" aria-controls="nt-trips-scroll" hidden><span id="nt-trips-scroll-arrow" aria-hidden="true">⌄</span><span id="nt-trips-scroll-label">Więcej poniżej</span></button><button id="close-trips-dialog" type="button" class="secondary" style="width:100%">Zamknij</button></dialog>
 <main><section class="map-section" aria-label="Mapa planowania"><div class="map-area"><div id="map"></div><nav id="nt-planner-map-tools" class="nt-map-tools" aria-label="Narzędzia mapy">
 <button id="nt-plan-layers-btn" type="button" class="nt-tool-tile" title="Warstwy" aria-label="Warstwy" aria-controls="nt-plan-layers-box" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/></svg></button>
 <button id="nt-plan-tools-btn" type="button" class="nt-tool-tile" title="Narzędzia i biblioteka" aria-label="Narzędzia i biblioteka" aria-controls="nt-plan-menu-box" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
@@ -715,6 +728,7 @@ function syncModeTiles(){
 function setDesktopPanel(collapsed){const root=el('planner-sheet').parentElement,button=el('nt-desktop-panel-toggle');root.dataset.desktopCollapsed=String(collapsed);button.setAttribute('aria-expanded',String(!collapsed));button.setAttribute('aria-label',collapsed?'Rozwiń panel planera':'Zwiń panel planera');button.title=button.getAttribute('aria-label');updateFitVisibility();}
 el('nt-desktop-panel-toggle').addEventListener('click',()=>setDesktopPanel(el('planner-sheet').parentElement.dataset.desktopCollapsed!=='true'));
 function setSheet(level,preserveHeight=false){
+ if(level==='expanded')window.NTPlannerSearchBridge?.hidePanels?.();
  if(level==='expanded'&&window.matchMedia('(min-width:801px)').matches)setDesktopPanel(false);
  const sheet=el('planner-sheet');
  if(!preserveHeight)sheet.style.removeProperty('--nt-sheet-height');
@@ -751,7 +765,8 @@ function updateQuick(){
  // Contextual presentation only: retain all route, history and storage handlers.
  const hasPoints=trip.waypoints.length>0,editing=!el('trip-edit-section').hidden;
  const guide=el('nt-edit-route-guide');
- guide.hidden=!complete||busy||picking||!!selected||!!activeGapDraft||editing;
+ guide.hidden=!!accountRouteOwner||!complete||busy||picking||!!selected||!!activeGapDraft||editing;
+  el('toggle-trip-editor').hidden=!!accountRouteOwner;el('quick-done').hidden=!!accountRouteOwner;
  guide.dataset.warning=String(gaps||!done);
  el('nt-edit-route-guide-status').textContent=gaps?'Trasa wymaga sprawdzenia':done?'Trasa wyznaczona':'Szkic trasy';
  const prompt=busy?'Obliczanie trasy…':activeGapDraft?'Uzupełnij brakujący fragment.':selected?'Edytuj wybrany punkt.':picking?(pendingKind==='insert'?'Wskaż punkt pośredni na mapie.':pendingKind==='start'?'Wskaż punkt początkowy na mapie.':pendingKind==='finish'?'Wskaż cel na mapie.':pendingKind==='stop'&&trip.waypoints.length>1?'Dodaj kolejny punkt lub wybierz Cel.':'Wskaż miejsce na mapie.'):editing?'Wybierz Punkt pośredni lub edytuj istniejący punkt.':complete?(gaps?'Sprawdź brakujące fragmenty trasy.':done?'Trasa gotowa.':'Trasa pozostaje szkicem.'):!activeMode?'Wybierz Samochód lub Pieszo.':!hasPoints?'Wybierz Start.':'Wybierz Punkt pośredni lub Cel.';
@@ -2189,7 +2204,12 @@ async function refreshAccountRoutes(){
   if(request!==accountLibraryRequest||accountLibraryId()!==owner||!el('trips-dialog').open)return;
   for(const item of items){
    const li=document.createElement('li'),name=document.createElement('strong');
-   name.textContent=item.name;const openBtn=button('Otwórz',()=>{void openAccountRoute(item.id,owner,openBtn);});li.append(name,openBtn);list.append(li);
+   name.className='nt-route-name';name.textContent=item.name;
+    const date=document.createElement('small'),detail=document.createElement('div'),actions=document.createElement('div');
+    date.textContent=new Date(item.updatedAt||item.createdAt).toLocaleString('pl-PL')+' · ręczne szkice: '+(Array.isArray(item.manualGaps)?item.manualGaps.length:0);
+    const openBtn=button('Otwórz',()=>{void openAccountRoute(item.id,owner,openBtn);});
+openBtn.className='nt-route-open';openBtn.insertAdjacentHTML('afterbegin','<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19V5h6l2 2h10v3M3 19l4-9h15l-4 9Z"/></svg>');
+    actions.className='nt-route-list-actions';actions.append(openBtn);detail.append(name,date);li.append(detail,actions);list.append(li);
   }
   status.textContent=items.length?'Zapisano na koncie: '+items.length+'. Otwieranie w trybie podglądu testowego.':'Nie masz jeszcze tras zapisanych na koncie.';
  }catch(_){
@@ -2212,6 +2232,24 @@ async function copyRouteToAccount(id,btn,owner){
  }catch(_){if(accountLibraryId()===owner)showToast('Nie potwierdzono zapisu na koncie. Lokalna trasa pozostała bez zmian.',true);}
  finally{btn.disabled=false;}
 }
+function updateTripsScrollHint(){
+ const scroll=el('nt-trips-scroll'),hint=el('nt-trips-scroll-hint');
+ const more=scroll.scrollHeight-scroll.clientHeight>4;
+ const bottom=scroll.scrollTop+scroll.clientHeight>=scroll.scrollHeight-4;
+ const visible=el('trips-dialog').open&&more;
+ hint.style.visibility=visible?'visible':'hidden';
+ hint.disabled=!visible;
+ el('nt-trips-scroll-arrow').textContent=bottom?'⌃':'⌄';
+ el('nt-trips-scroll-label').textContent=bottom?'Wróć na górę':'Więcej poniżej';
+}
+el('nt-trips-scroll-hint').hidden=false;
+el('nt-trips-scroll').addEventListener('scroll',updateTripsScrollHint,{passive:true});
+el('nt-trips-scroll-hint').addEventListener('click',()=>{
+ const scroll=el('nt-trips-scroll'),bottom=scroll.scrollTop+scroll.clientHeight>=scroll.scrollHeight-4;
+ scroll.scrollBy({top:bottom?-scroll.scrollHeight:Math.max(100,scroll.clientHeight*.8),behavior:'smooth'});
+});
+if(window.ResizeObserver){const observer=new ResizeObserver(updateTripsScrollHint);for(const id of ['nt-trips-scroll','named-routes-list','nt-account-routes'])observer.observe(el(id));}
+window.addEventListener('resize',updateTripsScrollHint);
 el('nt-account-routes-refresh').addEventListener('click',()=>{void refreshAccountRoutes();});
 el('trips-dialog').addEventListener('close',()=>{accountLibraryRequest++;el('nt-account-routes-list').replaceChildren();el('nt-account-routes').hidden=true;});
 function showMyRoutes(){
@@ -2221,8 +2259,8 @@ function showMyRoutes(){
   ul.replaceChildren();
   if(!archive.items.length){const li=document.createElement('li');li.textContent='Nie masz jeszcze zapisanych tras.';ul.appendChild(li);}
   for(const item of archive.items){
-   const li=document.createElement('li'),detail=document.createElement('div'),name=button(item.name,()=>loadNamedRoute(item.id)),date=document.createElement('small'),actions=document.createElement('div');
-   name.className='nt-route-name';date.textContent=new Date(item.updatedAt||item.createdAt).toLocaleString('pl-PL')+' · ręczne szkice: '+(Array.isArray(item.manualGaps)?item.manualGaps.length:0)+(currentRouteId===item.id?' · aktualna':'');
+   const li=document.createElement('li'),detail=document.createElement('div'),name=document.createElement('strong'),date=document.createElement('small'),actions=document.createElement('div');
+   name.className='nt-route-name';name.textContent=item.name;date.textContent=new Date(item.updatedAt||item.createdAt).toLocaleString('pl-PL')+' · ręczne szkice: '+(Array.isArray(item.manualGaps)?item.manualGaps.length:0)+(currentRouteId===item.id?' · aktualna':'');
    const openBtn=button('Otwórz',()=>loadNamedRoute(item.id)),editBtn=button('Edytuj',()=>loadNamedRoute(item.id,true)),deleteBtn=button('Usuń',()=>deleteNamedRoute(item.id));
    openBtn.className='nt-route-open';openBtn.insertAdjacentHTML('afterbegin','<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19V5h6l2 2h10v3M3 19l4-9h15l-4 9Z"/></svg>');
    editBtn.insertAdjacentHTML('afterbegin','<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l5-1 12-12-4-4L5 15Z"/></svg>');
@@ -2230,10 +2268,10 @@ function showMyRoutes(){
    deleteBtn.className='nt-danger';deleteBtn.insertAdjacentHTML('afterbegin','<svg class="ui-icon" aria-hidden="true"><use href="#nt-trash"/></svg>');
    actions.className='nt-route-list-actions';actions.append(openBtn,editBtn,deleteBtn);detail.append(name,date);li.append(detail,actions);
    const owner=accountLibraryId();
-   if(owner){const copy=button('Zapisz na koncie',()=>{void copyRouteToAccount(item.id,copy,owner);});li.append(copy);}
+   if(owner){const copy=button('Zapisz na koncie',()=>{void copyRouteToAccount(item.id,copy,owner);});copy.className='nt-route-copy';li.append(copy);}
    ul.appendChild(li);
   }
-  if(!el('trips-dialog').open)el('trips-dialog').showModal();
+  if(!el('trips-dialog').open){el('trips-dialog').showModal();el('nt-trips-scroll').scrollTop=0;el('trips-dialog-title').focus({preventScroll:true});}requestAnimationFrame(updateTripsScrollHint);
   void refreshAccountRoutes();
  }catch(e){showToast('Nie udało się odczytać tras: '+String(e.message||e),true);}
 }
