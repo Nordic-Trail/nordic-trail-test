@@ -42,3 +42,40 @@ test('changed account ignores in-flight result',async()=>{const {ctx,calls}=fixt
 test('private draft never touches local recovery storage',()=>{const {ctx,calls}=fixture();ctx.syncWorkingDraft();assert.deepEqual(calls,[['unload',true]])});
 test('new route after private edit requires discard confirmation',()=>{assert.match(part('function startNewTrip()','el(\'quick-new-trip\').addEventListener'),/if\(accountRouteOwner\)\{if\(hasWorkingChanges\(\)&&!confirm\(/)});
 test('closing planner respects conflict dialog and private dirty state',()=>{assert.match(part('function preparePlannerClose()','function requestPlannerExit()'),/account-conflict-dialog/);assert.match(part('function hasWorkingChanges()','function workingBeforeUnload'),/accountEditing&&/);});
+
+test('account preview blocks direct editing commands',()=>{
+ const {ctx}=fixture();
+ ctx.accountEditing=false;
+ for(const name of ['chooseMode','beginWaypoint','stepHistory','removeWaypoint']){
+  const start=planner.indexOf('function '+name+'('),end=planner.indexOf('\n}',start);
+  assert.ok(start>=0&&end>start,name);
+  vm.runInContext(planner.slice(start,end+2),ctx);
+ }
+ // No dependencies for mutations are installed: any attempt to edit fails this test.
+ const undo=[{}],redo=[];
+ ctx.chooseMode('drive');ctx.beginWaypoint('stop');ctx.stepHistory(undo,redo,'test');ctx.removeWaypoint('point1');
+ assert.equal(undo.length,1);assert.equal(redo.length,0);
+});
+test('account preview identifies mode and hides mutation controls',()=>{
+ const quick=part('function updateQuick()','function chooseMode(');
+ assert.match(quick,/dataset\.accountPreview=String\(preview\)/);
+ assert.match(quick,/preview\?'Podgląd trasy'/);
+ assert.match(quick,/preview\?'Aby zmienić trasę/);
+ const css=part('/* Account preview shows information','display:none!important}');
+ for(const selector of ['#route-modes','.quick-actions','#quick-undo','#quick-redo','#quick-done','#toggle-trip-editor','#quick-parking-action','#quick-return-tools','#route-compute-options','#advanced-route']){
+  assert.ok(css.includes('#planner-sheet[data-account-preview="true"] '+selector),selector);
+ }
+ for(const selector of ['#quick-export','#summary-section','#point-list-section'])assert.ok(!css.includes(selector),selector);
+});
+test('point list and map mutations are guarded in preview',()=>{
+ const refresh=part('function refresh()','function modify(');
+ assert.match(refresh,/if\(!accountReadOnly\(\)\)row\.appendChild\(button\('Edytuj'/);
+ assert.match(refresh,/if\(!accountReadOnly\(\)\)\{\s*actions\.appendChild\(button\('↑'/);
+ assert.match(refresh,/actions\.appendChild\(button\('Pokaż na mapie'/);
+ assert.match(planner,/const canDrag=!accountReadOnly\(\)&&/);
+ assert.match(part('function renderEndpointAudit(','function routeOverviewBounds('),/if\(!accountReadOnly\(\)\)\{\s*const control=/);
+});
+test('account edit button uses the same pencil as local library',()=>{
+ const account=part('async function refreshAccountRoutes()','async function copyRouteToAccount(');
+ assert.match(account,/editBtn\.insertAdjacentHTML\('afterbegin','<svg[^']+m15 5 4 4M4 20l5-1 12-12-4-4L5 15Z/);
+});
