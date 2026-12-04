@@ -433,7 +433,19 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline-color:#F7F
 #nt-account-dialog input{background:#20372a;color:#fff}
 #nt-account-dialog button[type="submit"]{background:#626e36;color:#fff}
 #nt-account-dialog [hidden]{display:none!important}
-</style><style>.nt-search-results{display:grid;gap:6px;margin-top:8px}.nt-search-results button.nt-search-result{display:block;width:100%;margin:0;text-align:left;padding:9px 10px;overflow-wrap:anywhere;min-height:44px}.nt-search-result small{display:block;font-size:11px;font-weight:400;margin-top:4px}.nt-map-search-panel a{color:inherit;text-decoration:underline}</style><style>#nt-main-search-panel{top:calc(72px + env(safe-area-inset-top));max-height:min(70dvh,calc(100dvh - 84px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));background:linear-gradient(rgba(67,91,85,.30),rgba(67,91,85,.30)),rgba(9,24,17,.43);border-color:rgba(195,211,200,.90);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}#nt-main-search-panel .nt-search-heading button{flex:0 0 44px;width:44px;height:44px;min-width:44px;min-height:44px;background:rgba(82,104,97,.72);color:#F7F9F6;font-size:24px;line-height:1;border:1px solid rgba(195,211,200,.70);border-radius:9px}</style><style>#map-section .nt-map-tools #nt-open-planner-btn{position:absolute;right:calc(200% + 18px);top:0;display:grid;place-items:center;background:rgba(98,109,53,.85);margin:0;padding:0;width:46px;min-width:46px;height:46px;min-height:46px}#map-section .nt-map-tools #nt-open-planner-btn svg{width:24px;height:24px}</style></head>
+</style><style>.nt-search-results{display:grid;gap:6px;margin-top:8px}.nt-search-results button.nt-search-result{display:block;width:100%;margin:0;text-align:left;padding:9px 10px;overflow-wrap:anywhere;min-height:44px}.nt-search-result small{display:block;font-size:11px;font-weight:400;margin-top:4px}.nt-map-search-panel a{color:inherit;text-decoration:underline}</style><style>#nt-main-search-panel{top:calc(72px + env(safe-area-inset-top));max-height:min(70dvh,calc(100dvh - 84px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));background:linear-gradient(rgba(67,91,85,.30),rgba(67,91,85,.30)),rgba(9,24,17,.43);border-color:rgba(195,211,200,.90);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}#nt-main-search-panel .nt-search-heading button{flex:0 0 44px;width:44px;height:44px;min-width:44px;min-height:44px;background:rgba(82,104,97,.72);color:#F7F9F6;font-size:24px;line-height:1;border:1px solid rgba(195,211,200,.70);border-radius:9px}</style><style>#map-section .nt-map-tools #nt-open-planner-btn{position:absolute;right:calc(200% + 18px);top:0;display:grid;place-items:center;background:rgba(98,109,53,.85);margin:0;padding:0;width:46px;min-width:46px;height:46px;min-height:46px}#map-section .nt-map-tools #nt-open-planner-btn svg{width:24px;height:24px}</style><style id="nt-scroll-cues-style">
+/* Consistent disclosure and scroll cues; neither changes the scroll range. */
+summary{position:relative;list-style:none;padding-inline-end:36px!important;min-height:44px}
+summary::-webkit-details-marker{display:none}
+summary::marker{content:''}
+summary::after,.nt-accordion>summary::after{content:'';position:absolute;right:13px;top:50%;width:13px;height:13px;box-sizing:border-box;border-right:2.5px solid currentColor;border-bottom:2.5px solid currentColor;transform:translateY(-70%) rotate(45deg);pointer-events:none}
+details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transform:translateY(-30%) rotate(225deg)}
+.nt-disclosure-arrow,.nt-trips-chevron{width:24px!important;height:24px!important;flex:none}
+.sheet-chevron,#nt-trips-scroll-arrow{font-size:28px;line-height:28px}
+.nt-scroll-edge{position:fixed;z-index:2400;width:38px;height:32px;display:grid;place-items:center;box-sizing:border-box;pointer-events:none;user-select:none;background:rgba(37,51,47,.87);color:#f7f9f6;border:1px solid rgba(195,211,200,.9);border-radius:16px;box-shadow:0 2px 6px #0005;margin:0;padding:0}
+.nt-scroll-edge[hidden]{display:none!important}
+.nt-scroll-edge svg{width:28px;height:28px;display:block}
+</style></head>
 <body>
 <header><strong>NORDIC TRAIL</strong><small>STAGING</small></header>
 <main>
@@ -496,7 +508,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline-color:#F7F
 <button type="button" id="back-to-map-btn" class="secondary">← Mapa</button>
 </nav>
 <div id="nt-workspace-scroll" role="region" aria-label="Zawartość panelu narzędzi" tabindex="0">
-<button type="button" class="secondary nt-account-entry" id="nt-account-entry" aria-haspopup="dialog" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path id="nt-account-entry-icon" d="M20 21v-2a7 7 0 0 0-7-7h-2a7 7 0 0 0-7 7v2M12 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8"/></svg><span id="nt-account-entry-label" role="status">Sprawdzanie sesji…</span><span aria-hidden="true">›</span></button>
+<button type="button" class="secondary nt-account-entry" id="nt-account-entry" aria-haspopup="dialog" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path id="nt-account-entry-icon" d="M20 21v-2a7 7 0 0 0-7-7h-2a7 7 0 0 0-7 7v2M12 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8"/></svg><span id="nt-account-entry-label" role="status">Sprawdzanie sesji…</span><svg class="nt-disclosure-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
 <section class="card" id="setup-card">
 <h2>Połączenie STAGING</h2>
 <p class="hint">Połączenie ze STAGING jest konfigurowane automatycznie. Ręczne wprowadzenie publicznego klucza <code>sb_publishable_...</code> jest opcją awaryjną.</p>
@@ -613,7 +625,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline-color:#F7F
 <!-- Only for integration testing: original map/auth remain unchanged. -->
 <section id="nt-integrated-route-overlay" role="dialog" aria-modal="true" aria-label="Planowanie trasy NORDIC TRAIL" hidden>
 <div class="nt-integrated-route-head"><div><strong>Planowanie trasy</strong><small>Test integracyjny · zapis lokalny · dostępność niepotwierdzona</small></div><button type="button" id="nt-close-planner-btn" aria-label="Zamknij planer i wróć do mapy">✕ Zamknij planer</button></div>
-<iframe id="nt-integrated-route-iframe" title="Planer tras NORDIC TRAIL" data-src="./planner.html?theme=graphite&amp;v=20261204-account-route-edit-ui6" referrerpolicy="same-origin"></iframe>
+<iframe id="nt-integrated-route-iframe" title="Planer tras NORDIC TRAIL" data-src="./planner.html?theme=graphite&amp;v=20261204-account-route-edit-ui7" referrerpolicy="same-origin"></iframe>
 </section>
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script><script src="./place-search.js?v=7c999ca0"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.min.js"></script>
@@ -1873,5 +1885,70 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline-color:#F7F
 <li class="nt-legend-entry"><span class="nt-legend-pin" aria-hidden="true"><span class="nt-osm-pin bike"><span><svg class="nt-osm-symbol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="17.5" r="3.2"/><circle cx="18.5" cy="17.5" r="3.2"/><path d="M5.5 17.5l4.2-9h4.5l4.3 9h-6.8L9.7 8.5M8.7 6h3M15.5 6.5H18"/></svg></span></span></span><span class="nt-legend-copy"><strong>Droga rowerowa</strong><small>OSM cycleway — głównie dla rowerzystów</small></span></li>
 <li class="nt-legend-entry"><span class="nt-legend-pin" aria-hidden="true"><span class="nt-osm-pin trail"><span><svg class="nt-osm-symbol" viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" stroke="none" d="M17.9 2.8 C12.1 2.6 9.2 4.3 10.1 6 C10.9 7.5 17.9 8.4 18.5 11.1 C19.1 13.8 12.3 15 11.6 17 C10.8 19 14.8 20.3 19.2 22 L18.6 23 H6.4 C3.8 20.2 3.4 17.3 6.1 15 C8.6 12.9 15.4 12.4 15 10.3 C14.7 8.6 8.4 7.7 8.2 5.7 C7.9 3.5 12.8 2.2 17.9 2.8 Z"/></svg></span></span></span><span class="nt-legend-copy"><strong>Ścieżka</strong><small>OSM path — ścieżka o ogólnym przeznaczeniu</small></span></li></ul><p>Dane OSM nie potwierdzają prawa dostępu ani oznakowanego szlaku.</p><h3>Punkty NORDIC TRAIL</h3><ul class="nt-legend-list"><li class="nt-legend-entry"><span class="nt-legend-dot gate" aria-hidden="true"></span><span class="nt-legend-copy"><strong>Szlaban</strong><small>Status w karcie punktu NT</small></span></li>
 <li class="nt-legend-entry"><span class="nt-legend-dot closed" aria-hidden="true"></span><span class="nt-legend-copy"><strong>Droga / ograniczenie</strong><small>Status w karcie punktu NT</small></span></li>
-<li class="nt-legend-entry"><span class="nt-legend-dot place" aria-hidden="true"></span><span class="nt-legend-copy"><strong>Miejsce</strong><small>Status w karcie punktu NT</small></span></li></ul><p>Kolor kółka oznacza rodzaj punktu, nie aktualny status. Zatwierdzenie przez moderatora nie oznacza kontroli terenowej.</p></div></dialog><script>(function(){'use strict';const button=document.getElementById('nt-legend-open'),dialog=document.getElementById('nt-map-legend'),close=document.getElementById('nt-legend-close');button.addEventListener('click',()=>{if(dialog.open)return;dialog.showModal();button.setAttribute('aria-expanded','true');close.focus();});close.addEventListener('click',()=>dialog.close());dialog.addEventListener('click',e=>{if(e.target!==dialog)return;const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();});dialog.addEventListener('close',()=>{button.setAttribute('aria-expanded','false');button.focus();});})();</script><script>(function(){'use strict';const key='nt-account-edit-preview-20261204:nt-staging-routing-consent-v1',input=document.getElementById('nt-main-route-consent'),status=document.getElementById('nt-main-consent-status');function sync(){try{input.checked=localStorage.getItem(key)==='granted';input.disabled=false;status.textContent='';}catch(_){input.checked=false;input.disabled=true;status.textContent='Zapis ustawienia jest niedostępny w tej przeglądarce.';}}sync();input.addEventListener('change',()=>{try{if(input.checked)localStorage.setItem(key,'granted');else localStorage.removeItem(key);sync();}catch(_){sync();status.textContent='Nie udało się zapisać ustawienia.';}});window.addEventListener('storage',e=>{if(e.key===key||e.key===null)sync();});window.addEventListener('pageshow',sync);})();</script></body>
+<li class="nt-legend-entry"><span class="nt-legend-dot place" aria-hidden="true"></span><span class="nt-legend-copy"><strong>Miejsce</strong><small>Status w karcie punktu NT</small></span></li></ul><p>Kolor kółka oznacza rodzaj punktu, nie aktualny status. Zatwierdzenie przez moderatora nie oznacza kontroli terenowej.</p></div></dialog><script>(function(){'use strict';const button=document.getElementById('nt-legend-open'),dialog=document.getElementById('nt-map-legend'),close=document.getElementById('nt-legend-close');button.addEventListener('click',()=>{if(dialog.open)return;dialog.showModal();button.setAttribute('aria-expanded','true');close.focus();});close.addEventListener('click',()=>dialog.close());dialog.addEventListener('click',e=>{if(e.target!==dialog)return;const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();});dialog.addEventListener('close',()=>{button.setAttribute('aria-expanded','false');button.focus();});})();</script><script>(function(){'use strict';const key='nt-account-edit-preview-20261204:nt-staging-routing-consent-v1',input=document.getElementById('nt-main-route-consent'),status=document.getElementById('nt-main-consent-status');function sync(){try{input.checked=localStorage.getItem(key)==='granted';input.disabled=false;status.textContent='';}catch(_){input.checked=false;input.disabled=true;status.textContent='Zapis ustawienia jest niedostępny w tej przeglądarce.';}}sync();input.addEventListener('change',()=>{try{if(input.checked)localStorage.setItem(key,'granted');else localStorage.removeItem(key);sync();}catch(_){sync();status.textContent='Nie udało się zapisać ustawienia.';}});window.addEventListener('storage',e=>{if(e.key===key||e.key===null)sync();});window.addEventListener('pageshow',sync);})();</script>
+<script id="nt-scroll-cues-script">
+(function(){
+'use strict';
+const selector="#nt-workspace-scroll,.point-sheet,.nt-layers-sheet,.nt-osm-detail-sheet,.nt-map-search-panel,.nt-legend-body,dialog";
+function scrollDirections(top,height,total){
+  if(height<=0||total-height<=4)return {up:false,down:false};
+  const pos=Math.max(0,top);
+  return {up:pos>4,down:total-height-pos>4};
+}
+const targets=new Map();
+let queued=false;
+function makeCue(parent,up){
+  const cue=document.createElement('span');
+  cue.className='nt-scroll-edge';cue.hidden=true;cue.setAttribute('aria-hidden','true');
+  cue.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="'+(up?'M5 15l7-7 7 7':'M5 9l7 7 7-7')+'"/></svg>';
+  parent.appendChild(cue);
+  return cue;
+}
+function schedule(){if(!queued){queued=true;requestAnimationFrame(refresh);}}
+const observer=window.ResizeObserver?new ResizeObserver(schedule):null;
+function refresh(){
+  queued=false;
+  for(const node of document.querySelectorAll(selector)){
+    if(!targets.has(node)){
+      const parent=node.closest('dialog')||document.body;
+      targets.set(node,{up:makeCue(parent,true),down:makeCue(parent,false)});
+      if(observer)observer.observe(node);
+    }
+  }
+  for(const [node,cues] of targets){
+    if(!node.isConnected){cues.up.remove();cues.down.remove();observer?.unobserve(node);targets.delete(node);continue;}
+    const style=getComputedStyle(node),rect=node.getBoundingClientRect();
+    const available=node.getClientRects().length>0&&style.visibility==='visible'&&/^(auto|scroll|overlay)$/.test(style.overflowY)&&rect.width>=48&&rect.height>=64;
+    const directions=available?scrollDirections(node.scrollTop,node.clientHeight,node.scrollHeight):{up:false,down:false};
+    const viewport=window.visualViewport;
+    const topLimit=viewport?viewport.offsetTop:0,bottomLimit=viewport?viewport.offsetTop+viewport.height:window.innerHeight;
+    const x=rect.left+rect.width/2;
+    for(const dir of ['up','down']){
+      const cue=cues[dir];
+      const y=dir==='up'?rect.top+node.clientTop+4:rect.top+node.clientTop+node.clientHeight-36;
+      const hit=directions[dir]&&y>=topLimit&&y+32<=bottomLimit?document.elementFromPoint(x,y+16):null;
+      const visible=!!hit&&(hit===node||node.contains(hit));
+      if(!visible){if(!cue.hidden)cue.hidden=true;continue;}
+      // These non-interactive overlays do not reserve any space in the panel.
+      const left=(x-19)+'px',top=y+'px';
+      if(cue.style.left!==left)cue.style.left=left;
+      if(cue.style.top!==top)cue.style.top=top;
+      if(cue.hidden)cue.hidden=false;
+    }
+  }
+}
+function relevant(node){return node?.nodeType===1&&!node.closest('.nt-scroll-edge')&&(node.matches(selector)||node.closest(selector)||node.querySelector(selector));}
+new MutationObserver(records=>{if(records.some(r=>relevant(r.target)&&(r.type!=='childList'||[...r.addedNodes,...r.removedNodes].some(n=>n.nodeType!==1||!n.classList.contains('nt-scroll-edge')))))schedule();}).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','open','class','style','data-sheet','data-desktop-collapsed']});
+document.addEventListener('scroll',schedule,{capture:true,passive:true});
+document.addEventListener('toggle',schedule,true);
+document.addEventListener('transitionend',schedule,true);
+document.addEventListener('pointermove',()=>{if(document.querySelector('[data-dragging="true"]'))schedule();},{passive:true});
+window.addEventListener('resize',schedule,{passive:true});
+window.addEventListener('pageshow',schedule);
+window.visualViewport?.addEventListener('resize',schedule,{passive:true});
+window.visualViewport?.addEventListener('scroll',schedule,{passive:true});
+schedule();
+})();
+</script>
+</body>
 </html>
