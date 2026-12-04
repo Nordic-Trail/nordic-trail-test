@@ -4,12 +4,18 @@ on:
     paths:
       - 'staging-integration-20261123/private-route-library.js'
       - 'staging-integration-20261123/private-route-library.test.js'
+      - 'staging-integration-20261123/account-route-integration.test.cjs'
+      - 'staging-integration-20261123/planner.html'
+      - 'staging-integration-20261123/index.html'
       - '.github/workflows/staging-private-route-library.yml'
   push:
     branches: [main, 'staging/account-route-revision-20261203']
     paths:
       - 'staging-integration-20261123/private-route-library.js'
       - 'staging-integration-20261123/private-route-library.test.js'
+      - 'staging-integration-20261123/account-route-integration.test.cjs'
+      - 'staging-integration-20261123/planner.html'
+      - 'staging-integration-20261123/index.html'
       - '.github/workflows/staging-private-route-library.yml'
 permissions:
   contents: read
@@ -19,4 +25,4 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-      - run: node --test staging-integration-20261123/private-route-library.test.js
+      - run: node --test staging-integration-20261123/private-route-library.test.js staging-integration-20261123/account-route-integration.test.cjs
