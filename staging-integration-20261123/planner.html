@@ -627,9 +627,9 @@ const TEST_STORAGE={
 const ROUTER='https://valhalla1.openstreetmap.de/route',MAX_CALLS=6,MAX_SEGMENTS=4,MIN_INTERVAL=1650;
 let trip=M.emptyTrip(),routes=Object.create(null),selected=null,picking=false,map=null,lines=null,pins=null,gapLines=null,manualGapLines=null;
 let currentRouteId=null,editingRouteId=null,closeBaseline=null,accountRouteOwner=null;
-let accountEditing=false,accountRevision=null,accountOriginal=null,accountEpoch=0,accountSaving=false;
+let accountEditing=false,accountRevision=null,accountOriginal=null,accountEpoch=0,accountSaving=false,accountCopyAttempt=null;
 function accountReadOnly(){return !!accountRouteOwner&&!accountEditing;}
-function clearAccountState(){accountEpoch++;accountRouteOwner=null;accountEditing=false;accountRevision=null;accountOriginal=null;}
+function clearAccountState(){accountEpoch++;accountRouteOwner=null;accountEditing=false;accountRevision=null;accountOriginal=null;accountCopyAttempt=null;}
 function accountContextValid(epoch,owner){return epoch===accountEpoch&&accountRouteOwner===owner&&accountLibraryId()===owner;}
 let overviewBounds=null,insertCandidate=null;
 let exitAfterSave=false,exitApproved=false;
@@ -1675,7 +1675,8 @@ async function calculate({automatic=false}={}){
    calls++;lastRequestTime=Date.now();
    try{const result=await requestRoute(s);if(epoch!==accountEpoch||(owner&&!accountContextValid(epoch,owner)))return;routes[s.key]=result;done++;refresh();}
    catch(error){
-    errors++;
+    if(epoch!==accountEpoch||(owner&&!accountContextValid(epoch,owner)))return;
+     errors++;
     reason=error&&error.name==='AbortError'?'Limit czasu.':
      error instanceof TypeError?'Błąd połączenia lub CORS.':String(error&&error.message||'Brak trasy.');
     if(reason.includes('429'))break;
@@ -1723,9 +1724,10 @@ el('undo-step').addEventListener('click',()=>stepHistory(history,redoHistory,'Co
 el('quick-redo').addEventListener('click',()=>stepHistory(redoHistory,history,'Ponowiono ostatnią zmianę.'));
 el('cancel-planning').addEventListener('click',()=>{
  if(busy)return;
- if(accountRouteOwner){if(accountEditing&&confirm('Odrzucić niezapisane zmiany trasy z konta?')){restoreAccountOriginal();}return;}
+ if(accountReadOnly())return;
  if(picking){pick(false);message('notice','Anulowano wybór punktu.');return;}
  if(selected){closeEditor();refresh();message('notice','Anulowano edycję.');return;}
+ if(accountRouteOwner){if(confirm('Odrzucić niezapisane zmiany trasy z konta?'))restoreAccountOriginal();return;}
  if(!confirm('Przywrócić ostatnią zapisaną wyprawę? Niezapisane zmiany zostaną utracone.'))return;
  try{const archive=readArchive(),active=archive.items.find(x=>x.id===archive.activeId);
  const saved=active?I.unpack(active.data):I.load(OLD_TEST_STORAGE);
@@ -2204,9 +2206,13 @@ async function commitAccountRoute(copy){
  if(!requested){err.textContent='Podaj nazwę trasy.';err.hidden=false;return;}
  const now=new Date().toISOString(),suffix=' (kopia)';
  const name=copy?requested.slice(0,100-suffix.length)+suffix:requested;
- const id=copy?'t-'+crypto.randomUUID():currentRouteId;
- const item={...accountOriginal,id,name,updatedAt:now,data:I.pack(M.renameTrip(trip,name),routes),manualGaps:packManualGapDrafts()};
- if(copy){item.createdAt=now;item.versionBase=name;item.versionNumber=0;}
+ let id=currentRouteId,item={...accountOriginal,id,name,updatedAt:now,data:I.pack(M.renameTrip(trip,name),routes),manualGaps:packManualGapDrafts()};
+ if(copy){
+  const key=JSON.stringify([requested,planFingerprint()]);
+  if(accountCopyAttempt&&accountCopyAttempt.key!==key){err.textContent='Wcześniejsza próba zapisu kopii nie została potwierdzona. Sprawdź bibliotekę przed kolejną próbą.';err.hidden=false;el('account-conflict-dialog').close();return;}
+  if(!accountCopyAttempt){id='t-'+crypto.randomUUID();item={...item,id,createdAt:now,versionBase:name,versionNumber:0};accountCopyAttempt={key,item};}
+  item=accountCopyAttempt.item;id=item.id;
+ }
  accountSaving=true;setBusy(true);
  const submit=el('save-route-form').querySelector('[type=submit]');
  submit.disabled=true;el('save-route-back').disabled=true;
@@ -2215,7 +2221,7 @@ async function commitAccountRoute(copy){
   if(copy){await bridge.save(owner,item);if(!accountContextValid(epoch,owner))return;saved=await bridge.getVersioned(owner,id);}
   else saved=await bridge.update(owner,item,accountRevision);
   if(!accountContextValid(epoch,owner))return;
-  applyAccountSaved(saved);
+  applyAccountSaved(saved);accountCopyAttempt=null;
   el('account-conflict-dialog').close();el('save-dialog').close();
   const shouldExit=exitAfterSave;exitAfterSave=false;
   setSheet('closed');showToast('Zapisano trasę na koncie: '+saved.item.name);
@@ -2228,7 +2234,7 @@ async function commitAccountRoute(copy){
  }finally{accountSaving=false;setBusy(false);submit.disabled=false;el('save-route-back').disabled=false;}
 }
 el('account-conflict-copy').addEventListener('click',()=>{void commitAccountRoute(true);});
-el('account-conflict-cancel').addEventListener('click',()=>el('account-conflict-dialog').close());
+el('account-conflict-cancel').addEventListener('click',()=>{if(!accountSaving)el('account-conflict-dialog').close();});
 el('account-conflict-dialog').addEventListener('cancel',e=>{if(accountSaving)e.preventDefault();});
 el('save-dialog').addEventListener('cancel',e=>{if(accountSaving)e.preventDefault();});
 el('account-conflict-reload').addEventListener('click',async()=>{
@@ -2271,6 +2277,7 @@ window.NTAccountRouteSessionChanged=function(owner){
  accountLibraryRequest++;
  el('nt-account-routes-list').replaceChildren();el('nt-account-routes').hidden=true;el('nt-account-routes-count').textContent='…';setTripsSection(null);
  if(accountRouteOwner&&accountRouteOwner!==owner){
+  exitAfterSave=false;exitApproved=false;
   for(const d of document.querySelectorAll('dialog[open]'))d.close();
   resetCurrentRoute();clearStatus();map?.closePopup();showToast('Zamknięto trasę z poprzedniego konta.');
  }
