@@ -176,16 +176,47 @@ for(const [name,html,required] of [['host',host,['#nt-workspace-scroll','.point-
    const result=ctx.scrollDirections(top,height,total);assert.equal(result.up,up);assert.equal(result.down,down);
   }
  });
- test(name+' scroll cues cover selected panels and cannot intercept touch',()=>{
+ test(name+' scroll buttons cover selected panels and intercept clicks',()=>{
   const script=html.match(/<script id="nt-scroll-cues-script">([\s\S]*?)<\/script>/)[1];
   const css=html.match(/<style id="nt-scroll-cues-style">([\s\S]*?)<\/style>/)[1];
   for(const selector of required)assert.ok(script.includes(selector),selector);
-  assert.match(css,/\.nt-scroll-edge\{[^}]*position:fixed;[^}]*pointer-events:none/);
+  assert.match(css,/\.nt-scroll-edge\{[^}]*position:fixed;[^}]*pointer-events:auto/);
   assert.match(css,/\.nt-scroll-edge\[hidden\]\{display:none!important\}/);
   assert.match(css,/\.nt-scroll-edge svg\{width:28px;height:28px/);
   assert.match(script,/document\.addEventListener\('scroll',schedule,\{capture:true,passive:true\}\)/);
-  assert.match(script,/document\.elementFromPoint/);
+  assert.match(script,/document\.elementsFromPoint/);
   assert.match(script,/getClientRects\(\)\.length>0/);
   assert.match(css,/\.nt-disclosure-arrow,\.nt-trips-chevron\{width:24px!important;height:24px!important/);
  });
 }
+
+for(const [name,html] of [['host',host],['planner',planner]]){
+ test(name+' scroll arrow click scrolls only its panel and stops propagation/default',()=>{
+  const start=html.indexOf('function makeCue('),end=html.indexOf('function schedule()',start);
+  assert.ok(start>=0&&end>start);
+  const clicks=[],children=[];
+  const document={createElement(tag){
+   assert.equal(tag,'button');
+   return {handlers:{},attrs:{},setAttribute(key,value){this.attrs[key]=value},addEventListener(key,fn){this.handlers[key]=fn}};
+  }};
+  const ctx=vm.createContext({document,window:{matchMedia:()=>({matches:false})}});
+  vm.runInContext(html.slice(start,end),ctx);
+  const panel={id:'panel',clientHeight:400,isConnected:true,scrollBy:opts=>clicks.push(opts)};
+  const parent={appendChild:child=>children.push(child)};
+  const down=ctx.makeCue(parent,panel,false),up=ctx.makeCue(parent,panel,true);
+  assert.equal(down.type,'button');assert.equal(down.attrs['aria-controls'],'panel');
+  let prevented=0,stopped=0;
+  const event={preventDefault(){prevented++},stopPropagation(){stopped++}};
+  down.handlers.click(event);assert.equal(clicks.length,0);
+  down.hidden=false;up.hidden=false;
+  down.handlers.click(event);up.handlers.click(event);
+  assert.equal(clicks.length,2);assert.equal(clicks[0].top,320);assert.equal(clicks[1].top,-320);
+  assert.equal(prevented,3);assert.equal(stopped,3);
+  assert.equal(children.length,2);
+  panel.isConnected=false;down.handlers.click(event);assert.equal(clicks.length,2);
+ });
+}
+test('workspace keeps scroll buttons in a separate right-hand strip',()=>{
+ assert.match(host,/#nt-workspace-scroll\{padding-inline-end:60px\}/);
+ assert.match(host,/node\.id==='nt-workspace-scroll'\?rect\.left\+node\.clientWidth-28/);
+});
