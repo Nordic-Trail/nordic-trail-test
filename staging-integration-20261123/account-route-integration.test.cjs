@@ -121,9 +121,9 @@ test('stacked route markers show the first real waypoint number, not group size'
 });
 
 test('workspace header is outside the independently scrolling content',()=>{
- const workspace=host.slice(host.indexOf('<div class="workspace" id="workspace">'),host.indexOf('<section class="point-sheet"'));
+ const workspace=host.slice(host.indexOf('<div class="workspace" id="workspace">'),host.indexOf('<dialog id="nt-account-dialog"'));
  assert.match(workspace,/<\/nav>\s*<div id="nt-workspace-scroll"[^>]*>/);
- assert.match(workspace,/<div id="nt-workspace-scroll"[\s\S]*id="public-points-panel"[\s\S]*id="login-card"[\s\S]*id="draft-card"[\s\S]*<\/div>\s*<\/div>\s*$/);
+ assert.match(workspace,/<div id="nt-workspace-scroll"[\s\S]*id="nt-account-entry"[\s\S]*id="draft-card"[\s\S]*id="public-points-panel"[\s\S]*id="nt-about-app"[\s\S]*<\/div>\s*<\/div>\s*$/);
  assert.match(host,/\.workspace\{display:grid;grid-template-rows:auto minmax\(0,1fr\);height:100vh;height:100dvh;padding:0;overflow:hidden\}/);
  assert.match(host,/\.workspace-nav\{position:relative;top:auto;margin:0;/);
  assert.match(host,/#nt-workspace-scroll\{min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden;/);
@@ -138,4 +138,31 @@ test('my points navigation scrolls only the workspace content',()=>{
  callback();assert.equal(calls.length,0);
  ctx.activeUser={id:'u1'};callback();
  assert.equal(calls.length,1);assert.equal(calls[0].top,574);assert.equal(calls[0].behavior,'smooth');
+});
+
+test('login and account actions live only in their dedicated dialog',()=>{
+ const workspace=host.slice(host.indexOf('<div class="workspace" id="workspace">'),host.indexOf('<dialog id="nt-account-dialog"'));
+ const dialog=host.slice(host.indexOf('<dialog id="nt-account-dialog"'),host.indexOf('<section class="point-sheet"'));
+ assert.doesNotMatch(workspace,/id="(?:login-form|account-email|logout-btn|password)"/);
+ assert.match(dialog,/id="login-card" hidden[\s\S]*id="login-form"[\s\S]*id="password"[\s\S]*id="login-btn"/);
+ assert.match(dialog,/id="account-card" hidden[\s\S]*id="account-email"[\s\S]*id="logout-btn"/);
+ for(const id of ['nt-account-entry','nt-account-dialog','login-card','account-card','logout-btn','moderation-result'])assert.equal((host.match(new RegExp('id="'+id+'"','g'))||[]).length,1,id);
+});
+test('account entry reflects verified active user and hides email when signed out',()=>{
+ const start=host.indexOf('function syncAccountEntry(){'),end=host.indexOf('  el(\'nt-account-entry\').addEventListener',start);
+ assert.ok(start>=0&&end>start);
+ const nodes=new Map();
+ const el=id=>{if(!nodes.has(id))nodes.set(id,{dataset:{},textContent:'',value:'',setAttribute(){},close(){this.open=false}});return nodes.get(id)};
+ const ctx=vm.createContext({el,db:{},activeUser:null});
+ vm.runInContext(host.slice(start,end),ctx);
+ ctx.syncAccountEntry();assert.equal(el('nt-account-entry-label').textContent,'Zaloguj się');
+ ctx.activeUser={id:'u1',email:'private@example.test'};ctx.syncAccountEntry();
+ assert.equal(el('nt-account-entry-label').textContent,'Jesteś zalogowany');assert.equal(el('nt-account-dialog-title').textContent,'Moje konto');
+ el('account-email').textContent='private@example.test';ctx.activeUser=null;ctx.syncAccountEntry();assert.equal(el('account-email').textContent,'');
+ el('password').value='secret-test';el('nt-account-dialog').open=true;ctx.closeAccountDialog();assert.equal(el('password').value,'');assert.equal(el('nt-account-dialog').open,false);
+});
+test('session scope and existing authentication method remain unchanged',()=>{
+ assert.match(host,/storage:window\.sessionStorage,storageKey:SESSION_KEY,persistSession:true,autoRefreshToken:true,detectSessionInUrl:false/);
+ assert.match(host,/db\.auth\.signInWithPassword\(\{email,password\}\)/);
+ assert.match(host,/db\.auth\.signOut\(\{scope:'local'\}\)/);
 });
