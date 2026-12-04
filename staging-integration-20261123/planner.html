@@ -250,13 +250,11 @@ html.nt-embedded .nt-map-tool-panel{top:calc(72px + env(safe-area-inset-top));ma
 .nt-trips-heading[aria-expanded="true"] .nt-trips-chevron{transform:rotate(180deg)}
 .nt-trips-content{min-height:0;flex:0 1 auto;overflow-y:auto;overscroll-behavior:contain}
 .nt-trips-content>p{margin:8px 0}
-#nt-trips-scroll-hint{margin:0;width:100%}
 #trips-dialog #named-routes-list,#nt-account-routes-list{list-style:none;padding:0;margin:8px 0;max-height:none;overflow:visible;display:grid;gap:8px}
 #nt-account-routes-list li{display:grid;gap:8px;background:#294633;padding:9px;border-radius:9px;min-width:0}
 html[data-nt-theme="graphite"] #nt-account-routes-list li{background:#354944}
 #nt-account-routes-list small{display:block;color:#c2d3c2}
-#nt-trips-scroll-hint{flex:none;min-height:30px;padding:2px 8px;display:flex;align-items:center;justify-content:center;gap:6px;background:transparent;color:inherit;border:0;font-size:12px}
-#nt-trips-scroll-hint[hidden],#trips-dialog [hidden],#nt-context-files>[hidden]{display:none!important}
+#trips-dialog [hidden],#nt-context-files>[hidden]{display:none!important}
 #close-trips-dialog{flex:none}
 #trips-dialog .nt-route-list-actions button{min-height:48px}
 #trips-dialog .nt-route-copy{width:100%;min-height:40px}
@@ -494,18 +492,19 @@ html[data-nt-theme="graphite"] .nt-dialog{border-color:rgba(195,211,200,.90)}
 @media(max-width:800px){main:has(>#planner-sheet[data-sheet="closed"])>#nt-edit-route-guide:not([hidden]){display:flex}}
 @media(min-width:801px){main[data-desktop-collapsed="true"]>#nt-edit-route-guide:not([hidden]){display:flex;bottom:80px}}
 </style><style id="nt-scroll-cues-style">
-/* Consistent disclosure and scroll cues; neither changes the scroll range. */
+/* Consistent disclosure and scroll cues in a reserved right-hand gutter. */
 summary{position:relative;list-style:none;padding-inline-end:36px!important;min-height:44px}
 summary::-webkit-details-marker{display:none}
 summary::marker{content:''}
 summary::after,.nt-accordion>summary::after{content:'';position:absolute;right:13px;top:50%;width:13px;height:13px;box-sizing:border-box;border-right:2.5px solid currentColor;border-bottom:2.5px solid currentColor;transform:translateY(-70%) rotate(45deg);pointer-events:none}
 details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transform:translateY(-30%) rotate(225deg)}
 .nt-disclosure-arrow,.nt-trips-chevron{width:24px!important;height:24px!important;flex:none}
-.sheet-chevron,#nt-trips-scroll-arrow{font-size:28px;line-height:28px}
+.sheet-chevron{font-size:28px;line-height:28px}
 .nt-scroll-edge{position:fixed;z-index:2400;width:44px;height:44px;min-width:44px;min-height:44px;display:grid;place-items:center;box-sizing:border-box;pointer-events:auto;touch-action:manipulation;user-select:none;background:rgba(37,51,47,.93);color:#f7f9f6;border:1px solid rgba(195,211,200,.9);border-radius:22px;box-shadow:0 2px 6px #0005;margin:0;padding:0}
 .nt-scroll-edge:focus-visible{outline:2px solid #fff;outline-offset:1px}
 .nt-scroll-edge svg{pointer-events:none}
 .nt-scroll-edge[hidden]{display:none!important}
+[data-nt-scroll-gutter="true"]{padding-inline-end:60px!important}
 .nt-scroll-edge svg{width:28px;height:28px;display:block}
 </style></head>
 <body><svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true">
@@ -525,7 +524,7 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
 <dialog id="working-recovery-dialog" class="nt-dialog" aria-labelledby="working-recovery-title"><h2 id="working-recovery-title">Niezapisana wyprawa</h2><p id="working-recovery-info"></p><div class="buttons"><button type="button" id="working-recover">Przywróć wyprawę</button><button type="button" class="secondary" id="working-discard">Odrzuć zapis roboczy</button></div></dialog>
 <dialog id="nt-insert-point-dialog" class="nt-dialog" aria-labelledby="nt-insert-point-title"><h2 id="nt-insert-point-title">Punkt pośredni</h2><p>Wskaż, pomiędzy które punkty trasy wstawić wybrane miejsce.</p><label for="nt-insert-between">Wstaw pomiędzy</label><select id="nt-insert-between" style="width:100%;margin-bottom:12px"></select><p id="nt-insert-note" class="hint" role="status" hidden></p><div class="buttons"><button type="button" id="nt-insert-confirm">Dodaj punkt</button><button type="button" id="nt-insert-cancel" class="secondary">Anuluj</button></div></dialog>
 <dialog id="nt-library-dialog" class="nt-dialog" aria-labelledby="nt-library-title"><h2 id="nt-library-title">Moja biblioteka</h2><button type="button" class="secondary nt-library-item" id="nt-library-routes"><svg class="ui-icon" aria-hidden="true"><use href="#nt-folder"/></svg><span><strong>Moje trasy</strong><small>Zapisane wyprawy</small></span><svg class="nt-disclosure-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button><button type="button" class="secondary nt-library-item" disabled><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><span><strong>Moje miejsca</strong><small>W przygotowaniu</small></span></button><button id="nt-library-close" type="button" class="secondary" style="width:100%">Zamknij</button></dialog>
-<dialog id="trips-dialog" class="nt-dialog" aria-labelledby="trips-dialog-title"><h2 id="trips-dialog-title" tabindex="-1">Moje trasy</h2><div id="nt-trips-scroll"><section id="nt-local-routes" class="nt-trips-section" data-expanded="false"><button id="nt-local-routes-toggle" type="button" class="secondary nt-trips-heading" aria-expanded="false" aria-controls="nt-local-routes-content"><span class="nt-trips-heading-title">Trasy zapisane na urządzeniu</span><span class="nt-trips-count" id="nt-local-routes-count">0</span><svg class="nt-trips-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div id="nt-local-routes-content" class="nt-trips-content" hidden><ul id="named-routes-list"></ul></div></section><section id="nt-account-routes" class="nt-trips-section" data-expanded="false" hidden><button id="nt-account-routes-toggle" type="button" class="secondary nt-trips-heading" aria-expanded="false" aria-controls="nt-account-routes-content"><span class="nt-trips-heading-title">Trasy zapisane na koncie</span><span class="nt-trips-count" id="nt-account-routes-count">…</span><svg class="nt-trips-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div id="nt-account-routes-content" class="nt-trips-content" hidden><p id="nt-account-routes-status" role="status" aria-live="polite"></p><ul id="nt-account-routes-list"></ul><button id="nt-account-routes-refresh" type="button" class="secondary">Odśwież trasy na koncie</button></div></section></div><button id="nt-trips-scroll-hint" type="button" hidden><span id="nt-trips-scroll-arrow" aria-hidden="true">⌄</span><span id="nt-trips-scroll-label">Więcej poniżej</span></button><button id="close-trips-dialog" type="button" class="secondary" style="width:100%">Zamknij</button></dialog>
+<dialog id="trips-dialog" class="nt-dialog" aria-labelledby="trips-dialog-title"><h2 id="trips-dialog-title" tabindex="-1">Moje trasy</h2><div id="nt-trips-scroll"><section id="nt-local-routes" class="nt-trips-section" data-expanded="false"><button id="nt-local-routes-toggle" type="button" class="secondary nt-trips-heading" aria-expanded="false" aria-controls="nt-local-routes-content"><span class="nt-trips-heading-title">Trasy zapisane na urządzeniu</span><span class="nt-trips-count" id="nt-local-routes-count">0</span><svg class="nt-trips-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div id="nt-local-routes-content" class="nt-trips-content" hidden><ul id="named-routes-list"></ul></div></section><section id="nt-account-routes" class="nt-trips-section" data-expanded="false" hidden><button id="nt-account-routes-toggle" type="button" class="secondary nt-trips-heading" aria-expanded="false" aria-controls="nt-account-routes-content"><span class="nt-trips-heading-title">Trasy zapisane na koncie</span><span class="nt-trips-count" id="nt-account-routes-count">…</span><svg class="nt-trips-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div id="nt-account-routes-content" class="nt-trips-content" hidden><p id="nt-account-routes-status" role="status" aria-live="polite"></p><ul id="nt-account-routes-list"></ul><button id="nt-account-routes-refresh" type="button" class="secondary">Odśwież trasy na koncie</button></div></section></div><button id="close-trips-dialog" type="button" class="secondary" style="width:100%">Zamknij</button></dialog>
 <main><section class="map-section" aria-label="Mapa planowania"><div class="map-area"><div id="map"></div><nav id="nt-planner-map-tools" class="nt-map-tools" aria-label="Narzędzia mapy">
 <button id="nt-plan-layers-btn" type="button" class="nt-tool-tile" title="Warstwy" aria-label="Warstwy" aria-controls="nt-plan-layers-box" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/></svg></button>
 <button id="nt-plan-tools-btn" type="button" class="nt-tool-tile" title="Narzędzia i biblioteka" aria-label="Narzędzia i biblioteka" aria-controls="nt-plan-menu-box" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
@@ -2353,9 +2352,9 @@ openBtn.className='nt-route-open';openBtn.insertAdjacentHTML('afterbegin','<svg 
      actions.className='nt-route-list-actions';actions.append(openBtn,editBtn);detail.append(name,date);li.append(detail,actions);list.append(li);
   }
   el('nt-account-routes-count').textContent=String(items.length);
-  status.textContent=items.length?'Otwórz lub edytuj trasę zapisaną na koncie.':'Nie masz jeszcze tras zapisanych na koncie.';requestAnimationFrame(updateTripsScrollHint);
+  status.textContent=items.length?'Otwórz lub edytuj trasę zapisaną na koncie.':'Nie masz jeszcze tras zapisanych na koncie.';
  }catch(_){
-  if(request===accountLibraryRequest&&accountLibraryId()===owner){el('nt-account-routes-count').textContent='?';status.textContent='Nie można odczytać tras na koncie. Sprawdź połączenie i spróbuj ponownie.';requestAnimationFrame(updateTripsScrollHint);}
+  if(request===accountLibraryRequest&&accountLibraryId()===owner){el('nt-account-routes-count').textContent='?';status.textContent='Nie można odczytać tras na koncie. Sprawdź połączenie i spróbuj ponownie.';}
  }
 }
 async function copyRouteToAccount(id,btn,owner){
@@ -2374,9 +2373,6 @@ async function copyRouteToAccount(id,btn,owner){
  }catch(_){if(accountLibraryId()===owner)showToast('Nie potwierdzono zapisu na koncie. Lokalna trasa pozostała bez zmian.',true);}
  finally{btn.disabled=false;}
 }
-function activeTripsContent(){
- return ['local','account'].map(key=>el('nt-'+key+'-routes-content')).find(node=>!node.hidden&&!node.parentElement.hidden)||null;
-}
 function setTripsSection(key){
  for(const section of ['local','account']){
   const root=el('nt-'+section+'-routes'),toggle=el('nt-'+section+'-routes-toggle'),content=el('nt-'+section+'-routes-content');
@@ -2384,36 +2380,11 @@ function setTripsSection(key){
   root.dataset.expanded=String(open);toggle.setAttribute('aria-expanded',String(open));content.hidden=!open;
   if(open)content.scrollTop=0;
  }
- const hint=el('nt-trips-scroll-hint'),scroll=activeTripsContent();
- hint.hidden=true;hint.disabled=true;
- if(scroll)scroll.after(hint);
- requestAnimationFrame(updateTripsScrollHint);
-}
-function updateTripsScrollHint(){
- const scroll=activeTripsContent(),hint=el('nt-trips-scroll-hint');
- if(!scroll||!el('trips-dialog').open){hint.hidden=true;hint.disabled=true;return;}
- if(hint.parentElement!==scroll.parentElement){hint.hidden=true;scroll.after(hint);}
- // Measure overflow without the indicator's own height, avoiding self-created overflow.
- const reserved=hint.hidden?0:hint.offsetHeight+(parseFloat(getComputedStyle(scroll.parentElement).rowGap)||0);
- const more=scroll.scrollHeight-scroll.clientHeight-reserved>4;
- hint.hidden=!more;hint.disabled=!more;
- const bottom=more&&scroll.scrollTop+scroll.clientHeight>=scroll.scrollHeight-4;
- hint.setAttribute('aria-controls',scroll.id);
- el('nt-trips-scroll-arrow').textContent=bottom?'⌃':'⌄';
- el('nt-trips-scroll-label').textContent=bottom?'Wróć na górę':'Więcej poniżej';
 }
 for(const key of ['local','account']){
- const toggle=el('nt-'+key+'-routes-toggle'),content=el('nt-'+key+'-routes-content');
+ const toggle=el('nt-'+key+'-routes-toggle');
  toggle.addEventListener('click',()=>setTripsSection(toggle.getAttribute('aria-expanded')==='true'?null:key));
- content.addEventListener('scroll',updateTripsScrollHint,{passive:true});
 }
-el('nt-trips-scroll-hint').addEventListener('click',()=>{
- const scroll=activeTripsContent();if(!scroll)return;
- const bottom=scroll.scrollTop+scroll.clientHeight>=scroll.scrollHeight-4;
- scroll.scrollBy({top:bottom?-scroll.scrollHeight:Math.max(100,scroll.clientHeight*.8),behavior:'smooth'});
-});
-if(window.ResizeObserver){const observer=new ResizeObserver(updateTripsScrollHint);for(const id of ['nt-trips-scroll','nt-local-routes-content','nt-account-routes-content','named-routes-list','nt-account-routes-list'])observer.observe(el(id));}
-window.addEventListener('resize',updateTripsScrollHint);
 el('nt-account-routes-refresh').addEventListener('click',()=>{void refreshAccountRoutes();});
 el('trips-dialog').addEventListener('close',()=>{accountLibraryRequest++;el('nt-account-routes-list').replaceChildren();el('nt-account-routes').hidden=true;setTripsSection(null);});
 function showMyRoutes(){
@@ -2435,7 +2406,7 @@ function showMyRoutes(){
    if(owner){const copy=button('Zapisz na koncie',()=>{void copyRouteToAccount(item.id,copy,owner);});copy.className='nt-route-copy';li.append(copy);}
    ul.appendChild(li);
   }
-  if(!el('trips-dialog').open){setTripsSection(null);el('trips-dialog').showModal();el('trips-dialog-title').focus({preventScroll:true});}requestAnimationFrame(updateTripsScrollHint);
+  if(!el('trips-dialog').open){setTripsSection(null);el('trips-dialog').showModal();el('trips-dialog-title').focus({preventScroll:true});}
   void refreshAccountRoutes();
  }catch(e){showToast('Nie udało się odczytać tras: '+String(e.message||e),true);}
 }
@@ -3065,7 +3036,7 @@ get('nt-plan-locate-btn').addEventListener('click',()=>{
 <script id="nt-scroll-cues-script">
 (function(){
 'use strict';
-const selector="#planner-sheet,#nt-sheet-scroll,#sheet-more,#named-routes-list,.nt-trips-content,.nt-map-tool-panel,.nt-osm-detail-sheet,.nt-legend-body,#nt-detour-warnings,dialog";
+const selector="#planner-sheet,#nt-sheet-scroll,#sheet-more,.nt-trips-content,.nt-map-tool-panel,.nt-osm-detail-sheet,.nt-legend-body,#nt-detour-warnings,dialog";
 function scrollDirections(top,height,total){
   if(height<=0||total-height<=4)return {up:false,down:false};
   const pos=Math.max(0,top);
@@ -3106,16 +3077,25 @@ function refresh(){
     const style=getComputedStyle(node),rect=node.getBoundingClientRect();
     const available=node.getClientRects().length>0&&style.visibility==='visible'&&/^(auto|scroll|overlay)$/.test(style.overflowY)&&rect.width>=48&&rect.height>=64;
     const directions=available?scrollDirections(node.scrollTop,node.clientHeight,node.scrollHeight):{up:false,down:false};
+    // Keep the gutter stable while the panel is open; reset when closed.
+    if(!available&&node.hasAttribute('data-nt-scroll-gutter')){
+      node.removeAttribute('data-nt-scroll-gutter');
+    }else if(available&&(directions.up||directions.down)&&node.id!=='nt-workspace-scroll'&&!node.hasAttribute('data-nt-scroll-gutter')){
+      node.setAttribute('data-nt-scroll-gutter','true');
+      cues.up.hidden=true;cues.down.hidden=true;schedule();continue;
+    }
     const viewport=window.visualViewport;
     const topLimit=viewport?viewport.offsetTop:0,bottomLimit=viewport?viewport.offsetTop+viewport.height:window.innerHeight;
-    const x=node.id==='nt-workspace-scroll'?rect.left+node.clientWidth-28:rect.left+rect.width/2;
+    const x=rect.left+node.clientLeft+node.clientWidth-28;
     for(const dir of ['up','down']){
       const cue=cues[dir];
-      const y=dir==='up'?rect.top+node.clientTop+4:rect.top+node.clientTop+node.clientHeight-48;
-      const hit=directions[dir]&&y>=topLimit&&y+44<=bottomLimit?document.elementsFromPoint(x,y+22).find(element=>!element.closest('.nt-scroll-edge')):null;
+      const topEdge=Math.max(rect.top+node.clientTop,topLimit);
+      const bottomEdge=Math.min(rect.top+node.clientTop+node.clientHeight,bottomLimit);
+      const y=dir==='up'?topEdge+4:bottomEdge-48;
+      const hit=directions[dir]&&bottomEdge-topEdge>=96&&y>=topLimit&&y+44<=bottomLimit?document.elementsFromPoint(x,y+22).find(element=>!element.closest('.nt-scroll-edge')):null;
       const visible=!!hit&&(hit===node||node.contains(hit));
       if(!visible){if(!cue.hidden)cue.hidden=true;continue;}
-      // The workspace reserves a separate right-hand strip. Other cues intercept clicks instead of passing them through.
+      // Every visible scroll button occupies the reserved gutter, not the content.
       const left=(x-22)+'px',top=y+'px';
       if(cue.style.left!==left)cue.style.left=left;
       if(cue.style.top!==top)cue.style.top=top;
@@ -3128,6 +3108,8 @@ new MutationObserver(records=>{if(records.some(r=>relevant(r.target)&&(r.type!==
 document.addEventListener('scroll',schedule,{capture:true,passive:true});
 document.addEventListener('toggle',schedule,true);
 document.addEventListener('transitionend',schedule,true);
+document.addEventListener('animationstart',schedule,true);
+document.addEventListener('animationend',schedule,true);
 document.addEventListener('pointermove',()=>{if(document.querySelector('[data-dragging="true"]'))schedule();},{passive:true});
 window.addEventListener('resize',schedule,{passive:true});
 window.addEventListener('pageshow',schedule);
