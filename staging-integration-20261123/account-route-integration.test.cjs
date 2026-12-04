@@ -1,0 +1,44 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const path=require('node:path');
+const planner=fs.readFileSync(path.join(__dirname,'planner.html'),'utf8');
+const host=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
+const part=(start,end)=>{const a=planner.indexOf(start),b=planner.indexOf(end,a+start.length);assert.ok(a>=0&&b>a,start);return planner.slice(a,b)};
+for(const [name,html] of [['planner',planner],['host',host]])test(name+' inline scripts parse',()=>{
+ let n=0;for(const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)){if(/\bsrc\s*=/.test(m[1]))continue;new vm.Script(m[2]);n++}assert.ok(n>0);
+});
+test('bridge exposes versioned operations and updated cache',()=>{
+ assert.match(host,/getVersioned:library\.getVersioned,update:library\.update/);
+ assert.match(host,/private-route-library\.js\?v=3/);
+ assert.match(host,/v=20261204-account-route-edit/);
+});
+test('account edit controls exist and dialog IDs are unique',()=>{
+ for(const id of ['account-conflict-dialog','account-conflict-copy','account-conflict-reload','account-conflict-cancel','save-route-scope']){
+ assert.equal([...planner.matchAll(new RegExp('id="'+id+'"','g'))].length,1,id)}
+ assert.match(planner,/openAccountRoute\(item\.id,owner,editBtn,true\)/);
+});
+function fixture(){
+ const nodes=new Map(),calls=[],submit={disabled:false},base={id:'r1',name:'Original',data:{trip:{name:'Original',waypoints:[{},{}]},routes:{}},manualGaps:[]};
+ const el=id=>{if(!nodes.has(id))nodes.set(id,{open:false,hidden:true,disabled:false,value:'Edited',textContent:'',showModal(){this.open=true},close(){this.open=false},querySelector(){return submit}});return nodes.get(id)};
+ el('save-dialog').open=true;
+ const ctx={el,accountEditing:true,accountSaving:false,busy:false,selected:null,picking:false,activeGapDraft:null,accountRouteOwner:'u1',owner:'u1',accountEpoch:1,accountRevision:'rev1',accountOriginal:base,accountCopyAttempt:null,currentRouteId:'r1',trip:base.data.trip,routes:{},exitAfterSave:false,crypto:{randomUUID:()=> 'copy-'+calls.length},
+  I:{pack:(trip,routes)=>({trip,routes})},M:{renameTrip:(t,name)=>({...t,name})},packManualGapDrafts:()=>[],planFingerprint:()=> 'fingerprint',isCompleteRoute:()=>true,
+  accountLibraryId:()=>ctx.owner,accountLibrary:()=>ctx.bridge,setBusy:v=>ctx.busy=v,applyAccountSaved:s=>{calls.push(['apply',s]);ctx.accountRevision=s.revision;ctx.currentRouteId=s.item.id},setSheet:()=>{},showToast:s=>calls.push(['toast',s]),requestPlannerExit:()=>calls.push(['exit']),
+  setWorkingUnload:v=>calls.push(['unload',v]),hasWorkingChanges:()=>true,localStorage:new Proxy({}, {get(){throw Error('account data accessed local storage')}}),
+  bridge:{update:async(owner,item,revision)=>{calls.push(['update',owner,item,revision]);return {item,revision:'rev2'}},save:async(owner,item)=>{calls.push(['save',owner,item]);ctx.copied=item},getVersioned:async()=>({item:ctx.copied,revision:'copyrev'})}
+ };
+ vm.createContext(ctx);
+ vm.runInContext(part('function accountReadOnly()','let overviewBounds=')+part('async function commitAccountRoute(copy)','el(\'account-conflict-copy\').addEventListener')+part('function syncWorkingDraft()','function offerWorkingRecovery()'),ctx);
+ return {ctx,calls,el};
+}
+test('view mode cannot write',async()=>{const {ctx,calls}=fixture();ctx.accountEditing=false;await ctx.commitAccountRoute(false);assert.equal(calls.length,0);assert.equal(ctx.accountReadOnly(),true)});
+test('save sends original revision and owner',async()=>{const {ctx,calls,el}=fixture();await ctx.commitAccountRoute(false);assert.equal(calls[0][0],'update');assert.equal(calls[0][1],'u1');assert.equal(calls[0][2].id,'r1');assert.equal(calls[0][3],'rev1');assert.equal(ctx.accountRevision,'rev2');assert.equal(el('save-dialog').open,false)});
+test('conflict keeps edit and opens dialog',async()=>{const {ctx,el,calls}=fixture();ctx.bridge.update=async()=>{throw Object.assign(Error(),{code:'ROUTE_VERSION_CONFLICT'})};await ctx.commitAccountRoute(false);assert.equal(el('account-conflict-dialog').open,true);assert.equal(el('save-dialog').open,true);assert.equal(ctx.accountRevision,'rev1');assert.equal(calls.length,0)});
+test('copy retry reuses exact payload',async()=>{const {ctx,calls}=fixture();let first=true;ctx.bridge.save=async(owner,item)=>{calls.push(['save',owner,item]);ctx.copied=item;if(first){first=false;throw Error('network')}};await ctx.commitAccountRoute(true);await ctx.commitAccountRoute(true);const saves=calls.filter(x=>x[0]==='save');assert.equal(saves.length,2);assert.equal(saves[0][2],saves[1][2]);assert.notEqual(saves[0][2].id,'r1');assert.equal(ctx.accountCopyAttempt,null)});
+test('changed account ignores in-flight result',async()=>{const {ctx,calls}=fixture();ctx.bridge.update=async(owner,item)=>{ctx.owner='u2';ctx.clearAccountState();return {item,revision:'rev2'}};await ctx.commitAccountRoute(false);assert.equal(calls.length,0);assert.equal(ctx.accountRouteOwner,null);assert.equal(ctx.accountRevision,null)});
+test('private draft never touches local recovery storage',()=>{const {ctx,calls}=fixture();ctx.syncWorkingDraft();assert.deepEqual(calls,[['unload',true]])});
+test('new route after private edit requires discard confirmation',()=>{assert.match(part('function startNewTrip()','el(\'quick-new-trip\').addEventListener'),/if\(accountRouteOwner\)\{if\(hasWorkingChanges\(\)&&!confirm\(/)});
+test('closing planner respects conflict dialog and private dirty state',()=>{assert.match(part('function preparePlannerClose()','function requestPlannerExit()'),/account-conflict-dialog/);assert.match(part('function hasWorkingChanges()','function workingBeforeUnload'),/accountEditing&&/);});
