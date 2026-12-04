@@ -419,6 +419,20 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline-color:#F7F
 .workspace-nav #nt-main-library-btn{min-width:0}
 #nt-workspace-scroll{min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;padding:0 14px calc(52px + env(safe-area-inset-bottom))}
 #nt-workspace-scroll:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+</style><style>
+#nt-account-entry{display:flex;align-items:center;gap:12px;text-align:left;margin:14px 0;min-height:54px}
+#nt-account-entry svg{width:24px;height:24px;flex:none}
+#nt-account-entry[data-signed-in="true"] svg{color:#c5e6ae}
+#nt-account-entry-label{flex:1}
+#nt-account-dialog{box-sizing:border-box;width:min(440px,calc(100% - 24px));max-width:none;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow:auto;overscroll-behavior:contain;border:1px solid #c3d3c8;border-radius:16px;background:#435b55;color:#f7f9f6;padding:18px;box-shadow:0 12px 40px #0008}
+#nt-account-dialog::backdrop{background:rgba(9,24,17,.62)}
+.nt-account-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.nt-account-dialog-head h2{margin:0}
+#nt-account-dialog-close{width:44px;min-width:44px;margin:0;padding:0;font-size:23px}
+#nt-account-dialog .card{padding:0;border:0;background:none;margin:12px 0 0}
+#nt-account-dialog input{background:#20372a;color:#fff}
+#nt-account-dialog button[type="submit"]{background:#626e36;color:#fff}
+#nt-account-dialog [hidden]{display:none!important}
 </style><style>.nt-search-results{display:grid;gap:6px;margin-top:8px}.nt-search-results button.nt-search-result{display:block;width:100%;margin:0;text-align:left;padding:9px 10px;overflow-wrap:anywhere;min-height:44px}.nt-search-result small{display:block;font-size:11px;font-weight:400;margin-top:4px}.nt-map-search-panel a{color:inherit;text-decoration:underline}</style><style>#nt-main-search-panel{top:calc(72px + env(safe-area-inset-top));max-height:min(70dvh,calc(100dvh - 84px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));background:linear-gradient(rgba(67,91,85,.30),rgba(67,91,85,.30)),rgba(9,24,17,.43);border-color:rgba(195,211,200,.90);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}#nt-main-search-panel .nt-search-heading button{flex:0 0 44px;width:44px;height:44px;min-width:44px;min-height:44px;background:rgba(82,104,97,.72);color:#F7F9F6;font-size:24px;line-height:1;border:1px solid rgba(195,211,200,.70);border-radius:9px}</style><style>#map-section .nt-map-tools #nt-open-planner-btn{position:absolute;right:calc(200% + 18px);top:0;display:grid;place-items:center;background:rgba(98,109,53,.85);margin:0;padding:0;width:46px;min-width:46px;height:46px;min-height:46px}#map-section .nt-map-tools #nt-open-planner-btn svg{width:24px;height:24px}</style></head>
 <body>
 <header><strong>NORDIC TRAIL</strong><small>STAGING</small></header>
@@ -482,16 +496,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline-color:#F7F
 <button type="button" id="back-to-map-btn" class="secondary">← Mapa</button>
 </nav>
 <div id="nt-workspace-scroll" role="region" aria-label="Zawartość panelu narzędzi" tabindex="0">
-<p class="note">Odizolowana wersja testowa podłączona wyłącznie do projektu Nordic-Trail-Staging. Zalogowany użytkownik może zapisać prywatny szkic i osobno wysłać go do moderacji. Zgłaszanie zmian przy publicznych szlabanach i drogach jest dostępne w osobnym panelu STAGING. Zgłoszenia wymagają moderacji i nie zmieniają automatycznie punktów. Twórz wyłącznie fikcyjne punkty testowe, nigdy lokalizacje domów ani prywatne dane.</p>
-<section class="card" id="nt-about-app"><details><summary style="font-weight:700;font-size:18px">O aplikacji</summary><details id="nt-routing-privacy"><summary>Polityka prywatności — routing STAGING</summary><label style="display:flex;align-items:center;justify-content:flex-start;gap:10px;margin:12px 0;font-size:14px"><input type="checkbox" id="nt-main-route-consent" autocomplete="off" disabled style="width:22px;min-width:22px;max-width:22px;height:22px;min-height:22px;flex:0 0 22px;margin:0;padding:0;align-self:center"><span>Zgadzam się na obliczenia online i zapamiętanie wyboru w tej przeglądarce.</span></label><p id="nt-main-consent-status" role="status" class="hint"></p><p class="hint">W tej wersji testowej planowanie bez obliczeń online pozostaje lokalnym szkicem. Po wyrażeniu zgody współrzędne punktów i rodzaj podróży są wysyłane do publicznego demonstracyjnego serwera Valhalla/FOSSGIS; kontrola dróg może przekazać geometrię odcinka. Nazwy punktów i dane konta nie są wysyłane do serwera routingu. Operator może otrzymać dane połączenia, np. adres IP.</p><p class="hint">Wybór jest zapamiętywany lokalnie w tej przeglądarce i można go wycofać w każdej chwili. Bez zgody odcinki nie są obliczane online. Zapisane trasy pozostają w tej przeglądarce. Nie używaj prywatnych adresów ani danych w testach. To informacja o routingu, a nie kompletna polityka prywatności aplikacji.</p></details></details></section>
-<section class="card" id="public-points-panel">
-<h2>Punkty publiczne</h2>
-<button type="button" id="refresh-btn" class="secondary">Odśwież punkty publiczne</button>
-<p class="status" id="map-status" role="status">Najpierw połącz ze STAGING.</p>
-<details id="public-list-details"><summary>Lista publicznych punktów</summary><ul id="points"></ul></details>
-<p class="hint"><a href="../staging-reports/">Zgłoszenia zmian i historia — otwórz panel STAGING</a></p>
-<p class="hint">Dotknij pustego miejsca na mapie, aby dodać testowy punkt. Publiczne są tylko zatwierdzone punkty; nowe zapisywane są jako prywatne szkice.</p>
-</section>
+<button type="button" class="secondary nt-account-entry" id="nt-account-entry" aria-haspopup="dialog" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path id="nt-account-entry-icon" d="M20 21v-2a7 7 0 0 0-7-7h-2a7 7 0 0 0-7 7v2M12 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8"/></svg><span id="nt-account-entry-label" role="status">Sprawdzanie sesji…</span><span aria-hidden="true">›</span></button>
 <section class="card" id="setup-card">
 <h2>Połączenie STAGING</h2>
 <p class="hint">Połączenie ze STAGING jest konfigurowane automatycznie. Ręczne wprowadzenie publicznego klucza <code>sb_publishable_...</code> jest opcją awaryjną.</p>
@@ -502,32 +507,6 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline-color:#F7F
 </form>
 <p class="status" id="setup-status" role="status" hidden></p>
 </section>
-<section class="card" id="login-card" hidden>
-<h2>Logowanie hasłem</h2>
-<form id="login-form">
-<label for="email">E-mail konta STAGING</label><input id="email" type="email" autocomplete="username" required maxlength="254">
-<label for="password">Hasło</label><input id="password" type="password" autocomplete="current-password" required>
-<button id="login-btn" type="submit">Zaloguj</button>
-</form>
-<p class="status" id="login-status" role="status">Nie jesteś zalogowany.</p>
-</section>
-<section class="card" id="account-card" hidden>
-<h2>Aktualna sesja</h2>
-<p id="account-email"></p>
-<p class="status" id="role-status" role="status">Sprawdzanie uprawnień...</p>
-<div class="row">
-<button id="role-btn" type="button" class="secondary">Sprawdź rolę</button>
-<button id="logout-btn" type="button" class="secondary">Wyloguj tę kartę</button>
-</div>
-<p class="status" id="moderation-result" role="status" aria-live="polite" hidden></p>
-</section>
-<section class="card" id="admin-queue-card" hidden>
-<h2>Kolejka moderacji</h2>
-<p class="hint">Prywatne punkty oczekujące na decyzję administratora. Lista pochodzi wyłącznie z zabezpieczonej funkcji RPC. Zatwierdzanie i odrzucanie wymagają oddzielnego potwierdzenia.</p>
-<button id="refresh-admin-queue-btn" type="button" class="secondary">Odśwież kolejkę</button>
-<p class="status" id="admin-queue-status" role="status">Wczytywanie kolejki...</p>
-<ul id="admin-queue-list"></ul>
-</section>
 <section class="card" id="draft-card" hidden>
 <h2>Moje punkty — statusy i historia decyzji</h2>
 <p class="status" id="draft-status" role="status">Twoje punkty zostaną odczytane po zalogowaniu.</p>
@@ -535,10 +514,59 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline-color:#F7F
 <ul id="my-points"></ul>
 <p class="hint">Wyświetlane są Twoje szkice, punkty w moderacji oraz decyzje „Zatwierdzony” i „Odrzucony”. Zatwierdzone punkty są publiczne, odrzucone pozostają prywatne. Tylko własne prywatne szkice można edytować i wysyłać do weryfikacji.</p>
 </section>
+<section class="card" id="public-points-panel">
+<h2>Punkty publiczne</h2>
+<button type="button" id="refresh-btn" class="secondary">Odśwież punkty publiczne</button>
+<p class="status" id="map-status" role="status">Najpierw połącz ze STAGING.</p>
+<details id="public-list-details"><summary>Lista publicznych punktów</summary><ul id="points"></ul></details>
+<p class="hint"><a href="../staging-reports/">Zgłoszenia zmian i historia — otwórz panel STAGING</a></p>
+<p class="hint">Dotknij pustego miejsca na mapie, aby dodać testowy punkt. Publiczne są tylko zatwierdzone punkty; nowe zapisywane są jako prywatne szkice.</p>
+</section>
+<section class="card" id="admin-queue-card" hidden>
+<h2>Kolejka moderacji</h2>
+<p class="hint">Prywatne punkty oczekujące na decyzję administratora. Lista pochodzi wyłącznie z zabezpieczonej funkcji RPC. Zatwierdzanie i odrzucanie wymagają oddzielnego potwierdzenia.</p>
+<button id="refresh-admin-queue-btn" type="button" class="secondary">Odśwież kolejkę</button>
+<p class="status" id="admin-queue-status" role="status">Wczytywanie kolejki...</p>
+<ul id="admin-queue-list"></ul>
+<p class="status" id="moderation-result" role="status" aria-live="polite" hidden></p>
+</section>
+<p class="note">Odizolowana wersja testowa podłączona wyłącznie do projektu Nordic-Trail-Staging. Zalogowany użytkownik może zapisać prywatny szkic i osobno wysłać go do moderacji. Zgłaszanie zmian przy publicznych szlabanach i drogach jest dostępne w osobnym panelu STAGING. Zgłoszenia wymagają moderacji i nie zmieniają automatycznie punktów. Twórz wyłącznie fikcyjne punkty testowe, nigdy lokalizacje domów ani prywatne dane.</p>
+
+
+
+
+
+
+
+
+
 
 <p class="hint">STAGING • INSERT tworzy wyłącznie prywatne szkice; zgłoszenie do moderacji odbywa się przez zabezpieczoną funkcję RPC. Brak bezpośrednich operacji UPDATE i DELETE. Korzystaj wyłącznie z kont testowych, nie udostępniaj haseł ani kluczy tajnych.</p>
+<section class="card" id="nt-about-app"><details><summary style="font-weight:700;font-size:18px">O aplikacji</summary><details id="nt-routing-privacy"><summary>Polityka prywatności — routing STAGING</summary><label style="display:flex;align-items:center;justify-content:flex-start;gap:10px;margin:12px 0;font-size:14px"><input type="checkbox" id="nt-main-route-consent" autocomplete="off" disabled style="width:22px;min-width:22px;max-width:22px;height:22px;min-height:22px;flex:0 0 22px;margin:0;padding:0;align-self:center"><span>Zgadzam się na obliczenia online i zapamiętanie wyboru w tej przeglądarce.</span></label><p id="nt-main-consent-status" role="status" class="hint"></p><p class="hint">W tej wersji testowej planowanie bez obliczeń online pozostaje lokalnym szkicem. Po wyrażeniu zgody współrzędne punktów i rodzaj podróży są wysyłane do publicznego demonstracyjnego serwera Valhalla/FOSSGIS; kontrola dróg może przekazać geometrię odcinka. Nazwy punktów i dane konta nie są wysyłane do serwera routingu. Operator może otrzymać dane połączenia, np. adres IP.</p><p class="hint">Wybór jest zapamiętywany lokalnie w tej przeglądarce i można go wycofać w każdej chwili. Bez zgody odcinki nie są obliczane online. Zapisane trasy pozostają w tej przeglądarce. Nie używaj prywatnych adresów ani danych w testach. To informacja o routingu, a nie kompletna polityka prywatności aplikacji.</p></details></details></section>
 </div>
 </div>
+<dialog id="nt-account-dialog" aria-labelledby="nt-account-dialog-title">
+<div class="nt-account-dialog-head"><h2 id="nt-account-dialog-title">Logowanie</h2><button type="button" id="nt-account-dialog-close" class="secondary" aria-label="Zamknij okno konta">×</button></div>
+<section class="card" id="login-card" hidden>
+
+<form id="login-form">
+<label for="email">E-mail</label><input id="email" type="email" autocomplete="username" required maxlength="254">
+<label for="password">Hasło</label><input id="password" type="password" autocomplete="current-password" required>
+<button id="login-btn" type="submit">Zaloguj</button>
+</form>
+<p class="status" id="login-status" role="status">Nie jesteś zalogowany.</p>
+</section>
+<section class="card" id="account-card" hidden>
+
+<p id="account-email"></p>
+<p class="status" id="role-status" role="status">Sprawdzanie uprawnień...</p>
+<div class="row">
+<button id="role-btn" type="button" class="secondary">Sprawdź rolę</button>
+<button id="logout-btn" type="button" class="secondary">Wyloguj się z tej karty</button>
+</div>
+
+</section>
+</dialog>
 <section class="point-sheet" id="point-sheet" role="dialog" aria-modal="false" aria-labelledby="point-sheet-title" hidden>
 <div class="sheet-header">
 <h2 id="point-sheet-title">Dodaj punkt</h2>
@@ -634,11 +662,36 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline-color:#F7F
     const library=window.NTCreateRouteLibrary(()=>({db,userId:activeUser?.id||null}));
     window.NTPrivateRouteLibrary=Object.freeze({account:()=>activeUser?.id||null,list:library.list,save:library.save,get:library.get,getVersioned:library.getVersioned,update:library.update});
   }
+  function syncAccountEntry(){
+    const signedIn=!!activeUser;
+    const entry=el('nt-account-entry');
+    entry.disabled=!db;entry.dataset.signedIn=String(signedIn);
+    el('nt-account-entry-label').textContent=signedIn?'Jesteś zalogowany':'Zaloguj się';
+    el('nt-account-entry-icon').setAttribute('d',signedIn?'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M7 12l3 3 7-7':'M20 21v-2a7 7 0 0 0-7-7h-2a7 7 0 0 0-7 7v2M12 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8');
+    el('nt-account-dialog-title').textContent=signedIn?'Moje konto':'Logowanie';
+    if(!signedIn)el('account-email').textContent='';
+  }
+  function closeAccountDialog(){
+    const dialog=el('nt-account-dialog');
+    el('password').value='';
+    if(dialog.open)dialog.close();
+  }
+  el('nt-account-entry').addEventListener('click',()=>{
+    if(!db)return;
+    show('login-card',!activeUser);show('account-card',!!activeUser);
+    syncAccountEntry();
+    const dialog=el('nt-account-dialog');
+    if(!dialog.open)dialog.showModal();
+  });
+  el('nt-account-dialog-close').addEventListener('click',closeAccountDialog);
+  el('nt-account-dialog').addEventListener('close',()=>{el('password').value='';});
   function setActiveUser(user){
     const previous=activeUser?.id||null;
     activeUser=user||null;
+    syncAccountEntry();
     const owner=activeUser?.id||null;
     if(previous!==owner){
+      closeAccountDialog();
       const frame=el('nt-integrated-route-iframe');
       try{frame.contentWindow?.NTAccountRouteSessionChanged?.(owner);}
       catch(_){frame.src='about:blank';}
@@ -1216,7 +1269,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline-color:#F7F
   el('setup-form').addEventListener('submit',event=>{event.preventDefault();connect(el('public-key').value.trim());});
   el('login-form').addEventListener('submit',async event=>{
     event.preventDefault();
-    if(!db||loggingIn)return;
+    if(!db||loggingIn||activeUser)return;
     const email=el('email').value.trim(),password=el('password').value;
     el('password').value='';
     loggingIn=true;el('login-btn').disabled=true;
