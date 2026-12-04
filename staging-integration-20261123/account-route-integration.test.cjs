@@ -166,3 +166,26 @@ test('session scope and existing authentication method remain unchanged',()=>{
  assert.match(host,/db\.auth\.signInWithPassword\(\{email,password\}\)/);
  assert.match(host,/db\.auth\.signOut\(\{scope:'local'\}\)/);
 });
+
+for(const [name,html,required] of [['host',host,['#nt-workspace-scroll','.point-sheet','.nt-layers-sheet','.nt-map-search-panel','.nt-legend-body','dialog']],['planner',planner,['#planner-sheet','#nt-sheet-scroll','.nt-trips-content','.nt-map-tool-panel','.nt-legend-body','dialog']]]){
+ test(name+' scroll cues only show in directions with remaining content',()=>{
+  const start=html.indexOf('function scrollDirections('),end=html.indexOf('const targets=new Map();',start);
+  assert.ok(start>=0&&end>start);
+  const ctx=vm.createContext({});vm.runInContext(html.slice(start,end),ctx);
+  for(const [top,height,total,up,down] of [[0,400,400,false,false],[0,400,1000,false,true],[200,400,1000,true,true],[600,400,1000,true,false],[598,400,1000,true,false],[-12,400,1000,false,true],[0,0,1000,false,false],[0,400,403,false,false]]){
+   const result=ctx.scrollDirections(top,height,total);assert.equal(result.up,up);assert.equal(result.down,down);
+  }
+ });
+ test(name+' scroll cues cover selected panels and cannot intercept touch',()=>{
+  const script=html.match(/<script id="nt-scroll-cues-script">([\s\S]*?)<\/script>/)[1];
+  const css=html.match(/<style id="nt-scroll-cues-style">([\s\S]*?)<\/style>/)[1];
+  for(const selector of required)assert.ok(script.includes(selector),selector);
+  assert.match(css,/\.nt-scroll-edge\{[^}]*position:fixed;[^}]*pointer-events:none/);
+  assert.match(css,/\.nt-scroll-edge\[hidden\]\{display:none!important\}/);
+  assert.match(css,/\.nt-scroll-edge svg\{width:28px;height:28px/);
+  assert.match(script,/document\.addEventListener\('scroll',schedule,\{capture:true,passive:true\}\)/);
+  assert.match(script,/document\.elementFromPoint/);
+  assert.match(script,/getClientRects\(\)\.length>0/);
+  assert.match(css,/\.nt-disclosure-arrow,\.nt-trips-chevron\{width:24px!important;height:24px!important/);
+ });
+}
