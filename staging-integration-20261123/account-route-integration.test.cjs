@@ -108,3 +108,14 @@ test('stale preview remains protected after explicit edit',async()=>{
  ctx.bridge.update=async(owner,item,revision)=>{assert.equal(revision,'rev1');throw Object.assign(Error(),{code:'ROUTE_VERSION_CONFLICT'})};
  await ctx.commitAccountRoute(false);assert.equal(el('account-conflict-dialog').open,true);assert.equal(ctx.accountRevision,'rev1');
 });
+
+test('stacked route markers show the first real waypoint number, not group size',()=>{
+ const ctx=vm.createContext({});
+ vm.runInContext(part('function groupMarkerHtml(','function drawMarkers()'),ctx);
+ const points=Array.from({length:10},()=>({kind:'stop'}));
+ assert.match(ctx.groupMarkerHtml([3,4],points),/class="number group">4</);
+ assert.match(ctx.groupMarkerHtml([7,2,9],points),/class="number group">3</);
+ points[4].kind='parking';
+ assert.match(ctx.groupMarkerHtml([3,4],points),/nt-parking-badge/);
+ assert.doesNotMatch(ctx.groupMarkerHtml([0,2],points),/nt-parking-badge/);
+});
