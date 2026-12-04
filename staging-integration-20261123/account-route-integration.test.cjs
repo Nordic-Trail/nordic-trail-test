@@ -62,10 +62,10 @@ test('account preview identifies mode and hides mutation controls',()=>{
  assert.match(quick,/preview\?'Podgląd trasy'/);
  assert.match(quick,/preview\?'Aby zmienić trasę/);
  const css=part('/* Account preview shows information','display:none!important}');
- for(const selector of ['#route-modes','.quick-actions','#quick-undo','#quick-redo','#quick-done','#toggle-trip-editor','#quick-parking-action','#quick-return-tools','#route-compute-options','#advanced-route']){
+ for(const selector of ['#route-modes','.quick-actions','#quick-undo','#quick-redo','#quick-done','#quick-parking-action','#quick-return-tools','#route-compute-options','#advanced-route']){
   assert.ok(css.includes('#planner-sheet[data-account-preview="true"] '+selector),selector);
  }
- for(const selector of ['#quick-export','#summary-section','#point-list-section'])assert.ok(!css.includes(selector),selector);
+ for(const selector of ['#toggle-trip-editor','#quick-export','#summary-section','#point-list-section'])assert.ok(!css.includes(selector),selector);
 });
 test('point list and map mutations are guarded in preview',()=>{
  const refresh=part('function refresh()','function modify(');
@@ -78,4 +78,33 @@ test('point list and map mutations are guarded in preview',()=>{
 test('account edit button uses the same pencil as local library',()=>{
  const account=part('async function refreshAccountRoutes()','async function copyRouteToAccount(');
  assert.match(account,/editBtn\.insertAdjacentHTML\('afterbegin','<svg[^']+m15 5 4 4M4 20l5-1 12-12-4-4L5 15Z/);
+});
+
+function previewFixture(){
+ const {ctx,calls,el}=fixture();
+ Object.assign(ctx,{accountEditing:false,editingRouteId:null,activeMode:null,pendingMode:'drive',closeBaseline:'snapshot',map:{closePopup(){}},cancelMapTap(){},closeEditor(){},pick(){},refresh(){calls.push(['refresh'])}});
+ ctx.trip.waypoints=[{mode:'none'},{mode:'walk'}];
+ vm.runInContext(part('function beginAccountPreviewEdit()',"el('toggle-trip-editor').addEventListener"),ctx);
+ return {ctx,calls,el};
+}
+test('preview edit button opens editor without replacing revision or route',async()=>{
+ const {ctx,calls,el}=previewFixture(),trip=ctx.trip,original=ctx.accountOriginal;
+ assert.equal(ctx.beginAccountPreviewEdit(),true);
+ assert.equal(ctx.accountEditing,true);assert.equal(ctx.editingRouteId,'r1');
+ assert.equal(ctx.trip,trip);assert.equal(ctx.accountOriginal,original);assert.equal(ctx.accountRevision,'rev1');
+ assert.equal(ctx.closeBaseline,'snapshot');assert.equal(ctx.activeMode,'walk');assert.equal(el('trip-edit-section').hidden,false);
+ assert.deepEqual(calls,[['refresh']]);
+ await ctx.commitAccountRoute(false);const write=calls.find(x=>x[0]==='update');
+ assert.equal(write[2].id,'r1');assert.equal(write[3],'rev1');
+});
+test('preview edit refuses changed owner or missing revision',()=>{
+ for(const patch of [{owner:'u2'},{accountRevision:null},{currentRouteId:'other'}]){
+  const {ctx,el}=previewFixture();Object.assign(ctx,patch);
+  assert.equal(ctx.beginAccountPreviewEdit(),false);assert.equal(ctx.accountEditing,false);assert.equal(el('trip-edit-section').hidden,true);
+ }
+});
+test('stale preview remains protected after explicit edit',async()=>{
+ const {ctx,el}=previewFixture();assert.equal(ctx.beginAccountPreviewEdit(),true);
+ ctx.bridge.update=async(owner,item,revision)=>{assert.equal(revision,'rev1');throw Object.assign(Error(),{code:'ROUTE_VERSION_CONFLICT'})};
+ await ctx.commitAccountRoute(false);assert.equal(el('account-conflict-dialog').open,true);assert.equal(ctx.accountRevision,'rev1');
 });
