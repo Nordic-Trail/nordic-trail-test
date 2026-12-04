@@ -457,7 +457,6 @@ html[data-nt-theme="graphite"] .nt-dialog{border-color:rgba(195,211,200,.90)}
 #planner-sheet[data-account-preview="true"] #quick-undo,
 #planner-sheet[data-account-preview="true"] #quick-redo,
 #planner-sheet[data-account-preview="true"] #quick-done,
-#planner-sheet[data-account-preview="true"] #toggle-trip-editor,
 #planner-sheet[data-account-preview="true"] #quick-parking-action,
 #planner-sheet[data-account-preview="true"] #quick-return-tools,
 #planner-sheet[data-account-preview="true"] #nt-context-cancel,
@@ -465,7 +464,8 @@ html[data-nt-theme="graphite"] .nt-dialog{border-color:rgba(195,211,200,.90)}
 #planner-sheet[data-account-preview="true"] #advanced-route,
 #planner-sheet[data-account-preview="true"] #route-audit-advanced,
 #planner-sheet[data-account-preview="true"] #road-check-card{display:none!important}
-#planner-sheet[data-account-preview="true"] #nt-context-files,
+#planner-sheet[data-account-preview="true"] #nt-context-files{grid-template-columns:repeat(2,minmax(0,1fr))}
+#planner-sheet[data-account-preview="true"] #nt-context-files #toggle-trip-editor{background:#626e36}
 #planner-sheet[data-account-preview="true"] #nt-context-history{grid-template-columns:1fr}
 #nt-context-files[hidden],#nt-context-history[hidden],#nt-context-fit[hidden],#quick-delete-route[hidden],#summary-section[hidden],#point-list-section[hidden],#nt-context-cancel[hidden],#route-audit-card[hidden],#advanced-route[hidden]{display:none!important}
 @media(max-width:800px){
@@ -800,12 +800,12 @@ function updateQuick(){
  const hasPoints=trip.waypoints.length>0,editing=!el('trip-edit-section').hidden;
  const guide=el('nt-edit-route-guide');
  guide.hidden=accountReadOnly()||!complete||busy||picking||!!selected||!!activeGapDraft||editing;
-  el('toggle-trip-editor').hidden=accountReadOnly();el('quick-done').hidden=accountReadOnly();
+  el('toggle-trip-editor').hidden=false;el('quick-done').hidden=accountReadOnly();
  guide.dataset.warning=String(gaps||!done);
  el('nt-edit-route-guide-status').textContent=gaps?'Trasa wymaga sprawdzenia':done?'Trasa wyznaczona':'Szkic trasy';
- const prompt=preview?'Aby zmienić trasę, wybierz Edytuj w bibliotece.':busy?'Obliczanie trasy…':activeGapDraft?'Uzupełnij brakujący fragment.':selected?'Edytuj wybrany punkt.':picking?(pendingKind==='insert'?'Wskaż punkt pośredni na mapie.':pendingKind==='start'?'Wskaż punkt początkowy na mapie.':pendingKind==='finish'?'Wskaż cel na mapie.':pendingKind==='stop'&&trip.waypoints.length>1?'Dodaj kolejny punkt lub wybierz Cel.':'Wskaż miejsce na mapie.'):editing?'Wybierz Punkt pośredni lub edytuj istniejący punkt.':complete?(gaps?'Sprawdź brakujące fragmenty trasy.':done?'Trasa gotowa.':'Trasa pozostaje szkicem.'):!activeMode?'Wybierz Samochód lub Pieszo.':!hasPoints?'Wybierz Start.':'Wybierz Punkt pośredni lub Cel.';
+ const prompt=preview?'Aby zmienić trasę, wybierz Edytuj.':busy?'Obliczanie trasy…':activeGapDraft?'Uzupełnij brakujący fragment.':selected?'Edytuj wybrany punkt.':picking?(pendingKind==='insert'?'Wskaż punkt pośredni na mapie.':pendingKind==='start'?'Wskaż punkt początkowy na mapie.':pendingKind==='finish'?'Wskaż cel na mapie.':pendingKind==='stop'&&trip.waypoints.length>1?'Dodaj kolejny punkt lub wybierz Cel.':'Wskaż miejsce na mapie.'):editing?'Wybierz Punkt pośredni lub edytuj istniejący punkt.':complete?(gaps?'Sprawdź brakujące fragmenty trasy.':done?'Trasa gotowa.':'Trasa pozostaje szkicem.'):!activeMode?'Wybierz Samochód lub Pieszo.':!hasPoints?'Wybierz Start.':'Wybierz Punkt pośredni lub Cel.';
  if(el('sheet-prompt').textContent!==prompt)el('sheet-prompt').textContent=prompt;
- el('nt-context-files').hidden=!complete&&!editing;
+ el('nt-context-files').hidden=!preview&&!complete&&!editing;
  el('nt-context-history').hidden=!hasPoints&&!history.length&&!redoHistory.length;
  const routeName=el('nt-current-route-name');
  routeName.hidden=!hasPoints;
@@ -1239,7 +1239,7 @@ function expandMarkerGroup(g,marker){
 function updateEditButton(){
  const active=!el('trip-edit-section').hidden,b=el('toggle-trip-editor');
  b.setAttribute('aria-expanded',String(active));
- b.querySelector('span').textContent=active?'Zamknij edycję':'Edycja';
+ b.querySelector('span').textContent=accountReadOnly()?'Edytuj':active?'Zamknij edycję':'Edycja';
  b.querySelector('path').setAttribute('d',active?'M5 5l14 14M19 5 5 19':'m15 5 4 4M4 20l1-5L16 4l4 4L9 19Z');
 }
 function refresh(){
@@ -1725,8 +1725,22 @@ el('nt-edit-route-guide').addEventListener('click',()=>{
  if(busy||picking||activeGapDraft||!isCompleteRoute()||!el('trip-edit-section').hidden)return;
  el('toggle-trip-editor').click();
 });
+function beginAccountPreviewEdit(){
+ if(!accountReadOnly()||busy||!trip.waypoints.length)return false;
+ if(!accountRevision||!accountOriginal||accountOriginal.id!==currentRouteId||!accountContextValid(accountEpoch,accountRouteOwner)){
+  showToast('Nie można rozpocząć edycji. Otwórz ponownie trasę z konta.',true);return false;
+ }
+ // Keep the exact revision and baseline of the displayed snapshot for compare-and-swap.
+ // Do not fetch a newer revision without its corresponding geometry.
+ cancelMapTap();map?.closePopup();closeEditor();pick(false);
+ accountEditing=true;editingRouteId=currentRouteId;
+ activeMode=trip.waypoints.at(-1)?.mode==='walk'?'walk':'drive';pendingMode=activeMode;
+ el('trip-edit-section').hidden=false;
+ setSheet('expanded');refresh();
+ return true;
+}
 el('toggle-trip-editor').addEventListener('click',()=>{
- if(accountReadOnly()){showToast('Wybierz Edytuj w bibliotece tras.',true);return;}
+ if(accountReadOnly()){beginAccountPreviewEdit();return;}
  if(busy||!trip.waypoints.length)return;
  const panel=el('trip-edit-section');panel.hidden=!panel.hidden;
  if(panel.hidden&&picking&&pendingKind==='insert')pick(false);
