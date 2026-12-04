@@ -1156,7 +1156,7 @@ function waypointMarkerHtml(p,i){
 }
 function groupMarkerHtml(indices,waypoints){
  const parking=indices.some(i=>waypoints[i]?.kind==='parking');
- return '<div class="nt-group-stack"><div class="number group">'+indices.length+'</div>'+(parking?'<span class="nt-parking-badge" aria-hidden="true">P</span>':'')+'</div>';
+ return '<div class="nt-group-stack"><div class="number group">'+(Math.min(...indices)+1)+'</div>'+(parking?'<span class="nt-parking-badge" aria-hidden="true">P</span>':'')+'</div>';
 }
 function drawMarkers(){
  if(!map||!pins)return;
@@ -1184,7 +1184,7 @@ function drawMarkers(){
   }
   const icon=L.divIcon({className:'',html:groupMarkerHtml(g.indices,trip.waypoints),
    iconSize:[46,44],iconAnchor:[18,26]});
-  const groupLabel='Grupa '+g.indices.length+' punktów'+(g.indices.some(i=>trip.waypoints[i]?.kind==='parking')?' · zawiera parking':'');
+  const groupLabel='Grupa punktów: '+g.indices.map(i=>i+1).join(', ')+' ('+g.indices.length+' pkt)'+(g.indices.some(i=>trip.waypoints[i]?.kind==='parking')?' · zawiera parking':'');
   const marker=L.marker([g.lat,g.lon],{icon,zIndexOffset:100,title:groupLabel,alt:groupLabel}).addTo(pins);
   marker.on('click',event=>guardedMapTap(event,()=>{
    if(spiderOpen){drawMarkers();return;}
