@@ -218,5 +218,21 @@ for(const [name,html] of [['host',host],['planner',planner]]){
 }
 test('workspace keeps scroll buttons in a separate right-hand strip',()=>{
  assert.match(host,/#nt-workspace-scroll\{padding-inline-end:60px\}/);
- assert.match(host,/node\.id==='nt-workspace-scroll'\?rect\.left\+node\.clientWidth-28/);
+ assert.match(host,/const x=rect\.left\+node\.clientLeft\+node\.clientWidth-28;/);
+});
+
+for(const [name,html] of [['host',host],['planner',planner]]){
+ test(name+' scroll gutters reserve space and use visible panel edges',()=>{
+  assert.match(html,/\[data-nt-scroll-gutter="true"\]\{padding-inline-end:60px!important\}/);
+  assert.match(html,/node\.setAttribute\('data-nt-scroll-gutter','true'\)/);
+  assert.match(html,/const x=rect\.left\+node\.clientLeft\+node\.clientWidth-28;/);
+  assert.match(html,/const topEdge=Math\.max\(rect\.top\+node\.clientTop,topLimit\)/);
+  assert.match(html,/const bottomEdge=Math\.min\(rect\.top\+node\.clientTop\+node\.clientHeight,bottomLimit\)/);
+  assert.match(html,/document\.addEventListener\('animationend',schedule,true\)/);
+ });
+}
+test('library uses only the common scroll buttons',()=>{
+ assert.doesNotMatch(planner,/id="nt-trips-scroll-hint"|updateTripsScrollHint|activeTripsContent/);
+ assert.match(planner,/const selector="[^"]*\.nt-trips-content/);
+ assert.match(planner,/if\(open\)content\.scrollTop=0/);
 });
