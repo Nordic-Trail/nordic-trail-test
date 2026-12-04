@@ -442,8 +442,11 @@ summary::after,.nt-accordion>summary::after{content:'';position:absolute;right:1
 details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transform:translateY(-30%) rotate(225deg)}
 .nt-disclosure-arrow,.nt-trips-chevron{width:24px!important;height:24px!important;flex:none}
 .sheet-chevron,#nt-trips-scroll-arrow{font-size:28px;line-height:28px}
-.nt-scroll-edge{position:fixed;z-index:2400;width:38px;height:32px;display:grid;place-items:center;box-sizing:border-box;pointer-events:none;user-select:none;background:rgba(37,51,47,.87);color:#f7f9f6;border:1px solid rgba(195,211,200,.9);border-radius:16px;box-shadow:0 2px 6px #0005;margin:0;padding:0}
+.nt-scroll-edge{position:fixed;z-index:2400;width:44px;height:44px;min-width:44px;min-height:44px;display:grid;place-items:center;box-sizing:border-box;pointer-events:auto;touch-action:manipulation;user-select:none;background:rgba(37,51,47,.93);color:#f7f9f6;border:1px solid rgba(195,211,200,.9);border-radius:22px;box-shadow:0 2px 6px #0005;margin:0;padding:0}
+.nt-scroll-edge:focus-visible{outline:2px solid #fff;outline-offset:1px}
+.nt-scroll-edge svg{pointer-events:none}
 .nt-scroll-edge[hidden]{display:none!important}
+#nt-workspace-scroll{padding-inline-end:60px}
 .nt-scroll-edge svg{width:28px;height:28px;display:block}
 </style></head>
 <body>
@@ -625,7 +628,7 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
 <!-- Only for integration testing: original map/auth remain unchanged. -->
 <section id="nt-integrated-route-overlay" role="dialog" aria-modal="true" aria-label="Planowanie trasy NORDIC TRAIL" hidden>
 <div class="nt-integrated-route-head"><div><strong>Planowanie trasy</strong><small>Test integracyjny · zapis lokalny · dostępność niepotwierdzona</small></div><button type="button" id="nt-close-planner-btn" aria-label="Zamknij planer i wróć do mapy">✕ Zamknij planer</button></div>
-<iframe id="nt-integrated-route-iframe" title="Planer tras NORDIC TRAIL" data-src="./planner.html?theme=graphite&amp;v=20261204-account-route-edit-ui7" referrerpolicy="same-origin"></iframe>
+<iframe id="nt-integrated-route-iframe" title="Planer tras NORDIC TRAIL" data-src="./planner.html?theme=graphite&amp;v=20261204-account-route-edit-ui8" referrerpolicy="same-origin"></iframe>
 </section>
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script><script src="./place-search.js?v=7c999ca0"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.min.js"></script>
@@ -1897,9 +1900,19 @@ function scrollDirections(top,height,total){
 }
 const targets=new Map();
 let queued=false;
-function makeCue(parent,up){
-  const cue=document.createElement('span');
-  cue.className='nt-scroll-edge';cue.hidden=true;cue.setAttribute('aria-hidden','true');
+function makeCue(parent,node,up){
+  const cue=document.createElement('button');
+  cue.type='button';cue.className='nt-scroll-edge';cue.hidden=true;
+  cue.setAttribute('aria-label',up?'Przewiń panel w górę':'Przewiń panel w dół');
+  if(node.id)cue.setAttribute('aria-controls',node.id);
+  cue.addEventListener('pointerdown',event=>event.stopPropagation());
+  cue.addEventListener('pointerup',event=>event.stopPropagation());
+  cue.addEventListener('click',event=>{
+    event.preventDefault();event.stopPropagation();
+    if(cue.hidden||!node.isConnected)return;
+    const step=Math.max(60,node.clientHeight*.8);
+    node.scrollBy({top:up?-step:step,behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+  });
   cue.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="'+(up?'M5 15l7-7 7 7':'M5 9l7 7 7-7')+'"/></svg>';
   parent.appendChild(cue);
   return cue;
@@ -1911,7 +1924,7 @@ function refresh(){
   for(const node of document.querySelectorAll(selector)){
     if(!targets.has(node)){
       const parent=node.closest('dialog')||document.body;
-      targets.set(node,{up:makeCue(parent,true),down:makeCue(parent,false)});
+      targets.set(node,{up:makeCue(parent,node,true),down:makeCue(parent,node,false)});
       if(observer)observer.observe(node);
     }
   }
@@ -1922,15 +1935,15 @@ function refresh(){
     const directions=available?scrollDirections(node.scrollTop,node.clientHeight,node.scrollHeight):{up:false,down:false};
     const viewport=window.visualViewport;
     const topLimit=viewport?viewport.offsetTop:0,bottomLimit=viewport?viewport.offsetTop+viewport.height:window.innerHeight;
-    const x=rect.left+rect.width/2;
+    const x=node.id==='nt-workspace-scroll'?rect.left+node.clientWidth-28:rect.left+rect.width/2;
     for(const dir of ['up','down']){
       const cue=cues[dir];
-      const y=dir==='up'?rect.top+node.clientTop+4:rect.top+node.clientTop+node.clientHeight-36;
-      const hit=directions[dir]&&y>=topLimit&&y+32<=bottomLimit?document.elementFromPoint(x,y+16):null;
+      const y=dir==='up'?rect.top+node.clientTop+4:rect.top+node.clientTop+node.clientHeight-48;
+      const hit=directions[dir]&&y>=topLimit&&y+44<=bottomLimit?document.elementsFromPoint(x,y+22).find(element=>!element.closest('.nt-scroll-edge')):null;
       const visible=!!hit&&(hit===node||node.contains(hit));
       if(!visible){if(!cue.hidden)cue.hidden=true;continue;}
-      // These non-interactive overlays do not reserve any space in the panel.
-      const left=(x-19)+'px',top=y+'px';
+      // The workspace reserves a separate right-hand strip. Other cues intercept clicks instead of passing them through.
+      const left=(x-22)+'px',top=y+'px';
       if(cue.style.left!==left)cue.style.left=left;
       if(cue.style.top!==top)cue.style.top=top;
       if(cue.hidden)cue.hidden=false;
