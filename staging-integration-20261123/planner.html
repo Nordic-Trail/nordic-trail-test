@@ -488,7 +488,8 @@ html[data-nt-theme="graphite"] .nt-dialog{border-color:rgba(195,211,200,.90)}
 <symbol id="nt-download" viewBox="0 0 64 64"><path fill="currentColor" fill-rule="evenodd" d="M55.3,41.8 L54.4,54.9 L59.1,54.9 L59.1,43.7 Z M4.9,41.8 L4,54.9 L8.7,54.9 L8.7,43.7 Z M32,8.2 L29.2,9.1 L29.2,39 L28.3,39.9 L18.9,30.6 L15.2,33.4 L31.1,50.2 L46.9,34.3 L46.9,32.5 L44.1,30.6 L34.8,39.9 L33.9,39 L33.9,10.1 Z"/></symbol>
 <symbol id="nt-trash" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M5 6l1 14h12l1-14M10 10v6M14 10v6"/></g></symbol><symbol id="nt-folder" viewBox="0 0 24 24"><path d="M3 6h7l2 2h9v12H3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol></svg><header><div><strong>NORDIC TRAIL</strong><small>STAGING · planer + routing OSM</small></div><a id="nt-planner-return" href="./">Powrót do mapy</a></header>
 <dialog id="nt-about-dialog" class="nt-dialog" aria-labelledby="nt-about-title"><h2 id="nt-about-title">O aplikacji</h2><h3>Polityka prywatności — routing STAGING</h3><p>Obliczenia online przekazują współrzędne punktów trasy i rodzaj podróży do publicznego demonstracyjnego serwera Valhalla/FOSSGIS. Żądania kontroli drogi mogą też zawierać geometrię obliczonego odcinka. Nazwy punktów i dane konta nie są przesyłane do serwera routingu. Operator może otrzymać zwykłe dane połączenia, np. adres IP.</p><p>To wersja testowa. Używaj tylko publicznych punktów testowych. Twój wybór jest zapamiętywany w tej przeglądarce na tym urządzeniu, także po ponownym otwarciu planera. Możesz go wycofać tutaj w dowolnym momencie. Na współdzielonym urządzeniu wyłącz obliczenia online po zakończeniu pracy. Wyłączenie obliczeń nie usuwa zapisanych tras ani danych już przekazanych. Bez zgody trasa pozostaje szkicem.</p><label class="layer" style="display:flex;align-items:flex-start;gap:12px"><input id="route-consent" type="checkbox" autocomplete="off" style="width:22px;min-height:22px;height:22px;flex:none;margin-top:3px"> <span>Zgadzam się na obliczenia online i zapamiętanie tego wyboru w tej przeglądarce.</span></label><p class="hint">Po włączeniu możesz wybrać „Przelicz ponownie” w opcjach dodatkowych; kolejne etapy mogą być obliczane automatycznie.</p><h3>Ważne ograniczenia</h3><p class="warning">To testowy planer tras i szkiców, nie nawigacja. Planer nie sprawdza dróg, znaków, prawa przejazdu ani dostępności biwaku. Jazda poza drogami jest w Szwecji co do zasady zabroniona na gruncie bezśnieżnym. Weryfikuj warunki i ograniczenia na miejscu.</p><p class="hint">Mapa OpenStreetMap wymaga internetu. Brak funkcji offline w tym prototypie.</p><h3>Dystanse wyprawy</h3><p>OSM oznacza dystans obliczonego odcinka. Szkic odcinka to odległość w linii prostej, gdy odcinek nie został wyznaczony. Ręczne szkice brakujących połączeń mają osobny dystans, liczony po narysowanej linii, i nie są śladami GPX.</p><h3>Automatyczny zapis roboczy</h3><p>Kopia robocza wyprawy jest przechowywana lokalnie w tej przeglądarce. Nie pojawia się na liście „Moje trasy” i nie jest synchronizowana między urządzeniami. Przywracanie zachowuje zapisane obliczone odcinki bez konieczności ich ponownego obliczania. Właściwy zapis wyprawy lub świadome odrzucenie usuwa jej kopię roboczą. Wyczyszczenie danych przeglądarki może spowodować utratę lokalnych zapisów.</p><button type="button" id="nt-about-close" class="secondary" style="width:100%">Zamknij</button></dialog>
-<dialog id="save-dialog" class="nt-dialog" aria-labelledby="save-dialog-title"><form id="save-route-form"><h2 id="save-dialog-title">Zapisz trasę</h2><label for="save-route-name">Nazwa trasy</label><input id="save-route-name" maxlength="100" autocomplete="off" placeholder="Np. Wędrówka nad jeziorem" required><p>Trasa i ukończone ręczne szkice zostaną zapisane lokalnie w tej przeglądarce. Kolejny zapis tej samej nazwy otrzyma numer wersji; poprzednie zapisy pozostaną bez zmian.</p><p id="save-gap-summary" role="status"></p><p>Ręczne szkice nie są potwierdzonymi ścieżkami i nie są dodawane do GPX.</p><p id="save-route-error" role="alert" hidden></p><div class="buttons" id="save-normal-actions"><button type="button" id="save-route-back" class="secondary">Wróć</button><button type="submit">Zapisz trasę</button></div></form></dialog>
+<dialog id="save-dialog" class="nt-dialog" aria-labelledby="save-dialog-title"><form id="save-route-form"><h2 id="save-dialog-title">Zapisz trasę</h2><label for="save-route-name">Nazwa trasy</label><input id="save-route-name" maxlength="100" autocomplete="off" placeholder="Np. Wędrówka nad jeziorem" required><p id="save-route-scope">Trasa i ukończone ręczne szkice zostaną zapisane lokalnie w tej przeglądarce. Kolejny zapis tej samej nazwy otrzyma numer wersji; poprzednie zapisy pozostaną bez zmian.</p><p id="save-gap-summary" role="status"></p><p>Ręczne szkice nie są potwierdzonymi ścieżkami i nie są dodawane do GPX.</p><p id="save-route-error" role="alert" hidden></p><div class="buttons" id="save-normal-actions"><button type="button" id="save-route-back" class="secondary">Wróć</button><button type="submit">Zapisz trasę</button></div></form></dialog>
+<dialog id="account-conflict-dialog" class="nt-dialog" aria-labelledby="account-conflict-title"><h2 id="account-conflict-title">Trasa została zmieniona na innym urządzeniu</h2><p>Twoje zmiany pozostają w otwartym planerze. Możesz zapisać osobną trasę lub wczytać aktualną wersję, odrzucając swoje zmiany.</p><div class="buttons"><button type="button" id="account-conflict-copy">Zapisz jako nową trasę</button><button type="button" id="account-conflict-reload" class="secondary">Wczytaj aktualną wersję</button><button type="button" id="account-conflict-cancel" class="secondary">Anuluj</button></div></dialog>
 <dialog id="gap-sketch-close-dialog" class="nt-dialog" aria-labelledby="gap-sketch-close-title"><h2 id="gap-sketch-close-title">Niezapisane zmiany szkicu</h2><p id="gap-sketch-close-note">Czy chcesz zapisać zmiany przed zamknięciem?</p><div class="buttons"><button type="button" id="gap-sketch-close-save">Zapisz szkic</button><button type="button" class="secondary" id="gap-sketch-close-discard">Odrzuć zmiany</button><button type="button" class="secondary" id="gap-sketch-close-continue" autofocus>Kontynuuj edycję</button></div></dialog>
 <dialog id="unsaved-exit-dialog" class="nt-dialog" aria-labelledby="unsaved-exit-title"><div class="unsaved-exit-head"><h2 id="unsaved-exit-title"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="#e5b978" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 21h20L12 3zM12 9v5M12 17v.2"/></svg> Niezapisana wyprawa</h2><button type="button" class="secondary" id="unsaved-exit-cancel" aria-label="Kontynuuj edycję" autofocus>×</button></div><p>Czy chcesz zapisać wyprawę przed zamknięciem planera?</p><div class="buttons"><button type="button" id="unsaved-exit-save"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h14l4 4v14H3zM7 3v7h10V3M7 21v-7h10v7"/></svg> Zapisz</button><button type="button" class="secondary" id="unsaved-exit-discard">Wyjdź bez zapisania</button></div></dialog>
 <dialog id="working-recovery-dialog" class="nt-dialog" aria-labelledby="working-recovery-title"><h2 id="working-recovery-title">Niezapisana wyprawa</h2><p id="working-recovery-info"></p><div class="buttons"><button type="button" id="working-recover">Przywróć wyprawę</button><button type="button" class="secondary" id="working-discard">Odrzuć zapis roboczy</button></div></dialog>
@@ -626,6 +627,10 @@ const TEST_STORAGE={
 const ROUTER='https://valhalla1.openstreetmap.de/route',MAX_CALLS=6,MAX_SEGMENTS=4,MIN_INTERVAL=1650;
 let trip=M.emptyTrip(),routes=Object.create(null),selected=null,picking=false,map=null,lines=null,pins=null,gapLines=null,manualGapLines=null;
 let currentRouteId=null,editingRouteId=null,closeBaseline=null,accountRouteOwner=null;
+let accountEditing=false,accountRevision=null,accountOriginal=null,accountEpoch=0,accountSaving=false;
+function accountReadOnly(){return !!accountRouteOwner&&!accountEditing;}
+function clearAccountState(){accountEpoch++;accountRouteOwner=null;accountEditing=false;accountRevision=null;accountOriginal=null;}
+function accountContextValid(epoch,owner){return epoch===accountEpoch&&accountRouteOwner===owner&&accountLibraryId()===owner;}
 let overviewBounds=null,insertCandidate=null;
 let exitAfterSave=false,exitApproved=false;
 let spiderOpen=false;
@@ -706,7 +711,7 @@ function button(name,callback,disabled=false){
  b.className='secondary';b.disabled=disabled;b.addEventListener('click',callback);return b;
 }
 function pick(yes){
- if(yes&&accountRouteOwner)return;
+ if(yes&&accountReadOnly())return;
  cancelMapTap();
  if(spiderOpen)drawMarkers();
  if(yes&&map)map.closePopup();
@@ -776,8 +781,8 @@ function updateQuick(){
  // Contextual presentation only: retain all route, history and storage handlers.
  const hasPoints=trip.waypoints.length>0,editing=!el('trip-edit-section').hidden;
  const guide=el('nt-edit-route-guide');
- guide.hidden=!!accountRouteOwner||!complete||busy||picking||!!selected||!!activeGapDraft||editing;
-  el('toggle-trip-editor').hidden=!!accountRouteOwner;el('quick-done').hidden=!!accountRouteOwner;
+ guide.hidden=accountReadOnly()||!complete||busy||picking||!!selected||!!activeGapDraft||editing;
+  el('toggle-trip-editor').hidden=accountReadOnly();el('quick-done').hidden=accountReadOnly();
  guide.dataset.warning=String(gaps||!done);
  el('nt-edit-route-guide-status').textContent=gaps?'Trasa wymaga sprawdzenia':done?'Trasa wyznaczona':'Szkic trasy';
  const prompt=busy?'Obliczanie trasy…':activeGapDraft?'Uzupełnij brakujący fragment.':selected?'Edytuj wybrany punkt.':picking?(pendingKind==='insert'?'Wskaż punkt pośredni na mapie.':pendingKind==='start'?'Wskaż punkt początkowy na mapie.':pendingKind==='finish'?'Wskaż cel na mapie.':pendingKind==='stop'&&trip.waypoints.length>1?'Dodaj kolejny punkt lub wybierz Cel.':'Wskaż miejsce na mapie.'):editing?'Wybierz Punkt pośredni lub edytuj istniejący punkt.':complete?(gaps?'Sprawdź brakujące fragmenty trasy.':done?'Trasa gotowa.':'Trasa pozostaje szkicem.'):!activeMode?'Wybierz Samochód lub Pieszo.':!hasPoints?'Wybierz Start.':'Wybierz Punkt pośredni lub Cel.';
@@ -1263,7 +1268,7 @@ function refresh(){
  redraw();updateQuick();
 }
 function modify(fn){
- if(accountRouteOwner){showToast("Trasa z konta — podgląd testowy.",true);return false;}
+ if(accountReadOnly()){showToast("Wybierz Edytuj w bibliotece tras.",true);return false;}
  cancelMapTap();
  if(busy){message('notice','Trwa obliczanie tras. Zmiana niedostępna.',true);return false;}
  try{
@@ -1284,7 +1289,7 @@ function removeWaypoint(id){
 }
 el('delete-point').addEventListener('click',()=>{if(selected)removeWaypoint(selected);});
 function edit(id){
- if(accountRouteOwner||busy)return;
+ if(accountReadOnly()||busy)return;
  const p=trip.waypoints.find(p=>p.id===id);if(!p)return;
  pick(false);selected=id;el('editor').hidden=false;
  el('point-name').value=p.name;el('point-kind').value=p.kind;
@@ -1455,7 +1460,7 @@ function updateGapSketchHint(){
  el('gap-sketch-undo').disabled=!activeGapDraft.undo.length;
 }
 function startManualGapSketch(segmentKey,side){
- if(busy||activeGapDraft)return;
+ if(accountReadOnly()||busy||activeGapDraft)return;
  const seg=segments().find(s=>s.key===segmentKey);
  if(!seg||seg.status!=='routed'||seg.mode!=='walk'||!['start','end'].includes(side))return;
  const ends=gapEndpoints(seg,side);
@@ -1530,7 +1535,7 @@ function saveGapSketch(){
 }
 el('gap-sketch-finish').addEventListener('click',saveGapSketch);
 async function testStrictRadius(){
- if(busy||activeGapDraft)return;
+ if(accountRouteOwner||busy||activeGapDraft)return;
  if(!ensureRouteConsent(true)){
   message('radius-test-status','Brak zgody na sprawdzenie trasy online.',true);return;
  }
@@ -1577,7 +1582,7 @@ async function roadJSON(url,options={},timeout=25000){
  try{const res=await fetch(url,{...options,signal:c.signal,credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store'});if(!res.ok)throw Error('HTTP '+res.status);const raw=await res.text();if(raw.length>2000000)throw Error('Za duża odpowiedź');return JSON.parse(raw);}finally{clearTimeout(timer);}
 }
 el('road-check-run').addEventListener('click',async()=>{
- if(busy)return;
+ if(accountRouteOwner||busy)return;
  const all=segments(),car=all.filter(s=>s.mode==='drive'),routed=car.filter(s=>s.status==='routed');
  if(!routed.length)return;
  if(routed.length>MAX_CALLS-calls||routed.length>MAX_SEGMENTS||routed.some(s=>s.points.length>2000)){roadCheckReport={summary:'Kontrola niepełna — limit demonstracyjny lub zbyt długa geometria. Nie potwierdzamy dostępności.',rows:[]};renderRoadCheck(all);return;}
@@ -1641,7 +1646,8 @@ async function autoCalculate(){
  autoAttemptKey=key;await calculate({automatic:true});
 }
 async function calculate({automatic=false}={}){
- if(accountRouteOwner||busy||activeGapDraft)return;
+ if(accountReadOnly()||busy||activeGapDraft)return;
+ const epoch=accountEpoch,owner=accountRouteOwner;
  const current=segments();
  if(current.length&&current.every(x=>x.status==='routed')&&endpointAudit(current).some(x=>x.warning)){
   openGapAudit();
@@ -1663,10 +1669,11 @@ async function calculate({automatic=false}={}){
   for(let i=0;i<batch.length;i++){
    const s=batch[i],wait=Math.max(0,MIN_INTERVAL-(Date.now()-lastRequestTime));
    if(wait)await delay(wait);
+   if(epoch!==accountEpoch||(owner&&!accountContextValid(epoch,owner)))return;
    if(!el('route-consent').checked){errors++;reason='Zgoda została wycofana.';break;}
    routeStatus('Obliczanie odcinka '+(i+1)+' z '+batch.length+'…');
    calls++;lastRequestTime=Date.now();
-   try{routes[s.key]=await requestRoute(s);done++;refresh();}
+   try{const result=await requestRoute(s);if(epoch!==accountEpoch||(owner&&!accountContextValid(epoch,owner)))return;routes[s.key]=result;done++;refresh();}
    catch(error){
     errors++;
     reason=error&&error.name==='AbortError'?'Limit czasu.':
@@ -1674,7 +1681,8 @@ async function calculate({automatic=false}={}){
     if(reason.includes('429'))break;
    }
   }
- }finally{setBusy(false);refresh();fit();}
+ }finally{setBusy(false);refresh();if(epoch===accountEpoch)fit();}
+ if(epoch!==accountEpoch)return;
  const remaining=segments().filter(s=>s.status==='draft').length;
  if(errors)routeStatus('Obliczono '+done+' odcinków. Pozostałe nieobliczone: '+remaining+'. '+reason,true);
  else if(remaining){
@@ -1695,7 +1703,7 @@ el('nt-edit-route-guide').addEventListener('click',()=>{
  el('toggle-trip-editor').click();
 });
 el('toggle-trip-editor').addEventListener('click',()=>{
- if(accountRouteOwner){showToast('Trasa z konta — podgląd testowy.',true);return;}
+ if(accountReadOnly()){showToast('Wybierz Edytuj w bibliotece tras.',true);return;}
  if(busy||!trip.waypoints.length)return;
  const panel=el('trip-edit-section');panel.hidden=!panel.hidden;
  if(panel.hidden&&picking&&pendingKind==='insert')pick(false);
@@ -1705,7 +1713,7 @@ el('toggle-trip-editor').addEventListener('click',()=>{
  redraw();updateQuick();
 });
 el('clear-routes').addEventListener('click',()=>{
- if(accountRouteOwner||busy)return;
+ if(accountReadOnly()||busy)return;
  if(!Object.keys(routes).length){routeStatus('Trasa jest już szkicem.');return;}
  if(!confirm('Przywrócić szkic? Wyznaczone odcinki znikną z bieżącej edycji.'))return;
  remember();routes=Object.create(null);showResults=false;refresh();fit();
@@ -1714,7 +1722,8 @@ el('clear-routes').addEventListener('click',()=>{
 el('undo-step').addEventListener('click',()=>stepHistory(history,redoHistory,'Cofnięto ostatnią zmianę.'));
 el('quick-redo').addEventListener('click',()=>stepHistory(redoHistory,history,'Ponowiono ostatnią zmianę.'));
 el('cancel-planning').addEventListener('click',()=>{
- if(accountRouteOwner||busy)return;
+ if(busy)return;
+ if(accountRouteOwner){if(accountEditing&&confirm('Odrzucić niezapisane zmiany trasy z konta?')){restoreAccountOriginal();}return;}
  if(picking){pick(false);message('notice','Anulowano wybór punktu.');return;}
  if(selected){closeEditor();refresh();message('notice','Anulowano edycję.');return;}
  if(!confirm('Przywrócić ostatnią zapisaną wyprawę? Niezapisane zmiany zostaną utracone.'))return;
@@ -1958,18 +1967,20 @@ function readArchive(){
  return d;
 }
 async function showSaveDialog(){
- if(accountRouteOwner){showToast("Trasa z konta — podgląd testowy. Edycja i zapis wersji będą dostępne później.",true);return;}
+ if(accountReadOnly())return;
+ const epoch=accountEpoch;
  if(busy||!isCompleteRoute())return;
  if(picking){showToast('Najpierw zakończ albo anuluj wybór punktu.',true);return;}
  if(activeGapDraft){showToast('Zakończ najpierw szkic.',true);return;}
  if(selected){showToast('Najpierw zamknij edycję punktu.',true);return;}
- if(segments().some(x=>x.status==='draft')&&autoAttemptKey!==routeGeometryKey()){await autoCalculate();if(busy||!isCompleteRoute())return;}
+ if(segments().some(x=>x.status==='draft')&&autoAttemptKey!==routeGeometryKey()){await autoCalculate();if(epoch!==accountEpoch||busy||!isCompleteRoute())return;}
  openNamedSaveForm();
 }
 function openNamedSaveForm(){
  const n=el('trip-name').value.trim();
  el('save-route-name').value=(n==='Nowa wyprawa'||n==='Nowa trasa')?'':n;
  el('save-route-error').hidden=true;
+ el('save-route-scope').textContent=accountRouteOwner?'Zmiany zostaną zapisane na Twoim koncie. Jeśli trasa zmieniła się na innym urządzeniu, wybierzesz dalsze działanie.':'Trasa i ukończone ręczne szkice zostaną zapisane lokalnie w tej przeglądarce. Kolejny zapis tej samej nazwy otrzyma numer wersji; poprzednie zapisy pozostaną bez zmian.';
  const nDrafts=packManualGapDrafts().length;
  const uncomputed=segments().filter(x=>x.status==='draft').length;
  el('save-gap-summary').textContent='Do zapisu: '+trip.waypoints.length+' punktów, '+segments().length+' odcinków, '+nDrafts+' ręcznych szkiców.'+(uncomputed?' Uwaga: '+uncomputed+' nieobliczonych odcinków pozostanie szkicem, nie trasą po drogach.':'');
@@ -1979,7 +1990,7 @@ function openNamedSaveForm(){
 function planFingerprint(){return JSON.stringify([I.pack(trip,routes),packManualGapDrafts()]);}
 // Separate local recovery slot; never writes to the named-trip archive.
 function hasWorkingChanges(){
- if(accountRouteOwner)return false;
+ if(accountRouteOwner)return accountEditing&&(!!activeGapDraft||closeBaseline!==planFingerprint());
  return !!activeGapDraft||!!(trip.waypoints.length&&(!currentRouteId||closeBaseline!==planFingerprint()));
 }
 function workingBeforeUnload(event){event.preventDefault();event.returnValue='';}
@@ -1996,7 +2007,7 @@ function reportWorkingError(text){
 }
 function clearWorkingError(){el('working-storage-error').hidden=true;workingWarning=false;}
 function syncWorkingDraft(){
- if(accountRouteOwner){setWorkingUnload(false);return;}
+ if(accountRouteOwner){setWorkingUnload(hasWorkingChanges());return;}
  if(!workingReady)return;
  try{
   const dirty=hasWorkingChanges();
@@ -2100,7 +2111,7 @@ function nextVersionName(archive,requested,currentId){
  return {name,versionBase:base,versionNumber:number,versionCounters:[...counters.filter(x=>key(x.base)!==baseKey),{base,last:Math.max(last,number)}]};
 }
 function commitNamedRoute(){
- if(accountRouteOwner){showToast("Zapis trasy z konta jest w przygotowaniu.",true);return;}
+ if(accountRouteOwner){if(accountEditing)void commitAccountRoute(false);return;}
  const requested=el('save-route-name').value.trim().slice(0,100),err=el('save-route-error');
  if(!requested){err.textContent='Podaj nazwę trasy.';err.hidden=false;return;}
  try{
@@ -2129,7 +2140,7 @@ function loadNamedRoute(id,editMode=false){
   if(hasWorkingChanges()&&!confirm('Otworzyć trasę? Niezapisane zmiany i ich kopia robocza zostaną odrzucone.'))return;
   const data=I.unpack(item.data);
   localStorage.setItem(ARCHIVE_KEY,JSON.stringify({...archive,activeId:id}));
-  accountRouteOwner=null;currentRouteId=id;editingRouteId=editMode?id:null;autoAttemptKey=null;el('auto-route-status').hidden=true;el('routing-status').hidden=true;
+  clearAccountState();currentRouteId=id;editingRouteId=editMode?id:null;autoAttemptKey=null;el('auto-route-status').hidden=true;el('routing-status').hidden=true;
   trip=syncReturnNames(data.trip,data.trip);routes=data.routes;resetHistory();showResults=segments().some(x=>x.status==='routed');
   restoreManualGapDrafts(item.manualGaps);
   closeBaseline=planFingerprint();
@@ -2140,7 +2151,7 @@ function loadNamedRoute(id,editMode=false){
  }catch(e){showToast('Nie udało się otworzyć: '+String(e.message||e),true);}
 }
 function resetCurrentRoute(){
- accountRouteOwner=null;
+ clearAccountState();
  el('notice').hidden=true;el('notice').textContent='';
  autoAttemptKey=null;el('auto-route-status').hidden=true;el('routing-status').hidden=true;
  trip=M.emptyTrip();routes=Object.create(null);resetHistory();showResults=false;clearManualGapDrafts();
@@ -2150,7 +2161,7 @@ function resetCurrentRoute(){
 function clearCurrentRoute(){
  if(busy||!isCompleteRoute()||activeGapDraft)return;
  if(!confirm('Usunąć bieżącą trasę z mapy? Niezapisane zmiany przepadną. Zapisane trasy pozostaną w folderze Moje trasy.'))return;
- try{const archive=readArchive();localStorage.setItem(ARCHIVE_KEY,JSON.stringify({...archive,activeId:null}));}
+ try{if(!accountRouteOwner){const archive=readArchive();localStorage.setItem(ARCHIVE_KEY,JSON.stringify({...archive,activeId:null}));}}
  catch(e){showToast('Nie udało się zakończyć edycji: '+String(e.message||e),true);return;}
  resetCurrentRoute();clearStatus();showToast('Usunięto z mapy. Zapisane trasy pozostają w Moich trasach.');
 }
@@ -2159,7 +2170,7 @@ function deleteNamedRoute(id){
  if(busy)return;
  try{
   const archive=readArchive(),item=archive.items.find(x=>x.id===id);if(!item)return;
-  const current=currentRouteId===id;
+  const current=!accountRouteOwner&&currentRouteId===id;
   if(!confirm('Trwale usunąć zapisaną trasę „'+item.name+'” z folderu Moje trasy? Tej operacji nie można cofnąć.'+(current?' Bieżąca edycja tej trasy również zostanie zamknięta.':'')))return;
   const items=archive.items.filter(x=>x.id!==id);
   localStorage.setItem(ARCHIVE_KEY,JSON.stringify({...archive,activeId:archive.activeId===id?null:archive.activeId,items}));
@@ -2172,12 +2183,71 @@ function accountLibrary(){
  try{return window.parent!==window?window.parent.NTPrivateRouteLibrary:null;}catch(_){return null;}
 }
 function accountLibraryId(bridge=accountLibrary()){return bridge?.account()||null;}
-async function openAccountRoute(id,owner,btn){
+
+function applyAccountSaved(saved){
+ const item=saved.item,data=I.unpack(item.data);
+ accountRevision=saved.revision;accountOriginal=item;currentRouteId=item.id;editingRouteId=item.id;
+ trip=syncReturnNames(data.trip,data.trip);routes=data.routes;resetHistory();autoAttemptKey=null;
+ showResults=segments().some(x=>x.status==='routed');restoreManualGapDrafts(item.manualGaps);
+ closeBaseline=planFingerprint();closeEditor();pick(false);refresh();setWorkingUnload(false);
+}
+function restoreAccountOriginal(){
+ if(!accountOriginal||!accountRevision)return;
+ applyAccountSaved({item:accountOriginal,revision:accountRevision});
+ showToast('Przywrócono ostatnią otwartą wersję trasy.');
+}
+async function commitAccountRoute(copy){
+ if(!accountEditing||accountSaving||busy||!isCompleteRoute()||selected||picking||activeGapDraft)return;
+ const owner=accountRouteOwner,epoch=accountEpoch,bridge=accountLibrary(),err=el('save-route-error');
+ if(!accountContextValid(epoch,owner))return;
+ const requested=el('save-route-name').value.trim().slice(0,100);
+ if(!requested){err.textContent='Podaj nazwę trasy.';err.hidden=false;return;}
+ const now=new Date().toISOString(),suffix=' (kopia)';
+ const name=copy?requested.slice(0,100-suffix.length)+suffix:requested;
+ const id=copy?'t-'+crypto.randomUUID():currentRouteId;
+ const item={...accountOriginal,id,name,updatedAt:now,data:I.pack(M.renameTrip(trip,name),routes),manualGaps:packManualGapDrafts()};
+ if(copy){item.createdAt=now;item.versionBase=name;item.versionNumber=0;}
+ accountSaving=true;setBusy(true);
+ const submit=el('save-route-form').querySelector('[type=submit]');
+ submit.disabled=true;el('save-route-back').disabled=true;
+ try{
+  let saved;
+  if(copy){await bridge.save(owner,item);if(!accountContextValid(epoch,owner))return;saved=await bridge.getVersioned(owner,id);}
+  else saved=await bridge.update(owner,item,accountRevision);
+  if(!accountContextValid(epoch,owner))return;
+  applyAccountSaved(saved);
+  el('account-conflict-dialog').close();el('save-dialog').close();
+  const shouldExit=exitAfterSave;exitAfterSave=false;
+  setSheet('closed');showToast('Zapisano trasę na koncie: '+saved.item.name);
+  if(shouldExit){setBusy(false);requestPlannerExit();}
+ }catch(e){
+  if(!accountContextValid(epoch,owner))return;
+  if(e.code==='ROUTE_VERSION_CONFLICT'){
+   if(!el('account-conflict-dialog').open)el('account-conflict-dialog').showModal();
+  }else{err.textContent='Nie potwierdzono zapisu na koncie. Zmiany pozostają w planerze.';err.hidden=false;el('account-conflict-dialog').close();}
+ }finally{accountSaving=false;setBusy(false);submit.disabled=false;el('save-route-back').disabled=false;}
+}
+el('account-conflict-copy').addEventListener('click',()=>{void commitAccountRoute(true);});
+el('account-conflict-cancel').addEventListener('click',()=>el('account-conflict-dialog').close());
+el('account-conflict-dialog').addEventListener('cancel',e=>{if(accountSaving)e.preventDefault();});
+el('save-dialog').addEventListener('cancel',e=>{if(accountSaving)e.preventDefault();});
+el('account-conflict-reload').addEventListener('click',async()=>{
+ if(accountSaving||busy||!accountEditing)return;
+ if(!confirm('Odrzucić swoje niezapisane zmiany i wczytać aktualną wersję?'))return;
+ const owner=accountRouteOwner,epoch=accountEpoch,id=currentRouteId,bridge=accountLibrary();
+ accountSaving=true;setBusy(true);
+ try{const saved=await bridge.getVersioned(owner,id);if(!accountContextValid(epoch,owner))return;
+  applyAccountSaved(saved);el('account-conflict-dialog').close();el('save-dialog').close();exitAfterSave=false;showToast('Wczytano aktualną wersję trasy.');
+ }catch(_){if(accountContextValid(epoch,owner))showToast('Nie udało się wczytać wersji. Zmiany pozostają w planerze.',true);}
+ finally{accountSaving=false;setBusy(false);}
+});
+
+async function openAccountRoute(id,owner,btn,editMode=false){
  const bridge=accountLibrary(),request=++accountLibraryRequest;
  if(!owner||accountLibraryId(bridge)!==owner||busy)return;
  btn.disabled=true;
  try{
-  const item=await bridge.get(owner,id);
+  const saved=await bridge.getVersioned(owner,id),item=saved.item;
   if(request!==accountLibraryRequest||accountLibraryId()!==owner||!el('trips-dialog').open||busy)return;
   const data=I.unpack(item.data);
   if(!data.trip.waypoints.length)throw Error('Empty route');
@@ -2185,14 +2255,15 @@ async function openAccountRoute(id,owner,btn){
   // Remove only the recovery copy that belongs to this tab, never another tab's draft.
   if(workingExpected!==null&&localStorage.getItem(WORKING_KEY)===workingExpected)localStorage.removeItem(WORKING_KEY);
   workingExpected=null;workingPayload=null;setWorkingUnload(false);
-  accountRouteOwner=owner;currentRouteId=id;editingRouteId=null;autoAttemptKey=null;
+  clearAccountState();accountRouteOwner=owner;accountEditing=editMode;accountRevision=saved.revision;accountOriginal=item;currentRouteId=id;editingRouteId=editMode?id:null;autoAttemptKey=null;
   el('auto-route-status').hidden=true;el('routing-status').hidden=true;
   trip=syncReturnNames(data.trip,data.trip);routes=data.routes;resetHistory();showResults=segments().some(x=>x.status==='routed');
   restoreManualGapDrafts(item.manualGaps);
   closeBaseline=planFingerprint();closeEditor();pick(false);activeMode=null;
   el('trip-edit-section').hidden=true;setSheet('closed');refresh();fit();
   el('trips-dialog').close();
-  showToast('Otwarta trasa z konta: '+item.name);
+  if(editMode){activeMode=trip.waypoints.at(-1)?.mode==='walk'?'walk':'drive';pendingMode=activeMode;el('trip-edit-section').hidden=false;updateEditButton();setSheet('expanded');refresh();}
+  showToast((editMode?'Edycja trasy z konta: ':'Otwarta trasa z konta: ')+item.name);
  }catch(_){if(accountLibraryId()===owner)showToast('Nie udało się otworzyć trasy z konta.',true);}
  finally{btn.disabled=false;}
 }
@@ -2220,10 +2291,11 @@ async function refreshAccountRoutes(){
     date.textContent=new Date(item.updatedAt||item.createdAt).toLocaleString('pl-PL')+' · ręczne szkice: '+(Array.isArray(item.manualGaps)?item.manualGaps.length:0);
     const openBtn=button('Otwórz',()=>{void openAccountRoute(item.id,owner,openBtn);});
 openBtn.className='nt-route-open';openBtn.insertAdjacentHTML('afterbegin','<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19V5h6l2 2h10v3M3 19l4-9h15l-4 9Z"/></svg>');
-    actions.className='nt-route-list-actions';actions.append(openBtn);detail.append(name,date);li.append(detail,actions);list.append(li);
+    const editBtn=button('Edytuj',()=>{void openAccountRoute(item.id,owner,editBtn,true);});
+     actions.className='nt-route-list-actions';actions.append(openBtn,editBtn);detail.append(name,date);li.append(detail,actions);list.append(li);
   }
   el('nt-account-routes-count').textContent=String(items.length);
-  status.textContent=items.length?'Otwieranie w trybie podglądu testowego.':'Nie masz jeszcze tras zapisanych na koncie.';requestAnimationFrame(updateTripsScrollHint);
+  status.textContent=items.length?'Otwórz lub edytuj trasę zapisaną na koncie.':'Nie masz jeszcze tras zapisanych na koncie.';requestAnimationFrame(updateTripsScrollHint);
  }catch(_){
   if(request===accountLibraryRequest&&accountLibraryId()===owner){el('nt-account-routes-count').textContent='?';status.textContent='Nie można odczytać tras na koncie. Sprawdź połączenie i spróbuj ponownie.';requestAnimationFrame(updateTripsScrollHint);}
  }
@@ -2423,7 +2495,7 @@ el('export-gpx').addEventListener('click',()=>{
 });
 function startNewTrip(){
  if(busy||activeGapDraft)return;
- if(accountRouteOwner){resetCurrentRoute();}
+ if(accountRouteOwner){if(hasWorkingChanges()&&!confirm('Odrzucić niezapisane zmiany trasy z konta?'))return;resetCurrentRoute();}
  if(trip.waypoints.length){
   if(hasWorkingChanges()&&!confirm('Rozpocząć nową trasę? Bieżąca kopia robocza zostanie odrzucona. Zmiany możesz odzyskać przyciskiem Cofnij przed zapisaniem lub otwarciem innej trasy.'))return;
   remember();
@@ -2817,7 +2889,7 @@ try{
 
 function preparePlannerClose(){
  if(busy){showToast('Trwa obliczanie. Zakończ obliczenia przed zamknięciem planera.',true);return false;}
- if(el('nt-insert-point-dialog').open||el('working-recovery-dialog').open||el('unsaved-exit-dialog').open||el('save-dialog').open||el('gap-sketch-close-dialog').open)return false;
+ if(el('nt-insert-point-dialog').open||el('working-recovery-dialog').open||el('unsaved-exit-dialog').open||el('save-dialog').open||el('gap-sketch-close-dialog').open||el('account-conflict-dialog').open)return false;
  let dirty=!!selected;
  try{dirty=dirty||hasWorkingChanges();}catch(_){dirty=true;}
  if(dirty&&!exitApproved){
@@ -2849,7 +2921,7 @@ el('unsaved-exit-save').addEventListener('click',()=>{
   if(selected){setSheet('expanded');el('point-name').focus();}
   return;
  }
- if(!trip.waypoints.length||busy)return;
+ if(!trip.waypoints.length||busy||accountReadOnly())return;
  pick(false);exitAfterSave=true;openNamedSaveForm();
 });
 if(window.parent===window)el('nt-planner-return').addEventListener('click',event=>{event.preventDefault();requestPlannerExit();});
