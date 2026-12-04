@@ -434,7 +434,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline-color:#F7F
 #nt-account-dialog button[type="submit"]{background:#626e36;color:#fff}
 #nt-account-dialog [hidden]{display:none!important}
 </style><style>.nt-search-results{display:grid;gap:6px;margin-top:8px}.nt-search-results button.nt-search-result{display:block;width:100%;margin:0;text-align:left;padding:9px 10px;overflow-wrap:anywhere;min-height:44px}.nt-search-result small{display:block;font-size:11px;font-weight:400;margin-top:4px}.nt-map-search-panel a{color:inherit;text-decoration:underline}</style><style>#nt-main-search-panel{top:calc(72px + env(safe-area-inset-top));max-height:min(70dvh,calc(100dvh - 84px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));background:linear-gradient(rgba(67,91,85,.30),rgba(67,91,85,.30)),rgba(9,24,17,.43);border-color:rgba(195,211,200,.90);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}#nt-main-search-panel .nt-search-heading button{flex:0 0 44px;width:44px;height:44px;min-width:44px;min-height:44px;background:rgba(82,104,97,.72);color:#F7F9F6;font-size:24px;line-height:1;border:1px solid rgba(195,211,200,.70);border-radius:9px}</style><style>#map-section .nt-map-tools #nt-open-planner-btn{position:absolute;right:calc(200% + 18px);top:0;display:grid;place-items:center;background:rgba(98,109,53,.85);margin:0;padding:0;width:46px;min-width:46px;height:46px;min-height:46px}#map-section .nt-map-tools #nt-open-planner-btn svg{width:24px;height:24px}</style><style id="nt-scroll-cues-style">
-/* Consistent disclosure and scroll cues; neither changes the scroll range. */
+/* Consistent disclosure and scroll cues in a reserved right-hand gutter. */
 summary{position:relative;list-style:none;padding-inline-end:36px!important;min-height:44px}
 summary::-webkit-details-marker{display:none}
 summary::marker{content:''}
@@ -446,6 +446,7 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
 .nt-scroll-edge:focus-visible{outline:2px solid #fff;outline-offset:1px}
 .nt-scroll-edge svg{pointer-events:none}
 .nt-scroll-edge[hidden]{display:none!important}
+[data-nt-scroll-gutter="true"]{padding-inline-end:60px!important}
 #nt-workspace-scroll{padding-inline-end:60px}
 .nt-scroll-edge svg{width:28px;height:28px;display:block}
 </style></head>
@@ -628,7 +629,7 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
 <!-- Only for integration testing: original map/auth remain unchanged. -->
 <section id="nt-integrated-route-overlay" role="dialog" aria-modal="true" aria-label="Planowanie trasy NORDIC TRAIL" hidden>
 <div class="nt-integrated-route-head"><div><strong>Planowanie trasy</strong><small>Test integracyjny · zapis lokalny · dostępność niepotwierdzona</small></div><button type="button" id="nt-close-planner-btn" aria-label="Zamknij planer i wróć do mapy">✕ Zamknij planer</button></div>
-<iframe id="nt-integrated-route-iframe" title="Planer tras NORDIC TRAIL" data-src="./planner.html?theme=graphite&amp;v=20261204-account-route-edit-ui8" referrerpolicy="same-origin"></iframe>
+<iframe id="nt-integrated-route-iframe" title="Planer tras NORDIC TRAIL" data-src="./planner.html?theme=graphite&amp;v=20261204-account-route-edit-ui9" referrerpolicy="same-origin"></iframe>
 </section>
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script><script src="./place-search.js?v=7c999ca0"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.min.js"></script>
@@ -1933,16 +1934,25 @@ function refresh(){
     const style=getComputedStyle(node),rect=node.getBoundingClientRect();
     const available=node.getClientRects().length>0&&style.visibility==='visible'&&/^(auto|scroll|overlay)$/.test(style.overflowY)&&rect.width>=48&&rect.height>=64;
     const directions=available?scrollDirections(node.scrollTop,node.clientHeight,node.scrollHeight):{up:false,down:false};
+    // Keep the gutter stable while the panel is open; reset when closed.
+    if(!available&&node.hasAttribute('data-nt-scroll-gutter')){
+      node.removeAttribute('data-nt-scroll-gutter');
+    }else if(available&&(directions.up||directions.down)&&node.id!=='nt-workspace-scroll'&&!node.hasAttribute('data-nt-scroll-gutter')){
+      node.setAttribute('data-nt-scroll-gutter','true');
+      cues.up.hidden=true;cues.down.hidden=true;schedule();continue;
+    }
     const viewport=window.visualViewport;
     const topLimit=viewport?viewport.offsetTop:0,bottomLimit=viewport?viewport.offsetTop+viewport.height:window.innerHeight;
-    const x=node.id==='nt-workspace-scroll'?rect.left+node.clientWidth-28:rect.left+rect.width/2;
+    const x=rect.left+node.clientLeft+node.clientWidth-28;
     for(const dir of ['up','down']){
       const cue=cues[dir];
-      const y=dir==='up'?rect.top+node.clientTop+4:rect.top+node.clientTop+node.clientHeight-48;
-      const hit=directions[dir]&&y>=topLimit&&y+44<=bottomLimit?document.elementsFromPoint(x,y+22).find(element=>!element.closest('.nt-scroll-edge')):null;
+      const topEdge=Math.max(rect.top+node.clientTop,topLimit);
+      const bottomEdge=Math.min(rect.top+node.clientTop+node.clientHeight,bottomLimit);
+      const y=dir==='up'?topEdge+4:bottomEdge-48;
+      const hit=directions[dir]&&bottomEdge-topEdge>=96&&y>=topLimit&&y+44<=bottomLimit?document.elementsFromPoint(x,y+22).find(element=>!element.closest('.nt-scroll-edge')):null;
       const visible=!!hit&&(hit===node||node.contains(hit));
       if(!visible){if(!cue.hidden)cue.hidden=true;continue;}
-      // The workspace reserves a separate right-hand strip. Other cues intercept clicks instead of passing them through.
+      // Every visible scroll button occupies the reserved gutter, not the content.
       const left=(x-22)+'px',top=y+'px';
       if(cue.style.left!==left)cue.style.left=left;
       if(cue.style.top!==top)cue.style.top=top;
@@ -1955,6 +1965,8 @@ new MutationObserver(records=>{if(records.some(r=>relevant(r.target)&&(r.type!==
 document.addEventListener('scroll',schedule,{capture:true,passive:true});
 document.addEventListener('toggle',schedule,true);
 document.addEventListener('transitionend',schedule,true);
+document.addEventListener('animationstart',schedule,true);
+document.addEventListener('animationend',schedule,true);
 document.addEventListener('pointermove',()=>{if(document.querySelector('[data-dragging="true"]'))schedule();},{passive:true});
 window.addEventListener('resize',schedule,{passive:true});
 window.addEventListener('pageshow',schedule);
