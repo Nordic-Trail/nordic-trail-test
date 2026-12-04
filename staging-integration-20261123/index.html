@@ -623,7 +623,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline-color:#F7F
   // Reuse the main map session; the planner must pass the expected account ID.
   if(window.NTCreateRouteLibrary){
     const library=window.NTCreateRouteLibrary(()=>({db,userId:activeUser?.id||null}));
-    window.NTPrivateRouteLibrary=Object.freeze({account:()=>activeUser?.id||null,list:library.list,save:library.save,get:library.get});
+    window.NTPrivateRouteLibrary=Object.freeze({account:()=>activeUser?.id||null,list:library.list,save:library.save,get:library.get,getVersioned:library.getVersioned,update:library.update});
   }
   function setActiveUser(user){
     const previous=activeUser?.id||null;
