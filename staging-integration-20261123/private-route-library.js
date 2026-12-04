@@ -60,18 +60,39 @@ function createRouteLibrary(getContext){
   if(!existing.data||canonical(existing.data.item)!==canonical(item))fail('ROUTE_ID_CONFLICT');
   return {status:'already_saved',id:item.id};
  }
- async function get(expected,id){
+ function validRevision(value){
+  return typeof value==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
+ }
+ function versioned(row,id){
+  const item=validate(row.item);
+  if(row.route_id!==id||item.id!==id||!validRevision(row.revision))fail('INVALID_RESPONSE');
+  return {item,revision:row.revision};
+ }
+ async function getVersioned(expected,id){
   if(typeof id!=='string'||!id||id.length>100)fail('INVALID_ROUTE');
   const c=await verified(expected);
-  const result=await c.db.from('saved_routes').select('route_id,item').eq('user_id',expected).eq('route_id',id).maybeSingle();
+  const result=await c.db.from('saved_routes').select('route_id,item,revision').eq('user_id',expected).eq('route_id',id).maybeSingle();
   same(c,expected);
   if(result.error)throw result.error;
   if(!result.data)fail('ROUTE_NOT_FOUND');
-  const item=validate(result.data.item);
-  if(result.data.route_id!==id||item.id!==id)fail('INVALID_RESPONSE');
-  return item;
+  return versioned(result.data,id);
  }
- return Object.freeze({list,save,get});
+ async function get(expected,id){
+  return (await getVersioned(expected,id)).item;
+ }
+ async function update(expected,source,revision){
+  if(!validRevision(revision))fail('INVALID_REVISION');
+  const item=validate(source),c=await verified(expected);
+  same(c,expected);
+  const result=await c.db.from('saved_routes').update({item}).eq('user_id',expected).eq('route_id',item.id).eq('revision',revision).select('route_id,item,revision').maybeSingle();
+  same(c,expected);
+  if(result.error)throw result.error;
+  if(!result.data)fail('ROUTE_VERSION_CONFLICT');
+  const saved=versioned(result.data,item.id);
+  if(saved.revision===revision||canonical(saved.item)!==canonical(item))fail('INVALID_RESPONSE');
+  return saved;
+ }
+ return Object.freeze({list,save,get,getVersioned,update});
 }
 if(typeof module==='object'&&module.exports)module.exports=createRouteLibrary;
 else root.NTCreateRouteLibrary=createRouteLibrary;
