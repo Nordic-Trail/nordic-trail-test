@@ -119,3 +119,23 @@ test('stacked route markers show the first real waypoint number, not group size'
  assert.match(ctx.groupMarkerHtml([3,4],points),/nt-parking-badge/);
  assert.doesNotMatch(ctx.groupMarkerHtml([0,2],points),/nt-parking-badge/);
 });
+
+test('workspace header is outside the independently scrolling content',()=>{
+ const workspace=host.slice(host.indexOf('<div class="workspace" id="workspace">'),host.indexOf('<section class="point-sheet"'));
+ assert.match(workspace,/<\/nav>\s*<div id="nt-workspace-scroll"[^>]*>/);
+ assert.match(workspace,/<div id="nt-workspace-scroll"[\s\S]*id="public-points-panel"[\s\S]*id="login-card"[\s\S]*id="draft-card"[\s\S]*<\/div>\s*<\/div>\s*$/);
+ assert.match(host,/\.workspace\{display:grid;grid-template-rows:auto minmax\(0,1fr\);height:100vh;height:100dvh;padding:0;overflow:hidden\}/);
+ assert.match(host,/\.workspace-nav\{position:relative;top:auto;margin:0;/);
+ assert.match(host,/#nt-workspace-scroll\{min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden;/);
+});
+test('my points navigation scrolls only the workspace content',()=>{
+ const start=host.indexOf("el('jump-mine-btn').addEventListener('click',()=>{"),end=host.indexOf('\n   });',start);
+ assert.ok(start>=0&&end>start);
+ let callback,calls=[];
+ const nodes={'jump-mine-btn':{addEventListener:(name,fn)=>{assert.equal(name,'click');callback=fn}},'nt-workspace-scroll':{scrollTop:150,getBoundingClientRect:()=>({top:64}),scrollTo:opts=>calls.push(opts)},'draft-card':{getBoundingClientRect:()=>({top:500})}};
+ const ctx=vm.createContext({el:id=>nodes[id],activeUser:null});
+ vm.runInContext(host.slice(start,end+7),ctx);
+ callback();assert.equal(calls.length,0);
+ ctx.activeUser={id:'u1'};callback();
+ assert.equal(calls.length,1);assert.equal(calls[0].top,574);assert.equal(calls[0].behavior,'smooth');
+});
