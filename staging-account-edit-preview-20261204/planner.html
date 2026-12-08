@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pl"><head><script>if(new URLSearchParams(location.search).get('theme')==='graphite')document.documentElement.dataset.ntTheme='graphite';</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="pl"><head><script>window.NTEmbeddedPlannerAllowed=function(){try{return window.parent!==window&&window.parent.location.origin===location.origin&&window.parent.NTPlannerAccess?.allowed()===true;}catch(_){return false;}};if(!window.NTEmbeddedPlannerAllowed()){document.documentElement.style.visibility='hidden';location.replace('./index.html');}</script><script>if(new URLSearchParams(location.search).get('theme')==='graphite')document.documentElement.dataset.ntTheme='graphite';</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>TEST EDYCJI 04.12 — NORDIC TRAIL — planer tras w mapie STAGING (test integracyjny)</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
 <style>
@@ -636,6 +636,7 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
 <script>
 'use strict';
 (()=>{
+if(!window.NTEmbeddedPlannerAllowed())return;
 const M=window.NordicTripModel,R=window.NordicRoutingCore,I=window.NordicIntegratedTrip,G=window.NordicMarkerGroups;
 const el=id=>document.getElementById(id);
 const OLD_TEST_STORAGE={getItem(key){return localStorage.getItem('nt-account-edit-preview-20261204:nt-save-preview-20261123:'+key);}};
