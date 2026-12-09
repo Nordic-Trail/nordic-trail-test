@@ -427,6 +427,8 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline-color:#F7F
 #nt-account-entry svg{width:24px;height:24px;flex:none}
 #nt-account-entry[data-signed-in="true"] svg{color:#c5e6ae}
 #nt-account-entry-label{flex:1}
+#nt-logout-notice{margin:0 0 14px;padding:12px;border:1px solid #b8cdb5;border-radius:10px;background:#20372a;color:#fff;font-weight:600}
+#nt-logout-notice[hidden]{display:none!important}
 #nt-account-dialog{box-sizing:border-box;width:min(440px,calc(100% - 24px));max-width:none;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow:auto;overscroll-behavior:contain;border:1px solid #c3d3c8;border-radius:16px;background:#435b55;color:#f7f9f6;padding:18px;box-shadow:0 12px 40px #0008}
 #nt-account-dialog::backdrop{background:rgba(9,24,17,.62)}
 .nt-account-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -516,6 +518,7 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
 </nav>
 <div id="nt-workspace-scroll" role="region" aria-label="Zawartość panelu narzędzi" tabindex="0">
 <button type="button" class="secondary nt-account-entry" id="nt-account-entry" aria-haspopup="dialog" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path id="nt-account-entry-icon" d="M20 21v-2a7 7 0 0 0-7-7h-2a7 7 0 0 0-7 7v2M12 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8"/></svg><span id="nt-account-entry-label" role="status">Sprawdzanie sesji…</span><svg class="nt-disclosure-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+<p id="nt-logout-notice" class="status" role="status" aria-live="polite" aria-atomic="true" hidden></p>
 <section class="card" id="setup-card">
 <h2>Połączenie STAGING</h2>
 <p class="hint">Połączenie ze STAGING jest konfigurowane automatycznie. Ręczne wprowadzenie publicznego klucza <code>sb_publishable_...</code> jest opcją awaryjną.</p>
@@ -703,7 +706,24 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
     }
   }
   const validKey=k=>/^sb_publishable_[A-Za-z0-9_-]{10,}$/.test(k);
-  let db=null,seq=0,loggingIn=false;
+  let db=null,seq=0,loggingIn=false,loggingOut=false;
+  let logoutNoticeTimer=null;
+  function clearLogoutNotice(){
+    if(logoutNoticeTimer!==null){window.clearTimeout(logoutNoticeTimer);logoutNoticeTimer=null;}
+    el('nt-logout-notice').hidden=true;
+    el('nt-logout-notice').textContent='';
+  }
+  function showLogoutNotice(success){
+    clearLogoutNotice();
+    message('nt-logout-notice',success?'Wylogowano pomyślnie.':'Nie udało się potwierdzić wylogowania. Spróbuj ponownie.',!success);
+    if(success){
+      const timerId=window.setTimeout(()=>{
+        if(logoutNoticeTimer!==timerId)return;
+        clearLogoutNotice();
+      },3000);
+      logoutNoticeTimer=timerId;
+    }
+  }
   let markers=null,map=null;
   let activeUser=null,selectedPoint=null,selectionMarker=null,writingDraft=false,submittingDraft=false,movingPoint=false,editingDraft=null;
   // Reuse the main map session; the planner must pass the expected account ID.
@@ -714,7 +734,7 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
   function syncAccountEntry(){
     const signedIn=!!activeUser;
     const entry=el('nt-account-entry');
-    entry.disabled=!db;entry.dataset.signedIn=String(signedIn);
+    entry.disabled=!db||loggingOut;entry.dataset.signedIn=String(signedIn);
     el('nt-account-entry-label').textContent=signedIn?'Jesteś zalogowany':'Zaloguj się';
     el('nt-account-entry-icon').setAttribute('d',signedIn?'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M7 12l3 3 7-7':'M20 21v-2a7 7 0 0 0-7-7h-2a7 7 0 0 0-7 7v2M12 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8');
     el('nt-account-dialog-title').textContent=signedIn?'Moje konto':'Logowanie';
@@ -723,6 +743,7 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
   window.NTPlannerAccess=Object.freeze({
     allowed:()=>!!(db&&activeUser),
     request(){
+      if(loggingOut)return false;
       if(db&&activeUser)return true;
       if(!db){message('map-action-status','Połączenie ze STAGING jest niedostępne. Odśwież stronę i spróbuj ponownie.',true);return false;}
       show('login-card',true);show('account-card',false);syncAccountEntry();
@@ -738,7 +759,8 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
     if(dialog.open)dialog.close();
   }
   el('nt-account-entry').addEventListener('click',()=>{
-    if(!db)return;
+    if(!db||loggingOut)return;
+    clearLogoutNotice();
     show('login-card',!activeUser);show('account-card',!!activeUser);
     syncAccountEntry();
     const dialog=el('nt-account-dialog');
@@ -1378,7 +1400,7 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
     }
   }
   async function updateSession(){
-    if(!db)return;
+    if(!db||loggingOut)return;
     const request=++seq;
     try{
       const response=await db.auth.getUser();
@@ -1423,7 +1445,8 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
   el('setup-form').addEventListener('submit',event=>{event.preventDefault();connect(el('public-key').value.trim());});
   el('login-form').addEventListener('submit',async event=>{
     event.preventDefault();
-    if(!db||loggingIn||activeUser)return;
+    if(!db||loggingIn||loggingOut||activeUser)return;
+    clearLogoutNotice();
     const email=el('email').value.trim(),password=el('password').value;
     el('password').value='';
     loggingIn=true;el('login-btn').disabled=true;
@@ -1437,11 +1460,20 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
   });
   el('refresh-admin-queue-btn').addEventListener('click',()=>{if(db&&activeUser&&!moderationBusy)void checkRole(activeUser);});
   el('logout-btn').addEventListener('click',async()=>{
-    if(!db||moderationBusy)return;
+    if(!db||moderationBusy||loggingOut||!activeUser)return;
+    loggingOut=true;++seq;clearLogoutNotice();
     setActiveUser(null);clearSelection();el('my-points').replaceChildren();clearAdminQueue();el('moderation-result').hidden=true;show('draft-card',false);show('jump-mine-btn',false);
-    const r=await db.auth.signOut({scope:'local'});
-    if(r.error)message('role-status','Nie udało się potwierdzić wylogowania.',true);
+    let confirmed=false;
+    try{
+      const result=await db.auth.signOut({scope:'local'});
+      if(!result.error){
+        const current=await db.auth.getSession();
+        confirmed=!current.error&&!current.data?.session;
+      }
+    }catch(_error){confirmed=false;}
+    finally{loggingOut=false;syncAccountEntry();}
     await updateSession();
+    showLogoutNotice(confirmed&&!activeUser);
   });
   el('refresh-btn').addEventListener('click',()=>{void publicPoints();});
   el('jump-mine-btn').addEventListener('click',()=>{

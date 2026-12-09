@@ -99,3 +99,37 @@ test('About precedes collapsed technical notices and important test warnings are
  assert.ok(login.indexOf('Twórz wyłącznie fikcyjne punkty testowe',notes)>notes);
  assert.ok(login.indexOf('nie udostępniaj haseł ani kluczy tajnych',notes)>notes);
 });
+
+function logoutMock({signOutError=false,sessionRemaining=false,sessionError=false,throws=false,restoredUser=false}={}){
+ const els=new Map(),timers=new Map();let nextTimer=0,signOutCalls=0,sessionCalls=0;
+ const el=id=>{if(!els.has(id))els.set(id,{hidden:true,textContent:'',events:{},replaceChildren(){},addEventListener(n,f){this.events[n]=f;}});return els.get(id);};
+ const notices=login.slice(login.indexOf('  let logoutNoticeTimer=null;'),login.indexOf('  let markers=null,map=null;'));
+ const handler=login.slice(login.indexOf("  el('logout-btn').addEventListener"),login.indexOf("  el('refresh-btn').addEventListener"));
+ assert.ok(notices.includes('function showLogoutNotice')&&handler.includes('signOut'));
+ const context={el,window:{setTimeout(f,ms){assert.equal(ms,3000);timers.set(++nextTimer,f);return nextTimer;},clearTimeout(id){timers.delete(id);}},
+ message(id,value,error){Object.assign(el(id),{hidden:false,textContent:value,error});},
+ db:{auth:{async signOut(options){assert.equal(options.scope,'local');signOutCalls++;if(throws)throw Error('offline');return {error:signOutError?{}:null};},async getSession(){sessionCalls++;return {error:sessionError?{}:null,data:{session:sessionRemaining?{}:null}};}}},
+ moderationBusy:false,loggingOut:false,activeUser:{id:'test'},seq:0,
+ setActiveUser(user){context.activeUser=user;},clearSelection(){},clearAdminQueue(){},show(id,v){el(id).hidden=!v;},syncAccountEntry(){},async updateSession(){if(restoredUser)context.activeUser={id:'test'};}
+ };
+ vm.runInNewContext(notices+'\n'+handler,context);
+ return {el,timers,click:()=>el('logout-btn').events.click(),get signOutCalls(){return signOutCalls;},get sessionCalls(){return sessionCalls;}};
+}
+test('confirmed local logout shows success for exactly three seconds',async()=>{
+ const m=logoutMock();await m.click();
+ assert.equal(m.signOutCalls,1);assert.equal(m.sessionCalls,1);
+ const notice=m.el('nt-logout-notice');
+ assert.equal(notice.textContent,'Wylogowano pomyślnie.');assert.equal(notice.hidden,false);
+ assert.equal(m.timers.size,1);[...m.timers.values()][0]();
+ assert.equal(notice.hidden,true);assert.equal(notice.textContent,'');
+});
+test('failed or unconfirmed logout never shows success and keeps error visible',async()=>{
+ for(const options of [{signOutError:true},{sessionRemaining:true},{sessionError:true},{throws:true},{restoredUser:true}]){
+  const m=logoutMock(options);await m.click();const notice=m.el('nt-logout-notice');
+  assert.equal(notice.error,true);assert.equal(notice.hidden,false);
+  assert.match(notice.textContent,/Nie udało się potwierdzić wylogowania/);assert.equal(m.timers.size,0);
+ }
+});
+test('duplicate logout click does not trigger a second request',async()=>{
+ const m=logoutMock();await Promise.all([m.click(),m.click()]);assert.equal(m.signOutCalls,1);
+});
