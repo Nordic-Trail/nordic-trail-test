@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Nowe hasło – NORDIC TRAIL STAGING</title>
+<style>
+:root{color-scheme:light;font:16px system-ui,sans-serif;background:#ecefeb;color:#263029}body{margin:0;padding:24px 16px}main{max-width:440px;margin:6vh auto;background:white;border:1px solid #d5dad5;border-radius:16px;padding:24px;box-sizing:border-box}h1{font-size:23px;margin-top:8px}label{display:block;margin:16px 0 6px}input,button{box-sizing:border-box;width:100%;font:inherit;padding:12px;border:1px solid #8a948a;border-radius:8px}button{background:#526353;color:white;min-height:44px;margin-top:16px}button:disabled{opacity:.55}button.secondary{background:white;color:#263029}a{color:#344d3a}p{line-height:1.5} [hidden]{display:none!important}
+</style>
+</head>
+<body><main>
+<p>NORDIC TRAIL · STAGING</p>
+<h1>Ustaw nowe hasło</h1>
+<p id="status" role="status" aria-live="polite">Sprawdzanie linku odzyskiwania…</p>
+<form id="recovery" hidden>
+<label for="new-password">Nowe hasło</label>
+<input id="new-password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>
+<label for="repeat-password">Powtórz nowe hasło</label>
+<input id="repeat-password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>
+<p>Użyj co najmniej 12 znaków.</p>
+<button type="button" class="secondary" id="toggle-password" aria-pressed="false">Pokaż hasło</button>
+<button type="submit" id="save">Zapisz nowe hasło</button>
+</form>
+<p><a href="./index.html" id="back">Wróć do logowania</a></p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.min.js" referrerpolicy="no-referrer"></script>
+<script>
+(function(){
+'use strict';
+const el=id=>document.getElementById(id);
+const status=message=>{el('status').textContent=message};
+const params=new URLSearchParams(location.hash.slice(1));
+const clearLink=()=>history.replaceState(null,'',location.pathname);
+let ready=false,busy=false,expired=false;
+const clearPasswords=()=>{el('new-password').value='';el('repeat-password').value='';};
+const invalid=()=>{expired=true;clearLink();status('Link jest nieważny lub wygasł. Wróć do logowania i poproś o nową wiadomość.');};
+if(params.get('type')!=='recovery'||!params.get('access_token')||!params.get('refresh_token')){invalid();return;}
+if(!window.supabase){clearLink();status('Nie udało się połączyć. Poproś o nowy link i spróbuj ponownie.');return;}
+const client=window.supabase.createClient("https://bairmdubhnodwplioxld.supabase.co","sb_publishable_uV5trmiT47sowjIgGkOU8w_IWNH8uCM",{auth:{flowType:'implicit',persistSession:false,autoRefreshToken:false,detectSessionInUrl:true,storageKey:'nt-staging-recovery-only'}});
+const timer=setTimeout(()=>{if(!ready){invalid();}},15000);
+client.auth.onAuthStateChange((event,session)=>{
+ if(event==='PASSWORD_RECOVERY'&&session?.user&&!ready&&!expired){
+  clearTimeout(timer);
+  clearLink();
+  ready=true;
+  el('recovery').hidden=false;
+  status('Wpisz i powtórz nowe hasło.');
+ }
+});
+el('toggle-password').addEventListener('click',()=>{
+ const show=el('new-password').type==='password';
+ for(const id of ['new-password','repeat-password'])el(id).type=show?'text':'password';
+ el('toggle-password').textContent=show?'Ukryj hasło':'Pokaż hasło';
+ el('toggle-password').setAttribute('aria-pressed',String(show));
+});
+el('recovery').addEventListener('submit',async event=>{
+ event.preventDefault();
+ if(!ready||busy)return;
+ const password=el('new-password').value;
+ if(password.length<12||password!==el('repeat-password').value){status('Hasła muszą być jednakowe i mieć co najmniej 12 znaków.');return;}
+ busy=true;el('save').disabled=true;
+ try{
+  const result=await client.auth.updateUser({password});
+  if(result.error){status('Nie udało się zmienić hasła. Sprawdź wymagania lub poproś o nowy link.');return;}
+  ready=false;clearPasswords();el('recovery').hidden=true;
+  status('Hasło zostało zmienione. Wróć do aplikacji i zaloguj się nowym hasłem.');
+  try{await client.auth.signOut({scope:'local'});}catch(_){}
+ }catch(_){status('Błąd połączenia. Spróbuj ponownie.');}
+ finally{busy=false;el('save').disabled=false;}
+});
+window.addEventListener('pagehide',clearPasswords);
+})();
+</script>
+</body></html>

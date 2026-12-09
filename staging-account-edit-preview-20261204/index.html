@@ -568,7 +568,15 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
 <form id="login-form">
 <label for="email">E-mail</label><input id="email" type="email" autocomplete="username" required maxlength="254">
 <label for="password">Hasło</label><input id="password" type="password" autocomplete="current-password" required>
+<button type="button" class="secondary" id="nt-login-password-toggle" aria-pressed="false">Pokaż hasło</button>
 <button id="login-btn" type="submit">Zaloguj</button>
+</form>
+<button type="button" id="nt-forgot-password" class="secondary" aria-expanded="false" aria-controls="nt-reset-request-form">Nie pamiętam hasła</button>
+<form id="nt-reset-request-form" hidden>
+<label for="nt-reset-email">Adres e-mail konta</label><input type="email" id="nt-reset-email" autocomplete="email" required maxlength="254">
+<button type="submit" id="nt-reset-send">Wyślij link do zmiany hasła</button>
+<button type="button" class="secondary" id="nt-reset-cancel">Wróć do logowania</button>
+<p id="nt-reset-status" role="status" aria-live="polite"></p>
 </form>
 <p class="status" id="login-status" role="status">Nie jesteś zalogowany.</p>
 </section>
@@ -712,7 +720,59 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
     if(!dialog.open)dialog.showModal();
   });
   el('nt-account-dialog-close').addEventListener('click',closeAccountDialog);
-  el('nt-account-dialog').addEventListener('close',()=>{el('password').value='';});
+  function resetLoginDisplay(){
+    el('password').value='';
+    el('password').type='password';
+    el('nt-login-password-toggle').textContent='Pokaż hasło';
+    el('nt-login-password-toggle').setAttribute('aria-pressed','false');
+    el('nt-reset-email').value='';
+    el('nt-reset-status').textContent='';
+    show('nt-reset-request-form',false);
+    show('login-form',true);
+    el('nt-forgot-password').setAttribute('aria-expanded','false');
+  }
+  el('nt-account-dialog').addEventListener('close',resetLoginDisplay);
+  el('nt-login-password-toggle').addEventListener('click',()=>{
+    const visible=el('password').type==='password';
+    el('password').type=visible?'text':'password';
+    el('nt-login-password-toggle').textContent=visible?'Ukryj hasło':'Pokaż hasło';
+    el('nt-login-password-toggle').setAttribute('aria-pressed',String(visible));
+  });
+  let resetBusy=false,resetEpoch=0;
+  function showResetRequest(visible){
+    ++resetEpoch;
+    show('login-form',!visible);
+    show('nt-reset-request-form',visible);
+    el('nt-forgot-password').setAttribute('aria-expanded',String(visible));
+    el('password').value='';
+    el('password').type='password';
+    el('nt-login-password-toggle').textContent='Pokaż hasło';
+    el('nt-login-password-toggle').setAttribute('aria-pressed','false');
+    el('nt-reset-status').textContent='';
+    if(visible){el('nt-reset-email').value=el('email').value;el('nt-reset-email').focus();}
+    else{el('nt-reset-email').value='';el('email').focus();}
+  }
+  el('nt-forgot-password').addEventListener('click',()=>showResetRequest(el('nt-reset-request-form').hidden));
+  el('nt-reset-cancel').addEventListener('click',()=>showResetRequest(false));
+  el('nt-reset-request-form').addEventListener('submit',async event=>{
+    event.preventDefault();
+    if(!db||activeUser||resetBusy)return;
+    const email=el('nt-reset-email').value.trim(),epoch=resetEpoch;
+    const redirectTo=new URL('./recovery.html',location.href).href;
+    resetBusy=true;el('nt-reset-send').disabled=true;
+    message('nt-reset-status','Wysyłanie prośby…');
+    try{
+      const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo});
+      if(epoch!==resetEpoch||el('nt-reset-request-form').hidden)return;
+      if(error&&(error.status===429||error.status>=500)){
+        message('nt-reset-status','Nie udało się teraz wysłać prośby. Spróbuj później.',true);
+      }else{
+        message('nt-reset-status','Jeśli konto istnieje, otrzymasz wiadomość z linkiem. Sprawdź również spam.');
+      }
+    }catch(_){
+      if(epoch===resetEpoch&&!el('nt-reset-request-form').hidden)message('nt-reset-status','Błąd połączenia. Spróbuj ponownie.',true);
+    }finally{resetBusy=false;el('nt-reset-send').disabled=false;}
+  });
   function setActiveUser(user){
     const previous=activeUser?.id||null;
     activeUser=user||null;
