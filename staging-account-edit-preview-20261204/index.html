@@ -578,6 +578,19 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
 <button type="button" class="secondary" id="nt-reset-cancel">Wróć do logowania</button>
 <p id="nt-reset-status" role="status" aria-live="polite"></p>
 </form>
+<button type="button" class="secondary" id="nt-register-open" aria-controls="nt-register-form" aria-expanded="false">Utwórz konto</button>
+<form id="nt-register-form" hidden autocomplete="off">
+<p class="hint">Podgląd STAGING – rejestracja nieaktywna. Nie wpisuj prawdziwych danych.</p>
+<label for="nt-register-email">Adres e-mail</label><input id="nt-register-email" type="email" autocomplete="off" maxlength="254" required>
+<label for="nt-register-password">Hasło</label><input id="nt-register-password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>
+<label for="nt-register-repeat">Powtórz hasło</label><input id="nt-register-repeat" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>
+<button type="button" class="secondary" id="nt-register-toggle" aria-pressed="false">Pokaż hasło</button>
+<p class="hint">Hasło musi zawierać co najmniej 12 znaków.</p>
+<label style="display:flex;align-items:center;gap:10px"><input id="nt-register-terms" type="checkbox" disabled style="width:22px;min-width:22px;height:22px;margin:0">Akceptuję regulamin aplikacji</label>
+<p class="hint">Regulamin i polityka prywatności – w przygotowaniu.</p>
+<button type="submit" id="nt-register-submit" disabled>Utwórz konto</button>
+<button type="button" class="secondary" id="nt-register-back">Masz już konto? Zaloguj się</button>
+</form>
 <p class="status" id="login-status" role="status">Nie jesteś zalogowany.</p>
 </section>
 <section class="card" id="account-card" hidden>
@@ -728,6 +741,11 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
     el('nt-reset-email').value='';
     el('nt-reset-status').textContent='';
     show('nt-reset-request-form',false);
+    clearRegistrationPreview();
+    show('nt-register-form',false);
+    show('nt-register-open',true);
+    show('nt-forgot-password',true);
+    show('login-status',true);
     show('login-form',true);
     el('nt-forgot-password').setAttribute('aria-expanded','false');
   }
@@ -743,6 +761,7 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
     ++resetEpoch;
     show('login-form',!visible);
     show('nt-reset-request-form',visible);
+    show('nt-register-open',!visible);
     el('nt-forgot-password').setAttribute('aria-expanded',String(visible));
     el('password').value='';
     el('password').type='password';
@@ -773,6 +792,42 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
       if(epoch===resetEpoch&&!el('nt-reset-request-form').hidden)message('nt-reset-status','Błąd połączenia. Spróbuj ponownie.',true);
     }finally{resetBusy=false;el('nt-reset-send').disabled=false;}
   });
+  function clearRegistrationPreview(){
+    for(const id of ['nt-register-email','nt-register-password','nt-register-repeat'])el(id).value='';
+    for(const id of ['nt-register-password','nt-register-repeat'])el(id).type='password';
+    el('nt-register-terms').checked=false;
+    el('nt-register-toggle').textContent='Pokaż hasło';
+    el('nt-register-toggle').setAttribute('aria-pressed','false');
+    el('nt-register-open').setAttribute('aria-expanded','false');
+  }
+  function showRegistrationPreview(visible){
+    if(visible&&activeUser)return;
+    ++resetEpoch;
+    clearRegistrationPreview();
+    el('password').value='';
+    show('nt-reset-request-form',false);
+    el('nt-reset-email').value='';
+    el('nt-reset-status').textContent='';
+    el('nt-forgot-password').setAttribute('aria-expanded','false');
+    show('login-form',!visible);
+    show('nt-forgot-password',!visible);
+    show('nt-register-open',!visible);
+    show('login-status',!visible);
+    show('nt-register-form',visible);
+    el('nt-register-open').setAttribute('aria-expanded',String(visible));
+    el('nt-account-dialog-title').textContent=visible?'Utwórz konto':'Logowanie';
+    if(visible)el('nt-register-email').focus();else el('email').focus();
+  }
+  el('nt-register-open').addEventListener('click',()=>showRegistrationPreview(true));
+  el('nt-register-back').addEventListener('click',()=>showRegistrationPreview(false));
+  el('nt-register-toggle').addEventListener('click',()=>{
+    const visible=el('nt-register-password').type==='password';
+    for(const id of ['nt-register-password','nt-register-repeat'])el(id).type=visible?'text':'password';
+    el('nt-register-toggle').textContent=visible?'Ukryj hasło':'Pokaż hasło';
+    el('nt-register-toggle').setAttribute('aria-pressed',String(visible));
+  });
+  // UI-only preview. Registration stays disabled until legal copy and provider configuration are reviewed.
+  el('nt-register-form').addEventListener('submit',event=>event.preventDefault());
   function setActiveUser(user){
     const previous=activeUser?.id||null;
     activeUser=user||null;
