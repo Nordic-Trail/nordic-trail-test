@@ -56,3 +56,29 @@ test('password mismatch rejected; matching password updates once and signs out r
  assert.equal(m.updated,1);assert.equal(m.signedOut,1);assert.equal(m.el('recovery').hidden,true);
  assert.equal(m.el('new-password').value,'');
 });
+
+test('registration preview cannot submit data or create an account',()=>{
+ const form=login.match(/<form id="nt-register-form"[^>]*>[\s\S]*?<\/form>/)?.[0];
+ assert.ok(form);
+ assert.match(form,/<button[^>]*id="nt-register-submit"[^>]*disabled/);
+ assert.match(form,/<input[^>]*id="nt-register-terms"[^>]*disabled/);
+ assert.match(login,/el\('nt-register-form'\)\.addEventListener\('submit',event=>event\.preventDefault\(\)\)/);
+ assert.doesNotMatch(login,/\.auth\.signUp\s*\(/);
+});
+test('routing preference remains separate from registration',()=>{
+ const form=login.match(/<form id="nt-register-form"[^>]*>[\s\S]*?<\/form>/)?.[0];
+ const about=login.match(/<section class="card" id="nt-about-app">[\s\S]*?<\/section>/)?.[0];
+ assert.ok(form&&about);
+ assert.doesNotMatch(form,/nt-main-route-consent/);
+ assert.match(about,/id="nt-main-route-consent"/);
+ for(const label of ['Regulamin aplikacji','Polityka prywatności','Ustawienia prywatności i zgód','Licencje i źródła danych','Kontakt'])assert.ok(about.includes(label));
+ assert.ok(login.includes('nt-account-edit-preview-20261204:nt-staging-routing-consent-v1'));
+});
+test('registration preview clears credentials and leaves ordinary login available',()=>{
+ const block=login.slice(login.indexOf('  function clearRegistrationPreview(){'),login.indexOf('  function setActiveUser(user){'));
+ assert.match(block,/\['nt-register-email','nt-register-password','nt-register-repeat'\]\)el\(id\)\.value=''/);
+ assert.match(block,/show\('login-form',!visible\)/);
+ assert.match(block,/show\('nt-register-form',visible\)/);
+ assert.match(login,/el\('nt-account-dialog'\)\.addEventListener\('close',resetLoginDisplay\)/);
+ assert.match(login,/db\.auth\.signInWithPassword\(\{email,password\}\)/);
+});
