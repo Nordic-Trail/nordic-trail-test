@@ -82,3 +82,20 @@ test('registration preview clears credentials and leaves ordinary login availabl
  assert.match(login,/el\('nt-account-dialog'\)\.addEventListener\('close',resetLoginDisplay\)/);
  assert.match(login,/db\.auth\.signInWithPassword\(\{email,password\}\)/);
 });
+
+test('workspace point panels default to collapsed and private points remain hidden until login',()=>{
+ assert.match(login,/<section class="card" id="draft-card" hidden>\s*<details id="nt-my-points-details">/);
+ assert.match(login,/<section class="card" id="public-points-panel">\s*<details id="nt-public-points-details">/);
+ assert.match(login,/el\('nt-my-points-details'\)\.open=true;/);
+ assert.match(login,/show\('draft-card',false\)/);
+ assert.match(login,/show\('draft-card',true\)/);
+ for(const id of ['refresh-btn','refresh-mine-btn','points','my-points','map-status','draft-status'])assert.ok(login.includes('id="'+id+'"'));
+});
+test('About precedes collapsed technical notices and important test warnings are retained',()=>{
+ const about=login.indexOf('<section class="card" id="nt-about-app">');
+ const notes=login.indexOf('<section class="card" id="nt-staging-info">');
+ assert.ok(about>=0&&notes>about);
+ assert.match(login,/<section class="card" id="nt-staging-info"><details><summary/);
+ assert.ok(login.indexOf('Twórz wyłącznie fikcyjne punkty testowe',notes)>notes);
+ assert.ok(login.indexOf('nie udostępniaj haseł ani kluczy tajnych',notes)>notes);
+});
