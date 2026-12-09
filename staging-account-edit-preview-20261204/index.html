@@ -558,7 +558,14 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
 
 
 <p class="hint">STAGING • INSERT tworzy wyłącznie prywatne szkice; zgłoszenie do moderacji odbywa się przez zabezpieczoną funkcję RPC. Brak bezpośrednich operacji UPDATE i DELETE. Korzystaj wyłącznie z kont testowych, nie udostępniaj haseł ani kluczy tajnych.</p>
-<section class="card" id="nt-about-app"><details><summary style="font-weight:700;font-size:18px">O aplikacji</summary><details id="nt-routing-privacy"><summary>Polityka prywatności — routing STAGING</summary><label style="display:flex;align-items:center;justify-content:flex-start;gap:10px;margin:12px 0;font-size:14px"><input type="checkbox" id="nt-main-route-consent" autocomplete="off" disabled style="width:22px;min-width:22px;max-width:22px;height:22px;min-height:22px;flex:0 0 22px;margin:0;padding:0;align-self:center"><span>Zgadzam się na obliczenia online i zapamiętanie wyboru w tej przeglądarce.</span></label><p id="nt-main-consent-status" role="status" class="hint"></p><p class="hint">W tej wersji testowej planowanie bez obliczeń online pozostaje lokalnym szkicem. Po wyrażeniu zgody współrzędne punktów i rodzaj podróży są wysyłane do publicznego demonstracyjnego serwera Valhalla/FOSSGIS; kontrola dróg może przekazać geometrię odcinka. Nazwy punktów i dane konta nie są wysyłane do serwera routingu. Operator może otrzymać dane połączenia, np. adres IP.</p><p class="hint">Wybór jest zapamiętywany lokalnie w tej przeglądarce i można go wycofać w każdej chwili. Bez zgody odcinki nie są obliczane online. Zapisane trasy pozostają w tej przeglądarce. Nie używaj prywatnych adresów ani danych w testach. To informacja o routingu, a nie kompletna polityka prywatności aplikacji.</p></details></details></section>
+<section class="card" id="nt-about-app"><details><summary style="font-weight:700;font-size:18px">O aplikacji</summary>
+<details><summary>Informacje o NORDIC TRAIL</summary><p class="hint">STAGING — wersja testowa planowania wypraw, przeglądania map i zapisywania punktów oraz tras. Dane i przebieg tras wymagają weryfikacji w terenie.</p></details>
+<details><summary>Regulamin aplikacji</summary><p class="hint">Dokument w przygotowaniu. Rejestracja nowych kont pozostaje nieaktywna.</p></details>
+<details><summary>Polityka prywatności</summary><p class="hint">Pełna polityka prywatności jest w przygotowaniu. Informacja i ustawienie dotyczące obliczania tras online są dostępne poniżej.</p></details>
+<details id="nt-routing-privacy"><summary>Ustawienia prywatności i zgód</summary><label style="display:flex;align-items:center;justify-content:flex-start;gap:10px;margin:12px 0;font-size:14px"><input type="checkbox" id="nt-main-route-consent" autocomplete="off" disabled style="width:22px;min-width:22px;max-width:22px;height:22px;min-height:22px;flex:0 0 22px;margin:0;padding:0;align-self:center"><span>Zgadzam się na obliczenia online i zapamiętanie wyboru w tej przeglądarce.</span></label><p id="nt-main-consent-status" role="status" class="hint"></p><p class="hint">W tej wersji testowej planowanie bez obliczeń online pozostaje lokalnym szkicem. Po wyrażeniu zgody współrzędne punktów i rodzaj podróży są wysyłane do publicznego demonstracyjnego serwera Valhalla/FOSSGIS; kontrola dróg może przekazać geometrię odcinka. Nazwy punktów i dane konta nie są wysyłane do serwera routingu. Operator może otrzymać dane połączenia, np. adres IP.</p><p class="hint">Wybór jest zapamiętywany lokalnie w tej przeglądarce i można go wycofać w każdej chwili. Bez zgody odcinki nie są obliczane online. Trasy mogą być zapisane lokalnie lub na koncie, zależnie od wybranej funkcji. Nie używaj prywatnych adresów ani danych w testach. To informacja o routingu, a nie kompletna polityka prywatności aplikacji.</p></details>
+<details><summary>Licencje i źródła danych</summary><p class="hint">Dane mapowe © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">autorzy OpenStreetMap</a>. Obliczanie tras: Valhalla / FOSSGIS. Pełny wykaz źródeł i licencji jest w przygotowaniu.</p></details>
+<details><summary>Kontakt</summary><p class="hint">Dane kontaktowe operatora zostaną uzupełnione przed udostępnieniem rejestracji.</p></details>
+</details></section>
 </div>
 </div>
 <dialog id="nt-account-dialog" aria-labelledby="nt-account-dialog-title">
@@ -577,6 +584,19 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
 <button type="submit" id="nt-reset-send">Wyślij link do zmiany hasła</button>
 <button type="button" class="secondary" id="nt-reset-cancel">Wróć do logowania</button>
 <p id="nt-reset-status" role="status" aria-live="polite"></p>
+</form>
+<button type="button" class="secondary" id="nt-register-open" aria-controls="nt-register-form" aria-expanded="false">Utwórz konto</button>
+<form id="nt-register-form" hidden autocomplete="off">
+<p class="hint">Podgląd STAGING – rejestracja nieaktywna. Nie wpisuj prawdziwych danych.</p>
+<label for="nt-register-email">Adres e-mail</label><input id="nt-register-email" type="email" autocomplete="off" maxlength="254" required>
+<label for="nt-register-password">Hasło</label><input id="nt-register-password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>
+<label for="nt-register-repeat">Powtórz hasło</label><input id="nt-register-repeat" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>
+<button type="button" class="secondary" id="nt-register-toggle" aria-pressed="false">Pokaż hasło</button>
+<p class="hint">Hasło musi zawierać co najmniej 12 znaków.</p>
+<label style="display:flex;align-items:center;gap:10px"><input id="nt-register-terms" type="checkbox" disabled style="width:22px;min-width:22px;height:22px;margin:0">Akceptuję regulamin aplikacji</label>
+<p class="hint">Regulamin i polityka prywatności – w przygotowaniu.</p>
+<button type="submit" id="nt-register-submit" disabled>Utwórz konto</button>
+<button type="button" class="secondary" id="nt-register-back">Masz już konto? Zaloguj się</button>
 </form>
 <p class="status" id="login-status" role="status">Nie jesteś zalogowany.</p>
 </section>
@@ -728,6 +748,11 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
     el('nt-reset-email').value='';
     el('nt-reset-status').textContent='';
     show('nt-reset-request-form',false);
+    clearRegistrationPreview();
+    show('nt-register-form',false);
+    show('nt-register-open',true);
+    show('nt-forgot-password',true);
+    show('login-status',true);
     show('login-form',true);
     el('nt-forgot-password').setAttribute('aria-expanded','false');
   }
@@ -743,6 +768,7 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
     ++resetEpoch;
     show('login-form',!visible);
     show('nt-reset-request-form',visible);
+    show('nt-register-open',!visible);
     el('nt-forgot-password').setAttribute('aria-expanded',String(visible));
     el('password').value='';
     el('password').type='password';
@@ -773,6 +799,42 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
       if(epoch===resetEpoch&&!el('nt-reset-request-form').hidden)message('nt-reset-status','Błąd połączenia. Spróbuj ponownie.',true);
     }finally{resetBusy=false;el('nt-reset-send').disabled=false;}
   });
+  function clearRegistrationPreview(){
+    for(const id of ['nt-register-email','nt-register-password','nt-register-repeat'])el(id).value='';
+    for(const id of ['nt-register-password','nt-register-repeat'])el(id).type='password';
+    el('nt-register-terms').checked=false;
+    el('nt-register-toggle').textContent='Pokaż hasło';
+    el('nt-register-toggle').setAttribute('aria-pressed','false');
+    el('nt-register-open').setAttribute('aria-expanded','false');
+  }
+  function showRegistrationPreview(visible){
+    if(visible&&activeUser)return;
+    ++resetEpoch;
+    clearRegistrationPreview();
+    el('password').value='';
+    show('nt-reset-request-form',false);
+    el('nt-reset-email').value='';
+    el('nt-reset-status').textContent='';
+    el('nt-forgot-password').setAttribute('aria-expanded','false');
+    show('login-form',!visible);
+    show('nt-forgot-password',!visible);
+    show('nt-register-open',!visible);
+    show('login-status',!visible);
+    show('nt-register-form',visible);
+    el('nt-register-open').setAttribute('aria-expanded',String(visible));
+    el('nt-account-dialog-title').textContent=visible?'Utwórz konto':'Logowanie';
+    if(visible)el('nt-register-email').focus();else el('email').focus();
+  }
+  el('nt-register-open').addEventListener('click',()=>showRegistrationPreview(true));
+  el('nt-register-back').addEventListener('click',()=>showRegistrationPreview(false));
+  el('nt-register-toggle').addEventListener('click',()=>{
+    const visible=el('nt-register-password').type==='password';
+    for(const id of ['nt-register-password','nt-register-repeat'])el(id).type=visible?'text':'password';
+    el('nt-register-toggle').textContent=visible?'Ukryj hasło':'Pokaż hasło';
+    el('nt-register-toggle').setAttribute('aria-pressed',String(visible));
+  });
+  // UI-only preview. Registration stays disabled until legal copy and provider configuration are reviewed.
+  el('nt-register-form').addEventListener('submit',event=>event.preventDefault());
   function setActiveUser(user){
     const previous=activeUser?.id||null;
     activeUser=user||null;
