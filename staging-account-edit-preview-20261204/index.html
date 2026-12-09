@@ -583,10 +583,10 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
 <section class="card" id="account-card" hidden>
 
 <p id="account-email"></p>
-<p class="status" id="role-status" role="status">Sprawdzanie uprawnień...</p>
+<p class="status" id="account-signed-in" role="status">Jesteś zalogowany</p>
+<p class="status" id="role-status" role="status" hidden></p>
 <div class="row">
-<button id="role-btn" type="button" class="secondary">Sprawdź rolę</button>
-<button id="logout-btn" type="button" class="secondary">Wyloguj się z tej karty</button>
+<button id="logout-btn" type="button" class="secondary">Wyloguj się</button>
 </div>
 
 </section>
@@ -1292,23 +1292,21 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
     const request=seq;
     const userId=user.id;
     clearAdminQueue();
-    message('role-status','Sprawdzanie uprawnień...');
+    show('role-status',false);
     try{
       const result=await db.rpc('admin_pending_map_points');
       if(request!==seq||activeUser?.id!==userId)return;
       if(!result.error && Array.isArray(result.data)){
-        message('role-status','Administrator — potwierdzony przez RPC.');
         displayAdminQueue(result.data);
       } else if(result.error?.code==='42501'&&(result.error.message||'').trim()==='Brak uprawnień administratora'){
-        message('role-status','Zwykły użytkownik — odmowa dostępu administratora.');
+        // Expected for a regular account. No diagnostic message in the account panel.
       } else {
-        const code=result.error?.code||'';
-        message('role-status','Nie udało się zweryfikować roli. Kod: '+(/^[A-Za-z0-9_-]{3,16}$/.test(code)?code:'brak kodu'),true);
+        message('role-status','Nie udało się sprawdzić dodatkowych uprawnień. Odśwież stronę i spróbuj ponownie.',true);
       }
     }catch(_error){
       if(request===seq&&activeUser?.id===userId){
         clearAdminQueue();
-        message('role-status','Błąd połączenia podczas sprawdzania roli.',true);
+        message('role-status','Nie udało się sprawdzić dodatkowych uprawnień. Odśwież stronę i spróbuj ponownie.',true);
       }
     }
   }
@@ -1330,7 +1328,7 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
       if(changed){clearSelection();el('my-points').replaceChildren();clearAdminQueue();el('moderation-result').hidden=true;}
       setActiveUser(user);
       show('login-card',false);show('account-card',true);show('draft-card',true);show('jump-mine-btn',true);
-      el('account-email').textContent='Zalogowano: '+(user.email||'konto testowe');
+      el('account-email').textContent=user.email||'konto testowe';
       void loadMyPoints(user,request);
       await checkRole(user);
     }catch(_error){
@@ -1371,9 +1369,6 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
     finally{loggingIn=false;el('login-btn').disabled=false;}
   });
   el('refresh-admin-queue-btn').addEventListener('click',()=>{if(db&&activeUser&&!moderationBusy)void checkRole(activeUser);});
-  el('role-btn').addEventListener('click',async()=>{
-    if(!db||moderationBusy)return;const r=await db.auth.getUser();if(r.data&&r.data.user)void checkRole(r.data.user);
-  });
   el('logout-btn').addEventListener('click',async()=>{
     if(!db||moderationBusy)return;
     setActiveUser(null);clearSelection();el('my-points').replaceChildren();clearAdminQueue();el('moderation-result').hidden=true;show('draft-card',false);show('jump-mine-btn',false);
