@@ -419,6 +419,9 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline-color:#F7F
 .workspace-nav #nt-main-library-btn{min-width:0}
 #nt-workspace-scroll{min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;padding:0 14px calc(52px + env(safe-area-inset-bottom))}
 #nt-workspace-scroll:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+#nt-workspace-scroll .nt-workspace-summary{display:flex;align-items:center;font-size:18px;font-weight:700;line-height:1.35;cursor:pointer;color:inherit;min-height:44px;box-sizing:border-box}
+#nt-workspace-scroll .nt-workspace-section-body{padding-top:8px}
+#nt-workspace-scroll #nt-staging-info .nt-workspace-summary{font-size:15px}
 </style><style>
 #nt-account-entry{display:flex;align-items:center;gap:12px;text-align:left;margin:14px 0;min-height:54px}
 #nt-account-entry svg{width:24px;height:24px;flex:none}
@@ -524,20 +527,22 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
 <p class="status" id="setup-status" role="status" hidden></p>
 </section>
 <section class="card" id="draft-card" hidden>
-<h2>Moje punkty — statusy i historia decyzji</h2>
+<details id="nt-my-points-details"><summary class="nt-workspace-summary">Moje punkty</summary>
+<div class="nt-workspace-section-body">
 <p class="status" id="draft-status" role="status">Twoje punkty zostaną odczytane po zalogowaniu.</p>
 <button type="button" class="secondary" id="refresh-mine-btn">Odśwież moje punkty</button>
 <ul id="my-points"></ul>
 <p class="hint">Wyświetlane są Twoje szkice, punkty w moderacji oraz decyzje „Zatwierdzony” i „Odrzucony”. Zatwierdzone punkty są publiczne, odrzucone pozostają prywatne. Tylko własne prywatne szkice można edytować i wysyłać do weryfikacji.</p>
-</section>
+</div></details></section>
 <section class="card" id="public-points-panel">
-<h2>Punkty publiczne</h2>
+<details id="nt-public-points-details"><summary class="nt-workspace-summary">Punkty publiczne</summary>
+<div class="nt-workspace-section-body">
 <button type="button" id="refresh-btn" class="secondary">Odśwież punkty publiczne</button>
 <p class="status" id="map-status" role="status">Najpierw połącz ze STAGING.</p>
 <details id="public-list-details"><summary>Lista publicznych punktów</summary><ul id="points"></ul></details>
 <p class="hint"><a href="../staging-reports/">Zgłoszenia zmian i historia — otwórz panel STAGING</a></p>
 <p class="hint">Dotknij pustego miejsca na mapie, aby dodać testowy punkt. Publiczne są tylko zatwierdzone punkty; nowe zapisywane są jako prywatne szkice.</p>
-</section>
+</div></details></section>
 <section class="card" id="admin-queue-card" hidden>
 <h2>Kolejka moderacji</h2>
 <p class="hint">Prywatne punkty oczekujące na decyzję administratora. Lista pochodzi wyłącznie z zabezpieczonej funkcji RPC. Zatwierdzanie i odrzucanie wymagają oddzielnego potwierdzenia.</p>
@@ -546,19 +551,7 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
 <ul id="admin-queue-list"></ul>
 <p class="status" id="moderation-result" role="status" aria-live="polite" hidden></p>
 </section>
-<p class="note">Odizolowana wersja testowa podłączona wyłącznie do projektu Nordic-Trail-Staging. Zalogowany użytkownik może zapisać prywatny szkic i osobno wysłać go do moderacji. Zgłaszanie zmian przy publicznych szlabanach i drogach jest dostępne w osobnym panelu STAGING. Zgłoszenia wymagają moderacji i nie zmieniają automatycznie punktów. Twórz wyłącznie fikcyjne punkty testowe, nigdy lokalizacje domów ani prywatne dane.</p>
-
-
-
-
-
-
-
-
-
-
-<p class="hint">STAGING • INSERT tworzy wyłącznie prywatne szkice; zgłoszenie do moderacji odbywa się przez zabezpieczoną funkcję RPC. Brak bezpośrednich operacji UPDATE i DELETE. Korzystaj wyłącznie z kont testowych, nie udostępniaj haseł ani kluczy tajnych.</p>
-<section class="card" id="nt-about-app"><details><summary style="font-weight:700;font-size:18px">O aplikacji</summary>
+<section class="card" id="nt-about-app"><details><summary class="nt-workspace-summary">O aplikacji</summary>
 <details><summary>Informacje o NORDIC TRAIL</summary><p class="hint">STAGING — wersja testowa planowania wypraw, przeglądania map i zapisywania punktów oraz tras. Dane i przebieg tras wymagają weryfikacji w terenie.</p></details>
 <details><summary>Regulamin aplikacji</summary><p class="hint">Dokument w przygotowaniu. Rejestracja nowych kont pozostaje nieaktywna.</p></details>
 <details><summary>Polityka prywatności</summary><p class="hint">Pełna polityka prywatności jest w przygotowaniu. Informacja i ustawienie dotyczące obliczania tras online są dostępne poniżej.</p></details>
@@ -566,6 +559,18 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
 <details><summary>Licencje i źródła danych</summary><p class="hint">Dane mapowe © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">autorzy OpenStreetMap</a>. Obliczanie tras: Valhalla / FOSSGIS. Pełny wykaz źródeł i licencji jest w przygotowaniu.</p></details>
 <details><summary>Kontakt</summary><p class="hint">Dane kontaktowe operatora zostaną uzupełnione przed udostępnieniem rejestracji.</p></details>
 </details></section>
+<section class="card" id="nt-staging-info"><details><summary class="nt-workspace-summary">Informacje o wersji testowej</summary><div class="nt-workspace-section-body"><p class="note">Odizolowana wersja testowa podłączona wyłącznie do projektu Nordic-Trail-Staging. Zalogowany użytkownik może zapisać prywatny szkic i osobno wysłać go do moderacji. Zgłaszanie zmian przy publicznych szlabanach i drogach jest dostępne w osobnym panelu STAGING. Zgłoszenia wymagają moderacji i nie zmieniają automatycznie punktów. Twórz wyłącznie fikcyjne punkty testowe, nigdy lokalizacje domów ani prywatne dane.</p>
+
+
+
+
+
+
+
+
+
+
+<p class="hint">STAGING • INSERT tworzy wyłącznie prywatne szkice; zgłoszenie do moderacji odbywa się przez zabezpieczoną funkcję RPC. Brak bezpośrednich operacji UPDATE i DELETE. Korzystaj wyłącznie z kont testowych, nie udostępniaj haseł ani kluczy tajnych.</p></div></details></section>
 </div>
 </div>
 <dialog id="nt-account-dialog" aria-labelledby="nt-account-dialog-title">
@@ -1441,6 +1446,7 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
   el('refresh-btn').addEventListener('click',()=>{void publicPoints();});
   el('jump-mine-btn').addEventListener('click',()=>{
      if(!activeUser)return;
+     el('nt-my-points-details').open=true;
      const area=el('nt-workspace-scroll'),target=el('draft-card');
      area.scrollTo({top:Math.max(0,area.scrollTop+target.getBoundingClientRect().top-area.getBoundingClientRect().top-12),behavior:'smooth'});
    });
