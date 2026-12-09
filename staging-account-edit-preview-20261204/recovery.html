@@ -32,15 +32,15 @@ const el=id=>document.getElementById(id);
 const status=message=>{el('status').textContent=message};
 const params=new URLSearchParams(location.hash.slice(1));
 const clearLink=()=>history.replaceState(null,'',location.pathname);
-let ready=false,busy=false;
+let ready=false,busy=false,expired=false;
 const clearPasswords=()=>{el('new-password').value='';el('repeat-password').value='';};
-const invalid=()=>{clearLink();status('Link jest nieważny lub wygasł. Wróć do logowania i poproś o nową wiadomość.');};
+const invalid=()=>{expired=true;clearLink();status('Link jest nieważny lub wygasł. Wróć do logowania i poproś o nową wiadomość.');};
 if(params.get('type')!=='recovery'||!params.get('access_token')||!params.get('refresh_token')){invalid();return;}
 if(!window.supabase){clearLink();status('Nie udało się połączyć. Poproś o nowy link i spróbuj ponownie.');return;}
 const client=window.supabase.createClient("https://bairmdubhnodwplioxld.supabase.co","sb_publishable_uV5trmiT47sowjIgGkOU8w_IWNH8uCM",{auth:{flowType:'implicit',persistSession:false,autoRefreshToken:false,detectSessionInUrl:true,storageKey:'nt-staging-recovery-only'}});
 const timer=setTimeout(()=>{if(!ready){invalid();}},15000);
 client.auth.onAuthStateChange((event,session)=>{
- if(event==='PASSWORD_RECOVERY'&&session?.user&&!ready){
+ if(event==='PASSWORD_RECOVERY'&&session?.user&&!ready&&!expired){
   clearTimeout(timer);
   clearLink();
   ready=true;
