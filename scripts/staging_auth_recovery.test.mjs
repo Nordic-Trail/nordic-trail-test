@@ -184,3 +184,52 @@ test('queue reset clears rows and closes list except for same verified administr
  assert.equal(el('nt-admin-queue-details').open,false);
  assert.equal(el('nt-admin-queue-count').textContent,'Oczekujące punkty');
 });
+
+
+function pointFormMock(){
+ const els=new Map(),buttons=['gate','closed','place'].map(kind=>({dataset:{kind},attrs:{},setAttribute(n,v){this.attrs[n]=v;}}));
+ const el=id=>{if(!els.has(id))els.set(id,{value:'',open:false,hidden:false,disabled:false,textContent:'',events:{},children:[],replaceChildren(){this.children=[];this.value='';},appendChild(o){this.children.push(o);if(this.children.length===1)this.value=o.value;},addEventListener(n,f){this.events[n]=f;}});return els.get(id);};
+ const statuses=login.match(/  const pointStatuses=[^\n]+/)[0];
+ const form=login.slice(login.indexOf('  function refreshStatusOptions(){'),login.indexOf('  function keepSelectionVisible(){'));
+ const context={el,document:{createElement(){return {};},querySelectorAll(){return buttons;}},show(id,v){el(id).hidden=!v;},writingDraft:false,selectedPoint:{lat:1,lon:2}};
+ vm.runInNewContext(statuses+'\n'+form,context);
+ const choose=kind=>{el('point-kind').value=kind;context.refreshStatusOptions();context.syncPointKindSelection();};
+ return {el,buttons,context,choose};
+}
+test('UI19 place defaults to neutral status and remains savable without description',()=>{
+ const m=pointFormMock();m.choose('place');
+ assert.equal(m.el('point-status').value,'Nieokreślony');
+ assert.equal(m.el('nt-point-status-details').open,false);
+ assert.equal(m.el('nt-point-status-summary').textContent,'Status (opcjonalnie)');
+ assert.equal(m.el('save-draft-btn').disabled,false);
+ assert.equal(m.el('kind-picker').hidden,false);
+ assert.equal(m.buttons[2].attrs['aria-pressed'],'true');
+ m.el('point-status').value='Dostępne';m.el('point-status').events.change();
+ assert.match(m.el('nt-point-status-summary').textContent,/Dostępne/);
+ m.el('point-status').value='Nieokreślony';m.el('point-status').events.change();
+ assert.equal(m.el('save-draft-btn').disabled,false);
+});
+test('UI19 switching point types never carries neutral place status into road or gate',()=>{
+ const m=pointFormMock();m.choose('place');
+ for(const [kind,status] of [['gate','Nieznany'],['closed','Do sprawdzenia']]){
+  m.choose(kind);assert.equal(m.el('point-status').value,'');
+  assert.equal(m.el('nt-point-status-details').open,true);
+  assert.equal(m.el('save-draft-btn').disabled,true);
+  assert.ok(!m.el('point-status').children.some(o=>o.value==='Nieokreślony'));
+  m.el('point-status').value=status;m.el('point-status').events.change();
+  assert.equal(m.el('save-draft-btn').disabled,false);
+ }
+ m.choose('');assert.equal(m.el('sheet-fields').hidden,true);assert.equal(m.el('save-draft-btn').disabled,true);
+});
+test('UI19 save keeps new points private and passes selected status to insert and edit RPC',async()=>{
+ const source=login.slice(login.indexOf("  el('draft-form').addEventListener"),login.indexOf("  el('refresh-mine-btn').addEventListener"));
+ const els=new Map(),inserts=[],edits=[];
+ const el=id=>{if(!els.has(id))els.set(id,{value:'',hidden:false,events:{},addEventListener(n,f){this.events[n]=f;}});return els.get(id);};
+ el('point-kind').value='place';el('point-status').value='Nieokreślony';
+ const context={el,activeUser:{id:'owner'},selectedPoint:{lat:1,lon:2},writingDraft:false,submittingDraft:false,editingDraft:null,pointStatuses:{place:['Nieokreślony','Dostępne','Niedostępne']},
+ db:{auth:{async getUser(){return {data:{user:{id:'owner'}}};}},from(name){assert.equal(name,'map_points');return {insert(v){inserts.push(v);return {select(){return {async single(){return {data:{id:42}};}};}};}};},async rpc(name,args){edits.push({name,args});return {};}},
+ message(){},clearSelection(){},async loadMyPoints(){},showPointSavedDialog(){},syncPointKindSelection(){}};
+ vm.runInNewContext(source,context);const save=()=>el('draft-form').events.submit({preventDefault(){}});
+ await save();assert.equal(inserts.length,1);assert.equal(inserts[0].status,'Nieokreślony');assert.equal(inserts[0].visibility,'private');assert.equal(inserts[0].review_status,'draft');assert.equal(inserts[0].note,null);
+ context.editingDraft={id:42,ownerId:'owner'};await save();assert.equal(edits.length,1);assert.equal(edits[0].name,'update_private_map_point');assert.equal(edits[0].args.p_status,'Nieokreślony');
+});
