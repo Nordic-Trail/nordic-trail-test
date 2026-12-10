@@ -661,6 +661,11 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
 <div id="sheet-fields" hidden>
 <form id="draft-form">
 <input type="hidden" id="point-kind" value="">
+<div id="nt-point-name-fields" hidden>
+<label for="nt-point-name">Nazwa miejsca (opcjonalnie)</label>
+<input id="nt-point-name" maxlength="100" autocomplete="off" placeholder="np. Parking nad jeziorem">
+<p class="hint">Nazwa jest wymagana tylko przy dodawaniu do mapy społeczności.</p>
+</div>
 <details id="nt-point-status-details"><summary id="nt-point-status-summary">Status punktu</summary>
 <label for="point-status">Status</label>
 <select id="point-status" required></select></details>
@@ -937,14 +942,14 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
     el('refresh-btn').disabled=true;
     message('map-status','Wczytywanie publicznych punktów STAGING...');
     try{
-      const result=await db.from('map_points').select('id,kind,status,note,lat,lon').eq('visibility','public').eq('review_status','approved').order('id',{ascending:true}).limit(500);
+      const result=await db.from('map_points').select('id,kind,status,name,note,lat,lon').eq('visibility','public').eq('review_status','approved').order('id',{ascending:true}).limit(500);
       if(result.error)throw result.error;
       const rows=result.data||[];
-      ntPublicSearchIndex=rows.map(p=>({lat:p.lat,lon:p.lon,text:[p.kind,p.status,p.note].filter(Boolean).join(' ')}));
+      ntPublicSearchIndex=rows.map(p=>({lat:p.lat,lon:p.lon,text:[kindLabels[p.kind],p.name,p.status==='Nieokreślony'?'':p.status,p.note].filter(Boolean).join(' ')}));
       if(markers)markers.clearLayers();
       el('points').replaceChildren();
       for(const p of rows){
-        const title=(p.kind||'point')+' — '+(p.status||'brak statusu');
+        const title=pointDisplayTitle(p);
         const item=document.createElement('li');
         item.textContent=title+(p.note?' • '+p.note:'');
         addReportLink(item,p);
@@ -975,11 +980,17 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
     el('nt-point-status-details').open=!!kind&&kind!=='place';
   }
   const kindLabels={gate:'Szlaban',closed:'Droga zamknięta',place:'Miejsce'};
+  function pointDisplayTitle(p){
+    const title=(p.kind==='place'&&typeof p.name==='string'&&p.name.trim())||kindLabels[p.kind]||'Punkt';
+    return title+(p.status&&p.status!=='Nieokreślony'?' — '+p.status:'');
+  }
   function syncPointKindSelection(){
     const kind=el('point-kind').value;
     document.querySelectorAll('.kind-option').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.kind===kind)));
     show('kind-picker',true);
     show('sheet-fields',!!pointStatuses[kind]);
+    show('nt-point-name-fields',kind==='place');
+    el('nt-point-name').disabled=kind!=='place';
     const status=el('point-status').value;
     el('nt-point-status-summary').textContent=kind==='place'?'Status (opcjonalnie)'+(status&&status!=='Nieokreślony'?' — '+status:''):'Status punktu'+(status?' — '+status:'');
     el('save-draft-btn').disabled=writingDraft||!selectedPoint||!pointStatuses[kind]?.includes(status);
@@ -1065,7 +1076,7 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
     el('point-coords-details').open=false;
     if(selectionMarker&&map){map.removeLayer(selectionMarker);selectionMarker=null;}
     closePointSheet();
-    el('point-kind').value='';el('point-note').value='';refreshStatusOptions();
+    el('point-kind').value='';el('point-note').value='';el('nt-point-name').value='';refreshStatusOptions();
     el('selected-coords').textContent='Nie wybrano współrzędnych.';
     el('save-draft-btn').disabled=true;
     el('save-draft-btn').textContent='Zapisz punkt';
@@ -1161,7 +1172,7 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
     selectionMarker=L.circleMarker([lat,lon],{radius:10,color:'#ffdf82',weight:3,fillColor:'#ffdf82',fillOpacity:.7,bubblingMouseEvents:false}).addTo(map);
     el('selected-coords').textContent='Wybrano: '+lat.toFixed(6)+', '+lon.toFixed(6);
     if(!hadPoint&&!movingPoint){
-      el('point-kind').value='';el('point-note').value='';refreshStatusOptions();
+      el('point-kind').value='';el('point-note').value='';el('nt-point-name').value='';refreshStatusOptions();
       el('point-sheet-title').textContent='Dodaj punkt';
       el('note-details').open=false;el('point-coords-details').open=false;
       syncPointKindSelection();
@@ -1180,7 +1191,7 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
     message('draft-status','Odczytywanie Twoich punktów i historii decyzji...');
     try{
       const result=await db.from('map_points')
-        .select('id,kind,status,note,lat,lon,review_status,visibility')
+        .select('id,kind,status,name,note,lat,lon,review_status,visibility')
         .eq('user_id',user.id)
         .in('review_status',['draft','pending','approved','rejected'])
         .order('id',{ascending:false}).limit(100);
@@ -1197,7 +1208,7 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
           approved:'Zatwierdzony',
           rejected:'Odrzucony'
         }[p.review_status]||'Status nieznany';
-        desc.textContent=(kindLabels[p.kind]||'Punkt')+(p.status==='Nieokreślony'?'':' — '+p.status)+' • '+statusLabel+(p.note?' • '+p.note:'');
+        desc.textContent=pointDisplayTitle(p)+' • '+statusLabel+(p.note?' • '+p.note:'');
         item.appendChild(desc);
         if(p.review_status==='draft'){
           const edit=document.createElement('button');
@@ -1225,7 +1236,7 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
       const auth=await db.auth.getUser();
       if(auth.error||auth.data?.user?.id!==ownerId||activeUser?.id!==ownerId)throw Error('Session mismatch');
       const result=await db.from('map_points')
-        .select('id,user_id,kind,status,note,lat,lon,review_status,visibility')
+        .select('id,user_id,kind,status,name,note,lat,lon,review_status,visibility')
         .eq('id',id).eq('user_id',ownerId)
         .eq('review_status','draft').eq('visibility','private').single();
       if(result.error||!result.data)throw Error('Draft unavailable');
@@ -1242,6 +1253,7 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
       refreshStatusOptions();
       el('point-status').value=p.status;
       el('point-note').value=p.note||'';
+      el('nt-point-name').value=p.kind==='place'?(p.name||''):'';
       el('note-details').open=!!p.note;
       el('point-sheet-title').textContent='Edytuj punkt';
       el('save-draft-btn').textContent='Zapisz zmiany';
@@ -1269,6 +1281,14 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
     if(submittingDraft||writingDraft||editingDraft||!db||!activeUser||activeUser.id!==ownerId||p.review_status!=='draft')return;
     const id=String(p.id);
     if(!/^[1-9][0-9]*$/.test(id)){message('draft-status','Nieprawidłowy identyfikator szkicu.',true);return;}
+    if(p.kind==='place'&&!(typeof p.name==='string'&&p.name.trim())){
+      await openDraftEditor(p.id,ownerId);
+      if(activeUser?.id===ownerId&&editingDraft?.id===p.id){
+        message('point-sheet-status','Aby dodać miejsce do mapy społeczności, wpisz nazwę i zapisz zmiany. Następnie ponownie wybierz dodanie do mapy społeczności.');
+        el('nt-point-name').focus({preventScroll:true});
+      }
+      return;
+    }
     if(!confirm('Dodać punkt do mapy społeczności? Po wysłaniu do weryfikacji nie będzie można go edytować. Punkt będzie publiczny dopiero po zatwierdzeniu.'))return;
     submittingDraft=true;button.disabled=true;
     message('draft-status','Przesyłanie punktu do weryfikacji…');
@@ -1289,8 +1309,9 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
     if(!db||!activeUser||!selectedPoint||el('point-sheet').hidden||writingDraft||submittingDraft)return;
     const kind=el('point-kind').value,status=el('point-status').value;
     const note=el('point-note').value.trim();
-    if(!pointStatuses[kind]?.includes(status)||note.length>120||!Number.isFinite(selectedPoint.lat)||!Number.isFinite(selectedPoint.lon)||Math.abs(selectedPoint.lat)>90||Math.abs(selectedPoint.lon)>180){
-      message('point-sheet-status','Wybierz rodzaj, status i sprawdź długość opisu.',true);return;
+    const name=kind==='place'?el('nt-point-name').value.trim():'';
+    if(!pointStatuses[kind]?.includes(status)||note.length>120||name.length>100||!Number.isFinite(selectedPoint.lat)||!Number.isFinite(selectedPoint.lon)||Math.abs(selectedPoint.lat)>90||Math.abs(selectedPoint.lon)>180){
+      message('point-sheet-status','Sprawdź rodzaj, status oraz długość nazwy i opisu.',true);return;
     }
     writingDraft=true;el('save-draft-btn').disabled=true;
     const userId=activeUser.id;
@@ -1301,14 +1322,14 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
       if(auth.error||auth.data?.user?.id!==userId||draft&&draft.ownerId!==userId)throw Error('Session mismatch');
       let savedId;
       if(draft){
-        const result=await db.rpc('update_private_map_point',{
+        const result=await db.rpc('update_private_map_point_v2',{
           p_point_id:draft.id,p_kind:kind,p_status:status,p_note:note||null,
-          p_lat:selectedPoint.lat,p_lon:selectedPoint.lon
+          p_lat:selectedPoint.lat,p_lon:selectedPoint.lon,p_name:name||null
         });
         if(result.error)throw result.error;
         savedId=draft.id;
       }else{
-        const values={kind,status,note:note||null,lat:selectedPoint.lat,lon:selectedPoint.lon,review_status:'draft',visibility:'private'};
+        const values={kind,status,name:name||null,note:note||null,lat:selectedPoint.lat,lon:selectedPoint.lon,review_status:'draft',visibility:'private'};
         const result=await db.from('map_points').insert(values).select('id').single();
         if(result.error)throw result.error;
         savedId=result.data?.id;
@@ -1346,7 +1367,7 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
     for(const point of visible){
       const item=document.createElement('li');
       const desc=document.createElement('strong');
-      desc.textContent='Punkt #'+String(point.id)+' — '+String(point.kind||'nieznany')+' / '+String(point.status||'brak statusu');
+      desc.textContent='Punkt #'+String(point.id)+' — '+pointDisplayTitle(point);
       item.appendChild(desc);
       if(point.note){
         const note=document.createElement('p');
@@ -1425,7 +1446,7 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
     clearAdminQueue(adminVerifiedUserId===userId&&activeUser?.id===userId);
     show('role-status',false);
     try{
-      const result=await db.rpc('admin_pending_map_points');
+      const result=await db.rpc('admin_pending_map_points_v2');
       if(request!==seq||activeUser?.id!==userId)return;
       if(!result.error && Array.isArray(result.data)){
         displayAdminQueue(result.data);
