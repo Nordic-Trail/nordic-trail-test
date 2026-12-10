@@ -263,3 +263,12 @@ test('UI19 unnamed place opens editor instead of submitting; named place uses re
  assert.equal(confirms,1);assert.equal(calls.length,1);assert.equal(calls[0].name,'submit_map_point_for_review');
  assert.equal(calls[0].args.p_point_id,'42');
 });
+
+test('UI19 description stays visible directly after place name without accordion',()=>{
+ const form=login.match(/<form id="draft-form">[\s\S]*?<\/form>/)[0];
+ assert.match(form,/<label for="point-note">Dodaj opis \(opcjonalnie\)<\/label>\s*<input id="point-note" maxlength="120"/);
+ assert.ok(form.indexOf('id="nt-point-name"')<form.indexOf('id="point-note"'));
+ assert.ok(form.indexOf('id="point-note"')<form.indexOf('id="nt-point-status-details"'));
+ assert.doesNotMatch(login,/note-details/);
+ assert.match(login,/#point-sheet label\[for="nt-point-name"\],#point-sheet label\[for="point-note"\]\{font-size:15px;font-weight:600/);
+});
