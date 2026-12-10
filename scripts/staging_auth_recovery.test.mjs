@@ -6,6 +6,7 @@ import test from 'node:test';
 const root='staging-account-edit-preview-20261204';
 const login=fs.readFileSync(root+'/index.html','utf8');
 const recovery=fs.readFileSync(root+'/recovery.html','utf8');
+const planner=fs.readFileSync(root+'/planner.html','utf8');
 const scripts=html=>[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(m=>m[1]).filter(s=>s.trim());
 test('all inline scripts parse, IDs are unique',()=>{
  for(const html of [login,recovery]){
@@ -152,7 +153,7 @@ test('private point confirmation opens only for saving user; actions do not publ
  const elements=new Map();let mapCalls=0,workspaceCalls=0,mineCalls=0,dismissed=0;
  const el=id=>{if(!elements.has(id))elements.set(id,{open:false,events:{},showModal(){this.open=true;},close(){this.open=false;},addEventListener(n,f){this.events[n]=f;},click(){if(id==='open-workspace-btn')workspaceCalls++;if(id==='jump-mine-btn')mineCalls++;}});return elements.get(id);};
  const source=login.slice(login.indexOf('  function closePointSavedDialog(){'),login.indexOf('  function setActiveUser(user){'));
- const context={el,activeUser:{id:'owner'},dismissMapNotice(){dismissed++;},revealMapViewport(){mapCalls++;}};
+ const context={el,activeUser:{id:'owner'},dismissMapNotice(){dismissed++;},revealMapViewport(){mapCalls++;},openMyPointsSection(){mineCalls++;}};
  vm.runInNewContext(source,context);
  const dialog=el('nt-point-saved-dialog');
  context.showPointSavedDialog('another-user');assert.equal(dialog.open,false);
@@ -297,4 +298,35 @@ test('UI19 publish saves the existing place then submits it; no success dialog o
  await save();assert.equal(calls.length,0);
  el('nt-point-name').value='Parking';fail=true;await save();assert.equal(calls.length,2);assert.equal(dialogs.length,0);assert.equal(cleared,0);assert.match(messages.at(-1)[1],/Nie udało się potwierdzić wysłania/);
  fail=false;await save();assert.equal(calls[2].name,'update_private_map_point_v2');assert.equal(calls[2].args.p_name,'Parking');assert.equal(calls[3].name,'submit_map_point_for_review');assert.equal(calls[3].args.p_point_id,'42');assert.equal(cleared,1);assert.deepEqual(dialogs,[['owner',true]]);
+});
+
+test('UI20 one shared library contains routes and own points, community stays separate',()=>{
+ const library=login.slice(login.indexOf('<section class="card" id="nt-library-panel">'),login.indexOf('<section class="card" id="public-points-panel">'));
+ assert.ok(library.includes('id="nt-library-routes-details"'));
+ assert.ok(library.includes('id="nt-library-local-btn"'));
+ assert.ok(library.includes('id="nt-library-account-btn"'));
+ assert.ok(library.includes('id="nt-my-points-details"'));
+ assert.doesNotMatch(login,/id="jump-mine-btn"|id="nt-main-library-btn"/);
+ assert.match(login,/el\('nt-library-details'\)\.open=true;\s*el\('nt-my-points-details'\)\.open=true;/);
+ assert.match(login,/el\('nt-my-points-filter'\)\.value='all';/);
+});
+test('UI20 point filter shows each publication state without changing the saved list',()=>{
+ const items=['draft','approved','pending','rejected'].map(reviewStatus=>({dataset:{reviewStatus},hidden:false}));
+ const select={value:'all',addEventListener(){}},empty={hidden:true};
+ const context={el(id){return {'nt-my-points-filter':select,'my-points':{children:items},'nt-my-points-empty':empty}[id];}};
+ const source=login.slice(login.indexOf('  function filterMyPoints(){'),login.indexOf('  async function loadMyPoints('));
+ vm.runInNewContext(source,context);
+ for(const status of ['draft','approved','pending','rejected']){
+  select.value=status;context.filterMyPoints();
+  assert.equal(items.filter(x=>!x.hidden).length,1);assert.equal(items.find(x=>!x.hidden).dataset.reviewStatus,status);assert.equal(empty.hidden,true);
+ }
+ select.value='all';context.filterMyPoints();assert.equal(items.filter(x=>!x.hidden).length,4);
+ items.pop();select.value='rejected';context.filterMyPoints();assert.equal(empty.hidden,false);
+});
+test('UI20 route shortcuts request the selected archive with recovery taking priority',()=>{
+ assert.match(login,/bridge\.openRoutes\(section\)/);
+ assert.match(login,/working-recovery-dialog'\)\?\.open\)return;/);
+ assert.match(planner,/function showMyRoutes\(section=null\)/);
+ assert.match(planner,/if\(section==='local'\|\|section==='account'\)setTripsSection\(section\)/);
+ for(const source of scripts(planner))new vm.Script(source);
 });
