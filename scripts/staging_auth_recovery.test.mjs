@@ -204,6 +204,7 @@ test('UI19 place defaults to neutral status and remains savable without descript
  assert.equal(m.el('save-draft-btn').disabled,false);
  assert.equal(m.el('kind-picker').hidden,false);
  assert.equal(m.buttons[2].attrs['aria-pressed'],'true');
+ assert.equal(m.el('nt-point-name-fields').hidden,false);assert.equal(m.el('nt-point-name').disabled,false);
  m.el('point-status').value='Dostępne';m.el('point-status').events.change();
  assert.match(m.el('nt-point-status-summary').textContent,/Dostępne/);
  m.el('point-status').value='Nieokreślony';m.el('point-status').events.change();
@@ -213,6 +214,7 @@ test('UI19 switching point types never carries neutral place status into road or
  const m=pointFormMock();m.choose('place');
  for(const [kind,status] of [['gate','Nieznany'],['closed','Do sprawdzenia']]){
   m.choose(kind);assert.equal(m.el('point-status').value,'');
+  assert.equal(m.el('nt-point-name-fields').hidden,true);assert.equal(m.el('nt-point-name').disabled,true);
   assert.equal(m.el('nt-point-status-details').open,true);
   assert.equal(m.el('save-draft-btn').disabled,true);
   assert.ok(!m.el('point-status').children.some(o=>o.value==='Nieokreślony'));
@@ -230,6 +232,34 @@ test('UI19 save keeps new points private and passes selected status to insert an
  db:{auth:{async getUser(){return {data:{user:{id:'owner'}}};}},from(name){assert.equal(name,'map_points');return {insert(v){inserts.push(v);return {select(){return {async single(){return {data:{id:42}};}};}};}};},async rpc(name,args){edits.push({name,args});return {};}},
  message(){},clearSelection(){},async loadMyPoints(){},showPointSavedDialog(){},syncPointKindSelection(){}};
  vm.runInNewContext(source,context);const save=()=>el('draft-form').events.submit({preventDefault(){}});
- await save();assert.equal(inserts.length,1);assert.equal(inserts[0].status,'Nieokreślony');assert.equal(inserts[0].visibility,'private');assert.equal(inserts[0].review_status,'draft');assert.equal(inserts[0].note,null);
- context.editingDraft={id:42,ownerId:'owner'};await save();assert.equal(edits.length,1);assert.equal(edits[0].name,'update_private_map_point');assert.equal(edits[0].args.p_status,'Nieokreślony');
+ await save();assert.equal(inserts.length,1);assert.equal(inserts[0].status,'Nieokreślony');assert.equal(inserts[0].visibility,'private');assert.equal(inserts[0].review_status,'draft');assert.equal(inserts[0].note,null);assert.equal(inserts[0].name,null);
+ el('nt-point-name').value='  Parking nad jeziorem  ';await save();assert.equal(inserts[1].name,'Parking nad jeziorem');
+ el('nt-point-name').value='x'.repeat(101);await save();assert.equal(inserts.length,2);
+ el('nt-point-name').value='Nowa nazwa';
+ context.editingDraft={id:42,ownerId:'owner'};await save();assert.equal(edits.length,1);assert.equal(edits[0].name,'update_private_map_point_v2');assert.equal(edits[0].args.p_status,'Nieokreślony');assert.equal(edits[0].args.p_name,'Nowa nazwa');
+});
+
+test('UI19 point titles use names without inventing availability',()=>{
+ const m=pointFormMock();
+ assert.equal(m.context.pointDisplayTitle({kind:'place',name:'Parking',status:'Nieokreślony'}),'Parking');
+ assert.equal(m.context.pointDisplayTitle({kind:'place',name:null,status:'Nieokreślony'}),'Miejsce');
+ assert.equal(m.context.pointDisplayTitle({kind:'place',name:'Parking',status:'Dostępne'}),'Parking — Dostępne');
+ assert.equal(m.context.pointDisplayTitle({kind:'gate',status:'Zamknięty'}),'Szlaban — Zamknięty');
+});
+test('UI19 unnamed place opens editor instead of submitting; named place uses review RPC',async()=>{
+ const source=login.slice(login.indexOf('  async function submitDraft('),login.indexOf("  el('draft-form').addEventListener"));
+ const calls=[],messages=[],els=new Map();let confirms=0;
+ const el=id=>{if(!els.has(id))els.set(id,{focus(){}});return els.get(id);};
+ const context={el,activeUser:{id:'owner'},submittingDraft:false,writingDraft:false,editingDraft:null,
+ db:{auth:{async getUser(){return {data:{user:{id:'owner'}}};}},async rpc(name,args){calls.push({name,args});return {};}},
+ async openDraftEditor(id,ownerId){context.editingDraft={id,ownerId};},message(...args){messages.push(args);},confirm(){confirms++;return true;},async loadMyPoints(){}};
+ vm.runInNewContext(source,context);const button={disabled:false};
+ const place={id:42,kind:'place',review_status:'draft',name:null};
+ await context.submitDraft(place,button,'owner');
+ assert.equal(calls.length,0);assert.equal(confirms,0);assert.equal(context.editingDraft.id,42);
+ assert.match(messages.at(-1)[1],/wpisz nazwę/);
+ context.editingDraft=null;await context.submitDraft({...place,name:'   '},button,'owner');assert.equal(calls.length,0);
+ context.editingDraft=null;await context.submitDraft({...place,name:'Parking'},button,'owner');
+ assert.equal(confirms,1);assert.equal(calls.length,1);assert.equal(calls[0].name,'submit_map_point_for_review');
+ assert.equal(calls[0].args.p_point_id,'42');
 });
