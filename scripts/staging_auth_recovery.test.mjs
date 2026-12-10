@@ -162,3 +162,25 @@ test('private point confirmation opens only for saving user; actions do not publ
  context.activeUser=null;context.showPointSavedDialog('owner');assert.equal(dialog.open,false);
  assert.match(login,/if\(previous!==owner\)\{\s*closePointSavedDialog\(\);/);
 });
+
+
+test('pending moderation list starts collapsed and counts all pending rows',()=>{
+ assert.match(login,/<details id="nt-admin-queue-details"><summary[^>]*><span id="nt-admin-queue-count"/);
+ assert.match(login,/el\('nt-admin-queue-count'\)\.textContent='Oczekujące punkty \('\+rows\.length\+'\)'/);
+ assert.match(login,/clearAdminQueue\(adminVerifiedUserId===userId&&activeUser\?\.id===userId\)/);
+});
+test('queue reset clears rows and closes list except for same verified administrator refresh',()=>{
+ const elements=new Map();let hidden=false,verified='admin';
+ const el=id=>{if(!elements.has(id))elements.set(id,{open:true,textContent:'old',replaceChildren(){this.cleared=true;}});return elements.get(id);};
+ const source=login.slice(login.indexOf('  function clearAdminQueue('),login.indexOf('  function displayAdminQueue('));
+ const context={el,show(id,v){if(id==='admin-queue-card')hidden=!v;},adminVerifiedUserId:verified,moderationBusy:false};
+ vm.runInNewContext(source,context);
+ context.clearAdminQueue(true);
+ assert.equal(el('nt-admin-queue-details').open,true);
+ assert.equal(el('admin-queue-list').cleared,true);
+ assert.equal(context.adminVerifiedUserId,null);
+ assert.equal(hidden,true);
+ context.clearAdminQueue();
+ assert.equal(el('nt-admin-queue-details').open,false);
+ assert.equal(el('nt-admin-queue-count').textContent,'Oczekujące punkty');
+});
