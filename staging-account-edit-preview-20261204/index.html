@@ -24,6 +24,7 @@ h2{font-size:17px;margin:0 0 10px}
 p{line-height:1.5}
 .hint{color:var(--muted);font-size:13px}
 label{display:block;margin:10px 0 5px;font-weight:600;font-size:13px}
+#point-sheet label[for="nt-point-name"],#point-sheet label[for="point-note"]{font-size:15px;font-weight:600;color:var(--ink)}
 input,button,select{width:100%;min-height:44px;border-radius:9px;font:inherit;padding:10px 12px}
 input,select{border:1px solid #66806b;background:#102019;color:var(--ink)}
 input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -57,8 +58,8 @@ button:disabled{opacity:.5;cursor:wait}
 .sheet-controls{display:flex;align-items:center;gap:6px}
 .sheet-controls button{flex:0 0 44px;min-width:44px;width:44px;height:44px;margin:0;padding:0;background:#31463a;color:var(--ink);border:1px solid #5e7765;border-radius:50%;font-size:22px}
 .sheet-controls #toggle-sheet-btn{flex:0 0 auto;min-width:82px;width:auto;border-radius:22px;padding:0 12px;font-size:13px;font-weight:700}
-.sheet-coords summary,.note-details summary{cursor:pointer;color:var(--muted);font-size:13px;min-height:36px;padding:9px 0}
-.note-details{margin:6px 0}.note-details label{margin-top:4px}
+.sheet-coords summary{cursor:pointer;color:var(--muted);font-size:13px;min-height:36px;padding:9px 0}
+
 .point-sheet.is-collapsed{height:auto;max-height:none;overflow:hidden;padding-bottom:calc(8px + env(safe-area-inset-bottom));box-shadow:0 -6px 25px #0008}
 .point-sheet.is-collapsed .sheet-header h2{font-size:16px}
 .point-sheet.is-collapsed .sheet-body{display:none!important}
@@ -218,11 +219,11 @@ html.nt-page-scroll-locked,body.nt-page-scroll-locked{overflow:hidden!important;
 .nt-layer-intro,.nt-layer-option small,.nt-layer-note,
 .workspace .hint,.workspace .note,.workspace .status,
 .point-sheet .hint,.point-sheet .note,
-.sheet-coords summary,.note-details summary{
+.sheet-coords summary{
  color:#f1f6e9;text-shadow:0 1px 2px rgba(4,18,10,.90);
 }
 .nt-layer-intro,.nt-layer-option small,.workspace .hint,
-.point-sheet .hint,.sheet-coords summary,.note-details summary{
+.point-sheet .hint,.sheet-coords summary{
  font-size:14px;
 }
 .nt-layer-note{font-size:14px;line-height:1.5}
@@ -666,14 +667,11 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
 <input id="nt-point-name" maxlength="100" autocomplete="off" placeholder="np. Parking nad jeziorem">
 <p class="hint">Nazwa jest wymagana tylko przy dodawaniu do mapy społeczności.</p>
 </div>
+<label for="point-note">Dodaj opis (opcjonalnie)</label>
+<input id="point-note" maxlength="120" autocomplete="off" placeholder="Opis miejsca…">
 <details id="nt-point-status-details"><summary id="nt-point-status-summary">Status punktu</summary>
 <label for="point-status">Status</label>
 <select id="point-status" required></select></details>
-<details class="note-details" id="note-details">
-<summary>＋ Dodaj opis (opcjonalnie)</summary>
-<label for="point-note">Opis (maks. 120 znaków)</label>
-<input id="point-note" maxlength="120" autocomplete="off" placeholder="Opis miejsca…">
-</details>
 <button id="save-draft-btn" type="submit" disabled>Zapisz punkt</button>
 </form>
 <p class="hint">Punkt zostanie zapisany jako prywatny.</p>
@@ -1058,7 +1056,7 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
   }
   function closePointSheet(){show('point-sheet',false);el('point-sheet-status').hidden=true;}
   el('toggle-sheet-btn').addEventListener('click',()=>{if(!writingDraft)setSheetCollapsed(!el('point-sheet').classList.contains('is-collapsed'));});
-  for(const detailsId of ['point-coords-details','note-details','nt-point-status-details']){
+  for(const detailsId of ['point-coords-details','nt-point-status-details']){
     el(detailsId).addEventListener('toggle',()=>{
       if(!el('point-sheet').hidden)adjustMapToPanel();
     });
@@ -1072,7 +1070,6 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
     updatePointAction();
     setSheetCollapsed(false);
     el('point-sheet-title').textContent='Dodaj punkt';
-    el('note-details').open=false;
     el('point-coords-details').open=false;
     if(selectionMarker&&map){map.removeLayer(selectionMarker);selectionMarker=null;}
     closePointSheet();
@@ -1174,7 +1171,7 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
     if(!hadPoint&&!movingPoint){
       el('point-kind').value='';el('point-note').value='';el('nt-point-name').value='';refreshStatusOptions();
       el('point-sheet-title').textContent='Dodaj punkt';
-      el('note-details').open=false;el('point-coords-details').open=false;
+      el('point-coords-details').open=false;
       syncPointKindSelection();
     }
     movingPoint=false;
@@ -1254,7 +1251,6 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
       el('point-status').value=p.status;
       el('point-note').value=p.note||'';
       el('nt-point-name').value=p.kind==='place'?(p.name||''):'';
-      el('note-details').open=!!p.note;
       el('point-sheet-title').textContent='Edytuj punkt';
       el('save-draft-btn').textContent='Zapisz zmiany';
       el('save-draft-btn').disabled=false;
