@@ -589,9 +589,12 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
 <dialog id="nt-point-saved-dialog" aria-labelledby="nt-point-saved-title" aria-describedby="nt-point-saved-description">
 <h2 id="nt-point-saved-title">Zapisano punkt prywatny</h2>
 <div id="nt-point-saved-description">
+<div id="nt-point-saved-private-text">
 <p>Punkt jest widoczny tylko dla Ciebie.</p>
 <p>Weryfikacja jest wymagana wyłącznie wtedy, gdy chcesz udostępnić punkt publicznie.</p>
 <p>Swoje punkty przeznaczone do publikacji możesz przesłać do weryfikacji w sekcji „Moje punkty”.</p>
+</div>
+<p id="nt-place-sent-text" hidden>Twoje miejsce zostanie zweryfikowane przed publikacją na mapie społeczności.</p>
 </div>
 <button type="button" class="secondary" id="nt-point-saved-mine">Przejdź do moich punktów</button>
 <button type="button" class="secondary" id="nt-point-saved-map">Wróć do mapy</button>
@@ -663,9 +666,9 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
 <form id="draft-form">
 <input type="hidden" id="point-kind" value="">
 <div id="nt-point-name-fields" hidden>
-<label for="nt-point-name">Nazwa miejsca (opcjonalnie)</label>
+<label id="nt-point-name-label" for="nt-point-name">Nazwa miejsca (opcjonalnie)</label>
 <input id="nt-point-name" maxlength="100" autocomplete="off" placeholder="np. Parking nad jeziorem">
-<p class="hint">Nazwa jest wymagana tylko przy dodawaniu do mapy społeczności.</p>
+<p class="hint" id="nt-point-name-hint">Nazwa jest wymagana tylko przy dodawaniu do mapy społeczności.</p>
 </div>
 <label for="point-note">Dodaj opis (opcjonalnie)</label>
 <input id="point-note" maxlength="120" autocomplete="off" placeholder="Opis miejsca…">
@@ -674,7 +677,7 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
 <select id="point-status" required></select></details>
 <button id="save-draft-btn" type="submit" disabled>Zapisz punkt</button>
 </form>
-<p class="hint">Punkt zostanie zapisany jako prywatny.</p>
+<p class="hint" id="nt-point-private-hint">Punkt zostanie zapisany jako prywatny.</p>
 </div>
 <p class="status" id="point-sheet-status" role="status" aria-live="polite" hidden></p>
 <button type="button" class="secondary" id="change-location-btn">⌖ Zmień lokalizację</button>
@@ -885,9 +888,13 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
     const dialog=el('nt-point-saved-dialog');
     if(dialog.open)dialog.close();
   }
-  function showPointSavedDialog(ownerId){
+  function showPointSavedDialog(ownerId,placeSent=false){
     if(!activeUser||activeUser.id!==ownerId)return;
     dismissMapNotice();
+    el('nt-point-saved-title').textContent=placeSent?'Miejsce zostało przesłane':'Zapisano punkt prywatny';
+    el('nt-point-saved-private-text').hidden=placeSent;
+    el('nt-place-sent-text').hidden=!placeSent;
+    el('nt-point-saved-mine').hidden=placeSent;
     const dialog=el('nt-point-saved-dialog');
     if(!dialog.open)dialog.showModal();
   }
@@ -984,16 +991,23 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
   }
   function syncPointKindSelection(){
     const kind=el('point-kind').value;
-    document.querySelectorAll('.kind-option').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.kind===kind)));
+    const publishing=!!editingDraft?.publish;
+    document.querySelectorAll('.kind-option').forEach(button=>{button.setAttribute('aria-pressed',String(button.dataset.kind===kind));button.disabled=publishing;});
     show('kind-picker',true);
     show('sheet-fields',!!pointStatuses[kind]);
     show('nt-point-name-fields',kind==='place');
     el('nt-point-name').disabled=kind!=='place';
+    el('nt-point-name').required=publishing;
+    el('nt-point-name-label').textContent=publishing?'Nazwa miejsca (wymagana)':'Nazwa miejsca (opcjonalnie)';
+    el('nt-point-name-hint').textContent=publishing?'Podaj nazwę, aby przesłać miejsce do mapy społeczności.':'Nazwa jest wymagana tylko przy dodawaniu do mapy społeczności.';
+    el('nt-point-private-hint').hidden=publishing;
+    el('save-draft-btn').textContent=publishing?'Wyślij':editingDraft?'Zapisz zmiany':'Zapisz punkt';
     const status=el('point-status').value;
     el('nt-point-status-summary').textContent=kind==='place'?'Status (opcjonalnie)'+(status&&status!=='Nieokreślony'?' — '+status:''):'Status punktu'+(status?' — '+status:'');
-    el('save-draft-btn').disabled=writingDraft||!selectedPoint||!pointStatuses[kind]?.includes(status);
+    el('save-draft-btn').disabled=writingDraft||!selectedPoint||!pointStatuses[kind]?.includes(status)||(publishing&&!el('nt-point-name').value.trim());
   }
   el('point-status').addEventListener('change',syncPointKindSelection);
+  el('nt-point-name').addEventListener('input',syncPointKindSelection);
   function keepSelectionVisible(){
     if(!map||!selectedPoint||el('point-sheet').hidden)return;
     const mapRect=el('map').getBoundingClientRect();
@@ -1090,7 +1104,7 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
   });
   document.querySelectorAll('.kind-option').forEach(button=>{
     button.addEventListener('click',()=>{
-      if(writingDraft||!selectedPoint||!activeUser)return;
+      if(writingDraft||!selectedPoint||!activeUser||editingDraft?.publish)return;
       const kind=button.dataset.kind;
       if(!Object.prototype.hasOwnProperty.call(pointStatuses,kind))return;
       if(el('point-kind').value===kind)return;
@@ -1223,7 +1237,7 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
     }catch(_error){if(request===seq)message('draft-status','Nie udało się odczytać Twoich punktów. Sprawdź polityki SELECT w STAGING.',true);}
   }
 
-  async function openDraftEditor(id,ownerId){
+  async function openDraftEditor(id,ownerId,publish=false){
     if(!db||!activeUser||activeUser.id!==ownerId||writingDraft||submittingDraft)return;
     if(!/^[1-9][0-9]*$/.test(String(id))){
       message('draft-status','Nieprawidłowy identyfikator szkicu.',true);return;
@@ -1243,7 +1257,7 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
       if(!pointStatuses[p.kind]?.includes(p.status)||!Number.isFinite(lat)||!Number.isFinite(lon)
         ||Math.abs(lat)>90||Math.abs(lon)>180)throw Error('Invalid draft');
       clearSelection();
-      editingDraft={id:p.id,ownerId};
+      editingDraft={id:p.id,ownerId,publish:publish&&p.kind==='place'};
       selectedPoint={lat,lon};
       updatePointAction();
       el('point-kind').value=p.kind;
@@ -1251,7 +1265,7 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
       el('point-status').value=p.status;
       el('point-note').value=p.note||'';
       el('nt-point-name').value=p.kind==='place'?(p.name||''):'';
-      el('point-sheet-title').textContent='Edytuj punkt';
+      el('point-sheet-title').textContent=editingDraft.publish?'Dodaj miejsce do mapy społeczności':'Edytuj punkt';
       el('save-draft-btn').textContent='Zapisz zmiany';
       el('save-draft-btn').disabled=false;
       el('selected-coords').textContent='Wybrano: '+lat.toFixed(6)+', '+lon.toFixed(6);
@@ -1278,9 +1292,8 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
     const id=String(p.id);
     if(!/^[1-9][0-9]*$/.test(id)){message('draft-status','Nieprawidłowy identyfikator szkicu.',true);return;}
     if(p.kind==='place'&&!(typeof p.name==='string'&&p.name.trim())){
-      await openDraftEditor(p.id,ownerId);
-      if(activeUser?.id===ownerId&&editingDraft?.id===p.id){
-        message('point-sheet-status','Aby dodać miejsce do mapy społeczności, wpisz nazwę i zapisz zmiany. Następnie ponownie wybierz dodanie do mapy społeczności.');
+      await openDraftEditor(p.id,ownerId,true);
+      if(activeUser?.id===ownerId&&String(editingDraft?.id)===id&&editingDraft.publish){
         el('nt-point-name').focus({preventScroll:true});
       }
       return;
@@ -1296,6 +1309,7 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
       if(activeUser?.id!==ownerId)return;
       message('draft-status','Punkt przesłano do weryfikacji. Będzie publiczny po zatwierdzeniu.');
       await loadMyPoints();
+      if(p.kind==='place'&&activeUser?.id===ownerId){revealMapViewport();showPointSavedDialog(ownerId,true);}
     }catch(_error){if(activeUser?.id===ownerId)message('draft-status','Nie udało się przesłać punktu. Odśwież swoje punkty i spróbuj ponownie.',true);}
     finally{submittingDraft=false;button.disabled=false;}
   }
@@ -1306,13 +1320,14 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
     const kind=el('point-kind').value,status=el('point-status').value;
     const note=el('point-note').value.trim();
     const name=kind==='place'?el('nt-point-name').value.trim():'';
+    if(editingDraft?.publish&&(kind!=='place'||!name)){message('point-sheet-status','Podaj nazwę, aby przesłać miejsce do mapy społeczności.',true);return;}
     if(!pointStatuses[kind]?.includes(status)||note.length>120||name.length>100||!Number.isFinite(selectedPoint.lat)||!Number.isFinite(selectedPoint.lon)||Math.abs(selectedPoint.lat)>90||Math.abs(selectedPoint.lon)>180){
       message('point-sheet-status','Sprawdź rodzaj, status oraz długość nazwy i opisu.',true);return;
     }
     writingDraft=true;el('save-draft-btn').disabled=true;
     const userId=activeUser.id;
     const draft=editingDraft;
-    message('point-sheet-status',draft?'Zapisywanie zmian…':'Zapisywanie punktu…');
+    message('point-sheet-status',draft?.publish?'Przesyłanie miejsca…':draft?'Zapisywanie zmian…':'Zapisywanie punktu…');
     try{
       const auth=await db.auth.getUser();
       if(auth.error||auth.data?.user?.id!==userId||draft&&draft.ownerId!==userId)throw Error('Session mismatch');
@@ -1331,13 +1346,19 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
         savedId=result.data?.id;
       }
       if(activeUser?.id!==userId)return;
+      if(draft?.publish){
+        const result=await db.rpc('submit_map_point_for_review',{p_point_id:String(savedId)});
+        if(result.error)throw result.error;
+        if(activeUser?.id!==userId)return;
+      }
       clearSelection();
       await loadMyPoints();
       if(activeUser?.id!==userId)return;
-      if(draft)message('map-action-status','Zapisano zmiany punktu.');
+      if(draft?.publish)showPointSavedDialog(userId,true);
+      else if(draft)message('map-action-status','Zapisano zmiany punktu.');
       else showPointSavedDialog(userId);
     }catch(_error){
-      if(activeUser?.id===userId)message('point-sheet-status',draft?
+      if(activeUser?.id===userId)message('point-sheet-status',draft?.publish?'Nie udało się potwierdzić wysłania. Sprawdź status miejsca w „Moich punktach” przed ponowną próbą.':draft?
         'Nie udało się potwierdzić zmian punktu. Odśwież „Moje punkty” przed kolejną próbą.':
         'Nie udało się potwierdzić zapisu punktu. Odśwież „Moje punkty” przed kolejną próbą.',true);
     }finally{
