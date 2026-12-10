@@ -924,7 +924,27 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
   }
   let moderationBusy=false,adminVerifiedUserId=null;
   const pointStatuses={gate:['Otwarty','Zamknięty','Nieznany'],closed:['Przejezdna','Nieprzejezdna','Do sprawdzenia'],place:['Nieokreślony','Dostępne','Niedostępne']};
-  const colours={gate:'#e5b65c',closed:'#ef7168',place:'#a8c68a'};
+  function publicPointIcon(kind){
+    const symbols={
+      place:'<path d="M16 35C12 28 3 21 3 15a13 13 0 1 1 26 0c0 6-9 13-13 20Z" fill="#b64d40" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><circle cx="16" cy="15" r="5" fill="#fff"/>',
+      gate:'<circle cx="16" cy="16" r="14" fill="#344c45" stroke="#fff" stroke-width="2"/><path d="M7 23V10m18 13V10" stroke="#fff" stroke-width="2.5"/><rect x="5" y="10" width="22" height="8" rx="1" fill="#f3c64f"/><path d="m8 18 5-8m3 8 5-8m3 8 3-5" stroke="#344c45" stroke-width="3"/>',
+      closed:'<circle cx="16" cy="16" r="14" fill="#b64d40" stroke="#fff" stroke-width="2"/><rect x="7" y="13" width="18" height="6" rx="1" fill="#fff"/>'
+    };
+    const pin=kind==='place'||!Object.prototype.hasOwnProperty.call(symbols,kind);
+    const height=pin?36:32;
+    return L.divIcon({className:'nt-public-point-icon',html:'<svg xmlns="http://www.w3.org/2000/svg" width="32" height="'+height+'" viewBox="0 0 32 '+height+'" aria-hidden="true">'+(pin?symbols.place:symbols[kind])+'</svg>',iconSize:[32,height],iconAnchor:[16,pin?35:16],popupAnchor:[0,pin?-32:-16]});
+  }
+  function showPublicPointFromSearch(p){
+    if(p?.source!=='NT_PUBLIC'||!map)return false;
+    const entry=ntPublicSearchIndex.find(row=>String(row.id)===String(p.pointId));
+    if(!entry?.marker)return false;
+    if(!map.hasLayer(markers)){
+      setPublicLayerVisible(true);
+      el('nt-public-points-layer').checked=true;
+    }
+    entry.marker.openPopup();
+    return true;
+  }
   function addReportLink(container,p){
     if(!['gate','closed'].includes(p.kind)||!(/^[1-9][0-9]*$/.test(String(p.id))))return;
     const link=document.createElement('a');
@@ -950,7 +970,7 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
       const result=await db.from('map_points').select('id,kind,status,name,note,lat,lon').eq('visibility','public').eq('review_status','approved').order('id',{ascending:true}).limit(500);
       if(result.error)throw result.error;
       const rows=result.data||[];
-      ntPublicSearchIndex=rows.map(p=>({lat:p.lat,lon:p.lon,text:[kindLabels[p.kind],p.name,p.status==='Nieokreślony'?'':p.status,p.note].filter(Boolean).join(' ')}));
+      ntPublicSearchIndex=[];
       if(markers)markers.clearLayers();
       el('points').replaceChildren();
       for(const p of rows){
@@ -965,7 +985,8 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
           const head=document.createElement('strong');head.textContent=title;popup.appendChild(head);
           if(p.note){const note=document.createElement('p');note.textContent=p.note;popup.appendChild(note);}
           addReportLink(popup,p);
-          L.circleMarker([lat,lon],{radius:8,color:colours[p.kind]||'#c8d49c',weight:3,fillOpacity:.85,bubblingMouseEvents:false}).bindPopup(popup).addTo(markers);
+          const marker=L.marker([lat,lon],{icon:publicPointIcon(p.kind),keyboard:true,alt:title,bubblingMouseEvents:false}).bindPopup(popup).addTo(markers);
+          ntPublicSearchIndex.push({id:p.id,lat,lon,text:[kindLabels[p.kind],p.name,p.status==='Nieokreślony'?'':p.status,p.note].filter(Boolean).join(' '),marker});
         }
       }
       message('map-status','Wczytano publiczne, zatwierdzone punkty: '+rows.length+(rows.length===500?' (limit widoku: 500)':'')+'.');
@@ -1640,7 +1661,7 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
     road:el('nt-osm-roads-layer'),
     path:el('nt-osm-paths-layer')
   };
-  // Native STAGING points are Leaflet circleMarkers in overlayPane (z=400).
+  // Native STAGING points use Leaflet markers in markerPane (z=600).
   // OSM evidence uses a lower pane (z=350), so overlapping approved
   // STAGING markers remain the first clickable target.
   const osmPane=map&&window.L?map.createPane('ntOsmEvidencePane'):null;
@@ -2017,7 +2038,7 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
  el('nt-main-search-close').addEventListener('click',ntCloseSearch);
  let ntSearchHighlight=null;
  if(window.NTPlaceSearch){
-  window.NTPlaceSearch.bind({form:ntSearchPanel,input:el('nt-main-search-input'),status:el('nt-main-search-status'),results:el('nt-main-search-results'),local:()=>ntPublicSearchIndex.map(p=>({name:p.text,lat:Number(p.lat),lon:Number(p.lon),detail:'Punkt publiczny NORDIC TRAIL'})),onSelect:(coords,p)=>{if(!map)return;ntCloseSearch();revealMapViewport();ntSearchHighlight??=window.NTPlaceSearch.makeHighlighter(map,L);ntSearchHighlight.show(coords,p);}});
+  window.NTPlaceSearch.bind({form:ntSearchPanel,input:el('nt-main-search-input'),status:el('nt-main-search-status'),results:el('nt-main-search-results'),local:()=>ntPublicSearchIndex.map(p=>({name:p.text,lat:Number(p.lat),lon:Number(p.lon),detail:'Punkt publiczny NORDIC TRAIL',source:'NT_PUBLIC',pointId:p.id})),onSelect:(coords,p)=>{if(!map)return;ntCloseSearch();revealMapViewport();ntSearchHighlight??=window.NTPlaceSearch.makeHighlighter(map,L);ntSearchHighlight.show(coords,p);showPublicPointFromSearch(p);}});
  }else{ntSearchPanel.addEventListener('submit',event=>{event.preventDefault();el('nt-main-search-status').hidden=false;el('nt-main-search-status').textContent='Moduł wyszukiwania niedostępny. Odśwież stronę.';});}
  el('nt-main-locate-btn').addEventListener('click',()=>{
   if(!map||!navigator.geolocation){message('map-action-status','Lokalizacja urządzenia nie jest dostępna.');return;}
