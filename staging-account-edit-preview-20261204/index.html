@@ -417,7 +417,11 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline-color:#F7F
 /* Keep navigation in its own row; only the content below it scrolls. */
 .workspace{display:grid;grid-template-rows:auto minmax(0,1fr);height:100vh;height:100dvh;padding:0;overflow:hidden}
 .workspace-nav{position:relative;top:auto;margin:0;padding:10px 14px;flex-wrap:wrap;z-index:1}
-.workspace-nav #nt-main-library-btn{min-width:0}
+#nt-library-details #draft-card{margin:8px 0 0;padding:0;border:0;background:none}
+#nt-library-details .nt-workspace-summary{font-size:16px}
+#nt-library-details>summary.nt-workspace-summary{font-size:18px}
+#nt-library-details .nt-library-route-links{display:grid;gap:6px;margin:6px 0 12px}
+#my-points li[hidden]{display:none!important}
 #nt-workspace-scroll{min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;padding:0 14px calc(52px + env(safe-area-inset-bottom))}
 #nt-workspace-scroll:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 #nt-workspace-scroll .nt-workspace-summary{display:flex;align-items:center;font-size:18px;font-weight:700;line-height:1.35;cursor:pointer;color:inherit;min-height:44px;box-sizing:border-box}
@@ -519,8 +523,6 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
 </section>
 <div class="workspace" id="workspace">
 <nav class="workspace-nav" aria-label="Nawigacja panelu">
-<button type="button" id="nt-main-library-btn" class="secondary" aria-haspopup="dialog">Moja biblioteka</button>
-<button type="button" id="jump-mine-btn" class="secondary" hidden>Moje punkty</button>
 <button type="button" id="back-to-map-btn" class="secondary">← Mapa</button>
 </nav>
 <div id="nt-workspace-scroll" role="region" aria-label="Zawartość panelu narzędzi" tabindex="0">
@@ -536,20 +538,29 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
 </form>
 <p class="status" id="setup-status" role="status" hidden></p>
 </section>
+<section class="card" id="nt-library-panel"><details id="nt-library-details"><summary class="nt-workspace-summary">Moja biblioteka</summary>
+<div class="nt-workspace-section-body">
+<details id="nt-library-routes-details"><summary class="nt-workspace-summary">Moje trasy</summary><div class="nt-library-route-links">
+<button type="button" id="nt-library-local-btn" class="secondary" aria-haspopup="dialog">Na urządzeniu</button>
+<button type="button" id="nt-library-account-btn" class="secondary" aria-haspopup="dialog">Na koncie</button>
+</div></details>
 <section class="card" id="draft-card" hidden>
 <details id="nt-my-points-details"><summary class="nt-workspace-summary">Moje punkty</summary>
 <div class="nt-workspace-section-body">
 <p class="status" id="draft-status" role="status">Twoje punkty zostaną odczytane po zalogowaniu.</p>
+<label for="nt-my-points-filter">Pokaż punkty</label>
+<select id="nt-my-points-filter"><option value="all">Wszystkie</option><option value="draft">Prywatne</option><option value="approved">Opublikowane</option><option value="pending">Oczekujące</option><option value="rejected">Odrzucone</option></select>
 <button type="button" class="secondary" id="refresh-mine-btn">Odśwież moje punkty</button>
 <ul id="my-points"></ul>
-<p class="hint">Wyświetlane są Twoje szkice, punkty w moderacji oraz decyzje „Zatwierdzony” i „Odrzucony”. Zatwierdzone punkty są publiczne, odrzucone pozostają prywatne. Tylko własne prywatne szkice można edytować i wysyłać do weryfikacji.</p>
+<p id="nt-my-points-empty" class="hint" hidden>Brak punktów w wybranej kategorii.</p>
+</div></details></section>
 </div></details></section>
 <section class="card" id="public-points-panel">
-<details id="nt-public-points-details"><summary class="nt-workspace-summary">Punkty publiczne</summary>
+<details id="nt-public-points-details"><summary class="nt-workspace-summary">Punkty społeczności</summary>
 <div class="nt-workspace-section-body">
-<button type="button" id="refresh-btn" class="secondary">Odśwież punkty publiczne</button>
+<button type="button" id="refresh-btn" class="secondary">Odśwież punkty społeczności</button>
 <p class="status" id="map-status" role="status">Najpierw połącz ze STAGING.</p>
-<details id="public-list-details"><summary>Lista publicznych punktów</summary><ul id="points"></ul></details>
+<details id="public-list-details"><summary>Lista punktów społeczności</summary><ul id="points"></ul></details>
 <p class="hint"><a href="../staging-reports/">Zgłoszenia zmian i historia — otwórz panel STAGING</a></p>
 <p class="hint">Dotknij pustego miejsca na mapie, aby dodać testowy punkt. Publiczne są tylko zatwierdzone punkty; nowe zapisywane są jako prywatne szkice.</p>
 </div></details></section>
@@ -902,7 +913,7 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
     closePointSavedDialog();
     if(!activeUser)return;
     el('open-workspace-btn').click();
-    el('jump-mine-btn').click();
+    openMyPointsSection();
   });
   el('nt-point-saved-map').addEventListener('click',()=>{
     closePointSavedDialog();
@@ -915,6 +926,9 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
     const owner=activeUser?.id||null;
     if(previous!==owner){
       closePointSavedDialog();
+      el('nt-my-points-filter').value='all';
+      el('nt-my-points-empty').hidden=true;
+      el('nt-my-points-details').open=false;
       closeAccountDialog();
       const frame=el('nt-integrated-route-iframe');
       try{frame.contentWindow?.NTAccountRouteSessionChanged?.(owner);}
@@ -1217,6 +1231,13 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
     adjustMapToPanel();
   }
 
+  function filterMyPoints(){
+    const filter=el('nt-my-points-filter').value;
+    const items=[...el('my-points').children];
+    for(const item of items)item.hidden=filter!=='all'&&item.dataset.reviewStatus!==filter;
+    el('nt-my-points-empty').hidden=filter==='all'||items.some(item=>!item.hidden);
+  }
+  el('nt-my-points-filter').addEventListener('change',filterMyPoints);
   async function loadMyPoints(user=activeUser,request=seq){
     const list=el('my-points');
     if(!db||!user){list.replaceChildren();return;}
@@ -1233,11 +1254,12 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
       const points=result.data||[];
       for(const p of points){
         const item=document.createElement('li');
+        item.dataset.reviewStatus=p.review_status;
         const desc=document.createElement('span');
         const statusLabel={
           draft:'Punkt prywatny',
           pending:'Oczekuje na weryfikację',
-          approved:'Zatwierdzony',
+          approved:'Opublikowany',
           rejected:'Odrzucony'
         }[p.review_status]||'Status nieznany';
         desc.textContent=pointDisplayTitle(p)+' • '+statusLabel+(p.note?' • '+p.note:'');
@@ -1254,7 +1276,8 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
         }
         list.appendChild(item);
       }
-      message('draft-status',points.length?'Odczytano Twoje punkty (w tym historię decyzji): '+points.length+(points.length===100?' — wyświetlono maksymalnie 100':'')+'.':'Nie masz jeszcze punktów.');
+      filterMyPoints();
+      message('draft-status',points.length?'Twoje punkty: '+points.length+(points.length===100?' — wyświetlono maksymalnie 100':'')+'.':'Nie masz jeszcze punktów.');
     }catch(_error){if(request===seq)message('draft-status','Nie udało się odczytać Twoich punktów. Sprawdź polityki SELECT w STAGING.',true);}
   }
 
@@ -1510,19 +1533,19 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
       if(!user){
         setActiveUser(null);clearSelection();el('my-points').replaceChildren();clearAdminQueue();
         el('moderation-result').hidden=true;
-        show('draft-card',false);show('jump-mine-btn',false);show('login-card',true);show('account-card',false);
+        show('draft-card',false);show('login-card',true);show('account-card',false);
         message('login-status','Nie jesteś zalogowany.');
         return;
       }
       const changed=activeUser?.id!==user.id;
       if(changed){clearSelection();el('my-points').replaceChildren();clearAdminQueue();el('moderation-result').hidden=true;}
       setActiveUser(user);
-      show('login-card',false);show('account-card',true);show('draft-card',true);show('jump-mine-btn',true);
+      show('login-card',false);show('account-card',true);show('draft-card',true);
       el('account-email').textContent=user.email||'konto testowe';
       void loadMyPoints(user,request);
       await checkRole(user);
     }catch(_error){
-      if(request===seq){setActiveUser(null);clearSelection();el('my-points').replaceChildren();clearAdminQueue();el('moderation-result').hidden=true;show('draft-card',false);show('jump-mine-btn',false);show('login-card',true);show('account-card',false);message('login-status','Nie udało się sprawdzić sesji.',true);}
+      if(request===seq){setActiveUser(null);clearSelection();el('my-points').replaceChildren();clearAdminQueue();el('moderation-result').hidden=true;show('draft-card',false);show('login-card',true);show('account-card',false);message('login-status','Nie udało się sprawdzić sesji.',true);}
     }
   }
   function connect(key){
@@ -1563,7 +1586,7 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
   el('logout-btn').addEventListener('click',async()=>{
     if(!db||moderationBusy||loggingOut||!activeUser)return;
     loggingOut=true;++seq;clearLogoutNotice();
-    setActiveUser(null);clearSelection();el('my-points').replaceChildren();clearAdminQueue();el('moderation-result').hidden=true;show('draft-card',false);show('jump-mine-btn',false);
+    setActiveUser(null);clearSelection();el('my-points').replaceChildren();clearAdminQueue();el('moderation-result').hidden=true;show('draft-card',false);
     let confirmed=false;
     try{
       const result=await db.auth.signOut({scope:'local'});
@@ -1577,12 +1600,13 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
     showLogoutNotice(confirmed&&!activeUser);
   });
   el('refresh-btn').addEventListener('click',()=>{void publicPoints();});
-  el('jump-mine-btn').addEventListener('click',()=>{
+  function openMyPointsSection(){
      if(!activeUser)return;
+     el('nt-library-details').open=true;
      el('nt-my-points-details').open=true;
      const area=el('nt-workspace-scroll'),target=el('draft-card');
      area.scrollTo({top:Math.max(0,area.scrollTop+target.getBoundingClientRect().top-area.getBoundingClientRect().top-12),behavior:'smooth'});
-   });
+   }
 
   // Display-only layer visibility; does not update Supabase or local storage.
   function setPublicLayerVisible(visible){
@@ -2099,7 +2123,7 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
  'use strict';
  const open=document.getElementById('nt-open-planner-btn'),close=document.getElementById('nt-close-planner-btn');
  const overlay=document.getElementById('nt-integrated-route-overlay'),frame=document.getElementById('nt-integrated-route-iframe');
- let wasFocused=null,oldOverflow='',pendingView=null,pendingLibrary=false;
+ let wasFocused=null,oldOverflow='',pendingView=null,pendingLibrary=null;
  function plannerViewport(){try{return frame.contentWindow?.NTPlannerViewport||null;}catch(_){return null;}}
  function syncToPlanner(){
   if(overlay.hidden||!pendingView)return;
@@ -2109,18 +2133,18 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
  function openPendingLibrary(){
   if(!pendingLibrary||overlay.hidden)return;
   try{
-   const doc=frame.contentDocument,dialog=doc?.getElementById('nt-library-dialog');
-   if(!dialog||!frame.contentWindow?.NTPlannerSearchBridge)return;
+   const doc=frame.contentDocument,bridge=frame.contentWindow?.NTPlannerSearchBridge;
+   if(!doc||!bridge?.openRoutes)return;
    // Recovery has priority over navigation to the saved-route archive.
-   pendingLibrary=false;
+   const section=pendingLibrary;pendingLibrary=null;
    if(doc.getElementById('working-recovery-dialog')?.open)return;
-   if(!doc.querySelector('dialog[open]'))dialog.showModal();
+   if(!doc.querySelector('dialog[open]'))bridge.openRoutes(section);
   }catch(_){pendingLibrary=false;}
  }
  frame.addEventListener('load',()=>{syncToPlanner();openPendingLibrary();});
  function showPlanner(library=false){
   if(!window.NTPlannerAccess?.request())return false;
-  if(library===true)pendingLibrary=true;
+  if(library==='local'||library==='account')pendingLibrary=library;
   if(!overlay.hidden){openPendingLibrary();return true;}
   wasFocused=document.activeElement;oldOverflow=document.body.style.overflow;
   pendingView=window.NTMainViewport?.read()||null;
@@ -2141,8 +2165,8 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
   if(wasFocused&&typeof wasFocused.focus==='function')wasFocused.focus();else open.focus();
  }
  open.addEventListener('click',()=>showPlanner());close.addEventListener('click',hidePlanner);
- document.getElementById('nt-main-library-btn').addEventListener('click',()=>{
-  if(showPlanner(true))requestAnimationFrame(openPendingLibrary);
+ for(const section of ['local','account'])document.getElementById('nt-library-'+section+'-btn').addEventListener('click',()=>{
+  if(showPlanner(section))requestAnimationFrame(openPendingLibrary);
  });
  window.addEventListener('nt:planner-access-changed',()=>{
   if(window.NTPlannerAccess?.allowed())return;
