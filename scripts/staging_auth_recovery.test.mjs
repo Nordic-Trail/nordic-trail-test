@@ -146,7 +146,7 @@ test('private point confirmation explains optional publication and does not expi
  assert.ok(source.includes('dialog.showModal()'));
  assert.doesNotMatch(source,/setTimeout|\.rpc\(|\.insert\(/);
  const save=login.slice(login.indexOf("  el('draft-form').addEventListener"),login.indexOf("  el('refresh-mine-btn').addEventListener"));
- assert.match(save,/if\(activeUser\?\.id!==userId\)return;\s*if\(draft\)message\([^;]+;\s*else showPointSavedDialog\(userId\);/);
+ assert.match(save,/if\(activeUser\?\.id!==userId\)return;\s*if\(draft\?\.publish\)showPointSavedDialog\(userId,true\);\s*else if\(draft\)message\([^;]+;\s*else showPointSavedDialog\(userId\);/);
 });
 test('private point confirmation opens only for saving user; actions do not publish',()=>{
  const elements=new Map();let mapCalls=0,workspaceCalls=0,mineCalls=0,dismissed=0;
@@ -159,6 +159,7 @@ test('private point confirmation opens only for saving user; actions do not publ
  context.showPointSavedDialog('owner');assert.equal(dialog.open,true);assert.equal(dismissed,1);
  el('nt-point-saved-mine').events.click();assert.equal(dialog.open,false);assert.equal(workspaceCalls,1);assert.equal(mineCalls,1);assert.equal(mapCalls,0);
  context.showPointSavedDialog('owner');el('nt-point-saved-map').events.click();assert.equal(dialog.open,false);assert.equal(mapCalls,1);
+ context.showPointSavedDialog('owner',true);assert.equal(dialog.open,true);assert.equal(el('nt-point-saved-title').textContent,'Miejsce zostało przesłane');assert.equal(el('nt-point-saved-mine').hidden,true);assert.equal(el('nt-place-sent-text').hidden,false);context.closePointSavedDialog();context.showPointSavedDialog('owner');assert.equal(el('nt-point-saved-mine').hidden,false);assert.equal(el('nt-place-sent-text').hidden,true);context.closePointSavedDialog();
  context.activeUser=null;context.showPointSavedDialog('owner');assert.equal(dialog.open,false);
  assert.match(login,/if\(previous!==owner\)\{\s*closePointSavedDialog\(\);/);
 });
@@ -191,7 +192,7 @@ function pointFormMock(){
  const el=id=>{if(!els.has(id))els.set(id,{value:'',open:false,hidden:false,disabled:false,textContent:'',events:{},children:[],replaceChildren(){this.children=[];this.value='';},appendChild(o){this.children.push(o);if(this.children.length===1)this.value=o.value;},addEventListener(n,f){this.events[n]=f;}});return els.get(id);};
  const statuses=login.match(/  const pointStatuses=[^\n]+/)[0];
  const form=login.slice(login.indexOf('  function refreshStatusOptions(){'),login.indexOf('  function keepSelectionVisible(){'));
- const context={el,document:{createElement(){return {};},querySelectorAll(){return buttons;}},show(id,v){el(id).hidden=!v;},writingDraft:false,selectedPoint:{lat:1,lon:2}};
+ const context={el,document:{createElement(){return {};},querySelectorAll(){return buttons;}},show(id,v){el(id).hidden=!v;},writingDraft:false,editingDraft:null,selectedPoint:{lat:1,lon:2}};
  vm.runInNewContext(statuses+'\n'+form,context);
  const choose=kind=>{el('point-kind').value=kind;context.refreshStatusOptions();context.syncPointKindSelection();};
  return {el,buttons,context,choose};
@@ -252,12 +253,12 @@ test('UI19 unnamed place opens editor instead of submitting; named place uses re
  const el=id=>{if(!els.has(id))els.set(id,{focus(){}});return els.get(id);};
  const context={el,activeUser:{id:'owner'},submittingDraft:false,writingDraft:false,editingDraft:null,
  db:{auth:{async getUser(){return {data:{user:{id:'owner'}}};}},async rpc(name,args){calls.push({name,args});return {};}},
- async openDraftEditor(id,ownerId){context.editingDraft={id,ownerId};},message(...args){messages.push(args);},confirm(){confirms++;return true;},async loadMyPoints(){}};
+ async openDraftEditor(id,ownerId,publish){context.editingDraft={id,ownerId,publish};},message(...args){messages.push(args);},confirm(){confirms++;return true;},async loadMyPoints(){},revealMapViewport(){},showPointSavedDialog(ownerId,sent){assert.equal(ownerId,'owner');assert.equal(sent,true);}};
  vm.runInNewContext(source,context);const button={disabled:false};
  const place={id:42,kind:'place',review_status:'draft',name:null};
  await context.submitDraft(place,button,'owner');
  assert.equal(calls.length,0);assert.equal(confirms,0);assert.equal(context.editingDraft.id,42);
- assert.match(messages.at(-1)[1],/wpisz nazwę/);
+ assert.equal(context.editingDraft.publish,true);
  context.editingDraft=null;await context.submitDraft({...place,name:'   '},button,'owner');assert.equal(calls.length,0);
  context.editingDraft=null;await context.submitDraft({...place,name:'Parking'},button,'owner');
  assert.equal(confirms,1);assert.equal(calls.length,1);assert.equal(calls[0].name,'submit_map_point_for_review');
@@ -271,4 +272,29 @@ test('UI19 description stays visible directly after place name without accordion
  assert.ok(form.indexOf('id="point-note"')<form.indexOf('id="nt-point-status-details"'));
  assert.doesNotMatch(login,/note-details/);
  assert.match(login,/#point-sheet label\[for="nt-point-name"\],#point-sheet label\[for="point-note"\]\{font-size:15px;font-weight:600/);
+});
+
+test('UI19 publication form requires a nonblank name and returns to optional on ordinary edit',()=>{
+ const m=pointFormMock();m.context.editingDraft={id:42,ownerId:'owner',publish:true};m.choose('place');
+ assert.equal(m.el('nt-point-name-label').textContent,'Nazwa miejsca (wymagana)');
+ assert.match(m.el('nt-point-name-hint').textContent,/mapy społeczności/);
+ assert.equal(m.el('nt-point-name').required,true);assert.equal(m.el('save-draft-btn').textContent,'Wyślij');
+ assert.equal(m.el('save-draft-btn').disabled,true);assert.ok(m.buttons.every(b=>b.disabled));
+ m.el('nt-point-name').value='  ';m.el('nt-point-name').events.input();assert.equal(m.el('save-draft-btn').disabled,true);
+ m.el('nt-point-name').value='Parking';m.el('nt-point-name').events.input();assert.equal(m.el('save-draft-btn').disabled,false);
+ m.context.editingDraft={id:42,ownerId:'owner'};m.context.syncPointKindSelection();
+ assert.equal(m.el('nt-point-name').required,false);assert.equal(m.el('nt-point-name-label').textContent,'Nazwa miejsca (opcjonalnie)');assert.equal(m.el('save-draft-btn').textContent,'Zapisz zmiany');assert.ok(m.buttons.every(b=>!b.disabled));
+});
+test('UI19 publish saves the existing place then submits it; no success dialog on failure',async()=>{
+ const source=login.slice(login.indexOf("  el('draft-form').addEventListener"),login.indexOf("  el('refresh-mine-btn').addEventListener"));
+ const els=new Map(),calls=[],dialogs=[],messages=[];let fail=false,cleared=0;
+ const el=id=>{if(!els.has(id))els.set(id,{value:'',hidden:false,events:{},addEventListener(n,f){this.events[n]=f;}});return els.get(id);};
+ el('point-kind').value='place';el('point-status').value='Nieokreślony';
+ const context={el,activeUser:{id:'owner'},selectedPoint:{lat:1,lon:2},writingDraft:false,submittingDraft:false,editingDraft:{id:42,ownerId:'owner',publish:true},pointStatuses:{place:['Nieokreślony']},
+ db:{auth:{async getUser(){return {data:{user:{id:'owner'}}};}},async rpc(name,args){calls.push({name,args});return name==='submit_map_point_for_review'&&fail?{error:{message:'failure'}}:{};}},
+ message(...args){messages.push(args);},clearSelection(){cleared++;},async loadMyPoints(){},showPointSavedDialog(...args){dialogs.push(args);},syncPointKindSelection(){}};
+ vm.runInNewContext(source,context);const save=()=>el('draft-form').events.submit({preventDefault(){}});
+ await save();assert.equal(calls.length,0);
+ el('nt-point-name').value='Parking';fail=true;await save();assert.equal(calls.length,2);assert.equal(dialogs.length,0);assert.equal(cleared,0);assert.match(messages.at(-1)[1],/Nie udało się potwierdzić wysłania/);
+ fail=false;await save();assert.equal(calls[2].name,'update_private_map_point_v2');assert.equal(calls[2].args.p_name,'Parking');assert.equal(calls[3].name,'submit_map_point_for_review');assert.equal(calls[3].args.p_point_id,'42');assert.equal(cleared,1);assert.deepEqual(dialogs,[['owner',true]]);
 });
