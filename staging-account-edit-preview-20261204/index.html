@@ -438,6 +438,10 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline-color:#F7F
 #nt-account-dialog input{background:#20372a;color:#fff}
 #nt-account-dialog button[type="submit"]{background:#626e36;color:#fff}
 #nt-account-dialog [hidden]{display:none!important}
+#nt-point-saved-dialog{box-sizing:border-box;width:min(440px,calc(100% - 24px));max-width:none;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow:auto;border:1px solid #c3d3c8;border-radius:16px;background:#435b55;color:#f7f9f6;padding:18px;box-shadow:0 12px 40px #0008}
+#nt-point-saved-dialog::backdrop{background:rgba(9,24,17,.62)}
+#nt-point-saved-dialog h2{margin:0 0 12px}
+#nt-point-saved-dialog button{width:100%;min-height:44px;margin:6px 0 0}
 </style><style>.nt-search-results{display:grid;gap:6px;margin-top:8px}.nt-search-results button.nt-search-result{display:block;width:100%;margin:0;text-align:left;padding:9px 10px;overflow-wrap:anywhere;min-height:44px}.nt-search-result small{display:block;font-size:11px;font-weight:400;margin-top:4px}.nt-map-search-panel a{color:inherit;text-decoration:underline}</style><style>#nt-main-search-panel{top:calc(72px + env(safe-area-inset-top));max-height:min(70dvh,calc(100dvh - 84px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));background:linear-gradient(rgba(67,91,85,.30),rgba(67,91,85,.30)),rgba(9,24,17,.43);border-color:rgba(195,211,200,.90);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}#nt-main-search-panel .nt-search-heading button{flex:0 0 44px;width:44px;height:44px;min-width:44px;min-height:44px;background:rgba(82,104,97,.72);color:#F7F9F6;font-size:24px;line-height:1;border:1px solid rgba(195,211,200,.70);border-radius:9px}</style><style>#map-section .nt-map-tools #nt-open-planner-btn{position:absolute;right:calc(200% + 18px);top:0;display:grid;place-items:center;background:rgba(98,109,53,.85);margin:0;padding:0;width:46px;min-width:46px;height:46px;min-height:46px}#map-section .nt-map-tools #nt-open-planner-btn svg{width:24px;height:24px}</style><style id="nt-scroll-cues-style">
 /* Consistent disclosure and scroll cues in a reserved right-hand gutter. */
 summary{position:relative;list-style:none;padding-inline-end:36px!important;min-height:44px}
@@ -550,8 +554,11 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
 <h2>Kolejka moderacji</h2>
 <p class="hint">Prywatne punkty oczekujące na decyzję administratora. Lista pochodzi wyłącznie z zabezpieczonej funkcji RPC. Zatwierdzanie i odrzucanie wymagają oddzielnego potwierdzenia.</p>
 <button id="refresh-admin-queue-btn" type="button" class="secondary">Odśwież kolejkę</button>
+<details id="nt-admin-queue-details"><summary class="nt-workspace-summary"><span id="nt-admin-queue-count" role="status" aria-live="polite">Oczekujące punkty</span></summary>
+<div class="nt-workspace-section-body">
 <p class="status" id="admin-queue-status" role="status">Wczytywanie kolejki...</p>
 <ul id="admin-queue-list"></ul>
+</div></details>
 <p class="status" id="moderation-result" role="status" aria-live="polite" hidden></p>
 </section>
 <section class="card" id="nt-about-app"><details><summary class="nt-workspace-summary">O aplikacji</summary>
@@ -576,6 +583,16 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
 <p class="hint">STAGING • INSERT tworzy wyłącznie prywatne szkice; zgłoszenie do moderacji odbywa się przez zabezpieczoną funkcję RPC. Brak bezpośrednich operacji UPDATE i DELETE. Korzystaj wyłącznie z kont testowych, nie udostępniaj haseł ani kluczy tajnych.</p></div></details></section>
 </div>
 </div>
+<dialog id="nt-point-saved-dialog" aria-labelledby="nt-point-saved-title" aria-describedby="nt-point-saved-description">
+<h2 id="nt-point-saved-title">Zapisano punkt prywatny</h2>
+<div id="nt-point-saved-description">
+<p>Punkt jest widoczny tylko dla Ciebie.</p>
+<p>Weryfikacja jest wymagana wyłącznie wtedy, gdy chcesz udostępnić punkt publicznie.</p>
+<p>Swoje punkty przeznaczone do publikacji możesz przesłać do weryfikacji w sekcji „Moje punkty”.</p>
+</div>
+<button type="button" class="secondary" id="nt-point-saved-mine">Przejdź do moich punktów</button>
+<button type="button" class="secondary" id="nt-point-saved-map">Wróć do mapy</button>
+</dialog>
 <dialog id="nt-account-dialog" aria-labelledby="nt-account-dialog-title">
 <div class="nt-account-dialog-head"><h2 id="nt-account-dialog-title">Logowanie</h2><button type="button" id="nt-account-dialog-close" class="secondary" aria-label="Zamknij okno konta">×</button></div>
 <section class="card" id="login-card" hidden>
@@ -862,12 +879,33 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
   });
   // UI-only preview. Registration stays disabled until legal copy and provider configuration are reviewed.
   el('nt-register-form').addEventListener('submit',event=>event.preventDefault());
+  function closePointSavedDialog(){
+    const dialog=el('nt-point-saved-dialog');
+    if(dialog.open)dialog.close();
+  }
+  function showPointSavedDialog(ownerId){
+    if(!activeUser||activeUser.id!==ownerId)return;
+    dismissMapNotice();
+    const dialog=el('nt-point-saved-dialog');
+    if(!dialog.open)dialog.showModal();
+  }
+  el('nt-point-saved-mine').addEventListener('click',()=>{
+    closePointSavedDialog();
+    if(!activeUser)return;
+    el('open-workspace-btn').click();
+    el('jump-mine-btn').click();
+  });
+  el('nt-point-saved-map').addEventListener('click',()=>{
+    closePointSavedDialog();
+    revealMapViewport();
+  });
   function setActiveUser(user){
     const previous=activeUser?.id||null;
     activeUser=user||null;
     syncAccountEntry();
     const owner=activeUser?.id||null;
     if(previous!==owner){
+      closePointSavedDialog();
       closeAccountDialog();
       const frame=el('nt-integrated-route-iframe');
       try{frame.contentWindow?.NTAccountRouteSessionChanged?.(owner);}
@@ -1279,9 +1317,9 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
       if(activeUser?.id!==userId)return;
       clearSelection();
       await loadMyPoints();
-      message('map-action-status',draft?
-        'Zapisano zmiany prywatnego szkicu #'+savedId+'. Pozostaje prywatny do czasu moderacji.':
-        'Prywatny szkic #'+savedId+' zapisany. Aby go przesłać do moderacji, otwórz „Moje punkty”.');
+      if(activeUser?.id!==userId)return;
+      if(draft)message('map-action-status','Zapisano zmiany prywatnego szkicu #'+savedId+'.');
+      else showPointSavedDialog(userId);
     }catch(_error){
       if(activeUser?.id===userId)message('point-sheet-status',draft?
         'Nie udało się potwierdzić zmian szkicu. Odśwież „Moje punkty” przed kolejną próbą.':
@@ -1293,8 +1331,10 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
   });
   el('refresh-mine-btn').addEventListener('click',()=>{void loadMyPoints();});
 
-  function clearAdminQueue(){
+  function clearAdminQueue(preserveExpansion=false){
     adminVerifiedUserId=null;
+    if(!preserveExpansion)el('nt-admin-queue-details').open=false;
+    el('nt-admin-queue-count').textContent='Oczekujące punkty';
     show('admin-queue-card',false);
     el('admin-queue-list').replaceChildren();
     el('admin-queue-status').textContent='Kolejka jest dostępna wyłącznie dla administratora.';
@@ -1336,7 +1376,10 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
       list.appendChild(item);
     }
     adminVerifiedUserId=activeUser?.id||null;
-    message('admin-queue-status',rows.length===0?'Brak punktów oczekujących na moderację.':'Oczekujące punkty: '+rows.length+(rows.length>100?' (wyświetlono pierwsze 100)':'')+'.');
+    el('nt-admin-queue-count').textContent='Oczekujące punkty ('+rows.length+')';
+    if(rows.length===0)message('admin-queue-status','Brak punktów oczekujących na moderację.');
+    else if(rows.length>100)message('admin-queue-status','Wyświetlono pierwsze 100 punktów.');
+    else show('admin-queue-status',false);
     show('admin-queue-card',true);
   }
   async function moderateQueuedPoint(point,decision){
@@ -1380,7 +1423,7 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
     if(!db||!user){clearAdminQueue();return;}
     const request=seq;
     const userId=user.id;
-    clearAdminQueue();
+    clearAdminQueue(adminVerifiedUserId===userId&&activeUser?.id===userId);
     show('role-status',false);
     try{
       const result=await db.rpc('admin_pending_map_points');
