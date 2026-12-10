@@ -2388,7 +2388,7 @@ for(const key of ['local','account']){
 }
 el('nt-account-routes-refresh').addEventListener('click',()=>{void refreshAccountRoutes();});
 el('trips-dialog').addEventListener('close',()=>{accountLibraryRequest++;el('nt-account-routes-list').replaceChildren();el('nt-account-routes').hidden=true;setTripsSection(null);});
-function showMyRoutes(){
+function showMyRoutes(section=null){
  if(busy)return;
  try{
   const archive=readArchive(),ul=el('named-routes-list');
@@ -2409,6 +2409,7 @@ function showMyRoutes(){
   }
   if(!el('trips-dialog').open){setTripsSection(null);el('trips-dialog').showModal();el('trips-dialog-title').focus({preventScroll:true});}
   void refreshAccountRoutes();
+  if(section==='local'||section==='account')setTripsSection(section);
  }catch(e){showToast('Nie udało się odczytać tras: '+String(e.message||e),true);}
 }
 el('quick-done').addEventListener('click',showSaveDialog);
