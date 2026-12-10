@@ -133,3 +133,32 @@ test('failed or unconfirmed logout never shows success and keeps error visible',
 test('duplicate logout click does not trigger a second request',async()=>{
  const m=logoutMock();await Promise.all([m.click(),m.click()]);assert.equal(m.signOutCalls,1);
 });
+
+
+test('private point confirmation explains optional publication and does not expire',()=>{
+ const dialog=login.match(/<dialog id="nt-point-saved-dialog"[^>]*>[\s\S]*?<\/dialog>/)?.[0];
+ assert.ok(dialog);
+ assert.match(dialog,/Punkt jest widoczny tylko dla Ciebie/);
+ assert.match(dialog,/Weryfikacja jest wymagana wyłącznie wtedy, gdy chcesz udostępnić punkt publicznie/);
+ assert.match(dialog,/Przejdź do moich punktów/);
+ assert.match(dialog,/Wróć do mapy/);
+ const source=login.slice(login.indexOf('  function closePointSavedDialog(){'),login.indexOf('  function setActiveUser(user){'));
+ assert.ok(source.includes('dialog.showModal()'));
+ assert.doesNotMatch(source,/setTimeout|\.rpc\(|\.insert\(/);
+ const save=login.slice(login.indexOf("  el('draft-form').addEventListener"),login.indexOf("  el('refresh-mine-btn').addEventListener"));
+ assert.match(save,/if\(activeUser\?\.id!==userId\)return;\s*if\(draft\)message\([^;]+;\s*else showPointSavedDialog\(userId\);/);
+});
+test('private point confirmation opens only for saving user; actions do not publish',()=>{
+ const elements=new Map();let mapCalls=0,workspaceCalls=0,mineCalls=0,dismissed=0;
+ const el=id=>{if(!elements.has(id))elements.set(id,{open:false,events:{},showModal(){this.open=true;},close(){this.open=false;},addEventListener(n,f){this.events[n]=f;},click(){if(id==='open-workspace-btn')workspaceCalls++;if(id==='jump-mine-btn')mineCalls++;}});return elements.get(id);};
+ const source=login.slice(login.indexOf('  function closePointSavedDialog(){'),login.indexOf('  function setActiveUser(user){'));
+ const context={el,activeUser:{id:'owner'},dismissMapNotice(){dismissed++;},revealMapViewport(){mapCalls++;}};
+ vm.runInNewContext(source,context);
+ const dialog=el('nt-point-saved-dialog');
+ context.showPointSavedDialog('another-user');assert.equal(dialog.open,false);
+ context.showPointSavedDialog('owner');assert.equal(dialog.open,true);assert.equal(dismissed,1);
+ el('nt-point-saved-mine').events.click();assert.equal(dialog.open,false);assert.equal(workspaceCalls,1);assert.equal(mineCalls,1);assert.equal(mapCalls,0);
+ context.showPointSavedDialog('owner');el('nt-point-saved-map').events.click();assert.equal(dialog.open,false);assert.equal(mapCalls,1);
+ context.activeUser=null;context.showPointSavedDialog('owner');assert.equal(dialog.open,false);
+ assert.match(login,/if\(previous!==owner\)\{\s*closePointSavedDialog\(\);/);
+});
