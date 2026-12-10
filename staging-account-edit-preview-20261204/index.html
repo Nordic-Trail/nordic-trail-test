@@ -441,6 +441,8 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline-color:#F7F
 #nt-point-saved-dialog{box-sizing:border-box;width:min(440px,calc(100% - 24px));max-width:none;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow:auto;border:1px solid #c3d3c8;border-radius:16px;background:#435b55;color:#f7f9f6;padding:18px;box-shadow:0 12px 40px #0008}
 #nt-point-saved-dialog::backdrop{background:rgba(9,24,17,.62)}
 #nt-point-saved-dialog h2{margin:0 0 12px}
+#point-sheet .kind-option[aria-pressed="true"]{background:#626e36;border-color:#d1e4b7;box-shadow:inset 0 0 0 1px #d1e4b7}
+#point-sheet .kind-option:focus-visible{outline:2px solid #fff;outline-offset:2px}
 #nt-point-saved-dialog button{width:100%;min-height:44px;margin:6px 0 0}
 </style><style>.nt-search-results{display:grid;gap:6px;margin-top:8px}.nt-search-results button.nt-search-result{display:block;width:100%;margin:0;text-align:left;padding:9px 10px;overflow-wrap:anywhere;min-height:44px}.nt-search-result small{display:block;font-size:11px;font-weight:400;margin-top:4px}.nt-map-search-panel a{color:inherit;text-decoration:underline}</style><style>#nt-main-search-panel{top:calc(72px + env(safe-area-inset-top));max-height:min(70dvh,calc(100dvh - 84px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));background:linear-gradient(rgba(67,91,85,.30),rgba(67,91,85,.30)),rgba(9,24,17,.43);border-color:rgba(195,211,200,.90);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}#nt-main-search-panel .nt-search-heading button{flex:0 0 44px;width:44px;height:44px;min-width:44px;min-height:44px;background:rgba(82,104,97,.72);color:#F7F9F6;font-size:24px;line-height:1;border:1px solid rgba(195,211,200,.70);border-radius:9px}</style><style>#map-section .nt-map-tools #nt-open-planner-btn{position:absolute;right:calc(200% + 18px);top:0;display:grid;place-items:center;background:rgba(98,109,53,.85);margin:0;padding:0;width:46px;min-width:46px;height:46px;min-height:46px}#map-section .nt-map-tools #nt-open-planner-btn svg{width:24px;height:24px}</style><style id="nt-scroll-cues-style">
 /* Consistent disclosure and scroll cues in a reserved right-hand gutter. */
@@ -650,29 +652,26 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
 <p class="status" id="selected-coords" role="status">Nie wybrano współrzędnych.</p>
 </details>
 <div id="kind-picker">
-<p class="hint">Jaki punkt chcesz dodać?</p>
+<p class="hint">Rodzaj punktu</p>
 <div class="kind-options" role="group" aria-label="Wybierz rodzaj punktu">
-<button type="button" class="kind-option" data-kind="gate"><span class="kind-icon" aria-hidden="true">🚧</span>Szlaban</button>
-<button type="button" class="kind-option" data-kind="closed"><span class="kind-icon" aria-hidden="true">⛔</span>Droga zamknięta</button>
-<button type="button" class="kind-option" data-kind="place"><span class="kind-icon" aria-hidden="true">📍</span>Miejsce</button>
+<button type="button" class="kind-option" data-kind="gate" aria-pressed="false"><span class="kind-icon" aria-hidden="true">🚧</span>Szlaban</button>
+<button type="button" class="kind-option" data-kind="closed" aria-pressed="false"><span class="kind-icon" aria-hidden="true">⛔</span>Droga zamknięta</button>
+<button type="button" class="kind-option" data-kind="place" aria-pressed="false"><span class="kind-icon" aria-hidden="true">📍</span>Miejsce</button>
 </div></div>
 <div id="sheet-fields" hidden>
-<div class="sheet-kind-header">
-<strong id="chosen-kind-label"></strong>
-<button type="button" class="secondary" id="change-kind-btn">Zmień rodzaj</button>
-</div>
 <form id="draft-form">
 <input type="hidden" id="point-kind" value="">
-<label for="point-status">Status punktu</label>
-<select id="point-status" required></select>
+<details id="nt-point-status-details"><summary id="nt-point-status-summary">Status punktu</summary>
+<label for="point-status">Status</label>
+<select id="point-status" required></select></details>
 <details class="note-details" id="note-details">
 <summary>＋ Dodaj opis (opcjonalnie)</summary>
 <label for="point-note">Opis (maks. 120 znaków)</label>
-<input id="point-note" maxlength="120" autocomplete="off" placeholder="np. TEST STAGING — szlaban">
+<input id="point-note" maxlength="120" autocomplete="off" placeholder="Opis miejsca…">
 </details>
-<button id="save-draft-btn" type="submit" disabled>Zapisz prywatny szkic</button>
+<button id="save-draft-btn" type="submit" disabled>Zapisz punkt</button>
 </form>
-<p class="hint">Szkic będzie prywatny do czasu zatwierdzenia przez administratora.</p>
+<p class="hint">Punkt zostanie zapisany jako prywatny.</p>
 </div>
 <p class="status" id="point-sheet-status" role="status" aria-live="polite" hidden></p>
 <button type="button" class="secondary" id="change-location-btn">⌖ Zmień lokalizację</button>
@@ -914,7 +913,7 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
     }
   }
   let moderationBusy=false,adminVerifiedUserId=null;
-  const pointStatuses={gate:['Otwarty','Zamknięty','Nieznany'],closed:['Przejezdna','Nieprzejezdna','Do sprawdzenia'],place:['Dostępne','Niedostępne']};
+  const pointStatuses={gate:['Otwarty','Zamknięty','Nieznany'],closed:['Przejezdna','Nieprzejezdna','Do sprawdzenia'],place:['Nieokreślony','Dostępne','Niedostępne']};
   const colours={gate:'#e5b65c',closed:'#ef7168',place:'#a8c68a'};
   function addReportLink(container,p){
     if(!['gate','closed'].includes(p.kind)||!(/^[1-9][0-9]*$/.test(String(p.id))))return;
@@ -968,12 +967,24 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
     const select=el('point-status');select.replaceChildren();
     const prompt=document.createElement('option');
     prompt.value='';prompt.textContent='Wybierz status';prompt.disabled=true;prompt.selected=true;
-    select.appendChild(prompt);
+    if(kind!=='place')select.appendChild(prompt);
     for(const value of pointStatuses[kind]||[]){
-      const option=document.createElement('option');option.value=value;option.textContent=value;select.appendChild(option);
+      const option=document.createElement('option');option.value=value;option.textContent=value==='Nieokreślony'?'Bez statusu':value;select.appendChild(option);
     }
+    if(kind==='place')select.value='Nieokreślony';
+    el('nt-point-status-details').open=!!kind&&kind!=='place';
   }
-  const kindLabels={gate:'🚧 Szlaban',closed:'⛔ Droga zamknięta',place:'📍 Miejsce'};
+  const kindLabels={gate:'Szlaban',closed:'Droga zamknięta',place:'Miejsce'};
+  function syncPointKindSelection(){
+    const kind=el('point-kind').value;
+    document.querySelectorAll('.kind-option').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.kind===kind)));
+    show('kind-picker',true);
+    show('sheet-fields',!!pointStatuses[kind]);
+    const status=el('point-status').value;
+    el('nt-point-status-summary').textContent=kind==='place'?'Status (opcjonalnie)'+(status&&status!=='Nieokreślony'?' — '+status:''):'Status punktu'+(status?' — '+status:'');
+    el('save-draft-btn').disabled=writingDraft||!selectedPoint||!pointStatuses[kind]?.includes(status);
+  }
+  el('point-status').addEventListener('change',syncPointKindSelection);
   function keepSelectionVisible(){
     if(!map||!selectedPoint||el('point-sheet').hidden)return;
     const mapRect=el('map').getBoundingClientRect();
@@ -1036,13 +1047,13 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
   }
   function closePointSheet(){show('point-sheet',false);el('point-sheet-status').hidden=true;}
   el('toggle-sheet-btn').addEventListener('click',()=>{if(!writingDraft)setSheetCollapsed(!el('point-sheet').classList.contains('is-collapsed'));});
-  for(const detailsId of ['point-coords-details','note-details']){
+  for(const detailsId of ['point-coords-details','note-details','nt-point-status-details']){
     el(detailsId).addEventListener('toggle',()=>{
       if(!el('point-sheet').hidden)adjustMapToPanel();
     });
   }
   function updatePointAction(){
-    el('add-point-btn').textContent=!selectedPoint?'＋ Punkt':movingPoint?'↩ Wróć do formularza':editingDraft?'✎ Wróć do szkicu':'✎ Edytuj punkt';
+    el('add-point-btn').textContent=!selectedPoint?'＋ Punkt':movingPoint?'↩ Wróć do formularza':editingDraft?'✎ Wróć do punktu':'✎ Edytuj punkt';
     el('add-point-btn').setAttribute('aria-label',selectedPoint?'Wróć do formularza wybranego punktu':'Dodaj punkt do mapy');
   }
   function clearSelection(){
@@ -1057,8 +1068,8 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
     el('point-kind').value='';el('point-note').value='';refreshStatusOptions();
     el('selected-coords').textContent='Nie wybrano współrzędnych.';
     el('save-draft-btn').disabled=true;
-    el('save-draft-btn').textContent='Zapisz prywatny szkic';
-    show('kind-picker',true);show('sheet-fields',false);
+    el('save-draft-btn').textContent='Zapisz punkt';
+    syncPointKindSelection();
   }
   refreshStatusOptions();
   el('close-sheet-btn').addEventListener('click',()=>{if(!writingDraft)clearSelection();});
@@ -1069,25 +1080,16 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
     closePointSheet();
     message('map-action-status','Dotknij raz nowego miejsca na mapie. Rodzaj, status i opis pozostaną bez zmian. Aby anulować wybór, kliknij „Wróć do formularza”.');
   });
-  el('change-kind-btn').addEventListener('click',()=>{
-    if(writingDraft)return;
-    el('point-kind').value='';el('save-draft-btn').disabled=true;
-    el('point-sheet-title').textContent='Dodaj punkt';
-    show('kind-picker',true);show('sheet-fields',false);
-  });
   document.querySelectorAll('.kind-option').forEach(button=>{
     button.addEventListener('click',()=>{
       if(writingDraft||!selectedPoint||!activeUser)return;
       const kind=button.dataset.kind;
       if(!Object.prototype.hasOwnProperty.call(pointStatuses,kind))return;
+      if(el('point-kind').value===kind)return;
       el('point-kind').value=kind;
-      el('point-sheet-title').textContent=kindLabels[kind];
-      el('chosen-kind-label').textContent=kindLabels[kind];
       refreshStatusOptions();
-      show('kind-picker',false);show('sheet-fields',true);
+      syncPointKindSelection();
       adjustMapToPanel();
-      el('save-draft-btn').disabled=false;
-      el('point-status').focus({preventScroll:true});
     });
   });
   document.addEventListener('keydown',event=>{
@@ -1162,8 +1164,7 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
       el('point-kind').value='';el('point-note').value='';refreshStatusOptions();
       el('point-sheet-title').textContent='Dodaj punkt';
       el('note-details').open=false;el('point-coords-details').open=false;
-      el('save-draft-btn').disabled=true;
-      show('kind-picker',true);show('sheet-fields',false);
+      syncPointKindSelection();
     }
     movingPoint=false;
     updatePointAction();
@@ -1191,21 +1192,20 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
         const item=document.createElement('li');
         const desc=document.createElement('span');
         const statusLabel={
-          draft:'Szkic prywatny',
-          pending:'Oczekuje na moderację',
+          draft:'Punkt prywatny',
+          pending:'Oczekuje na weryfikację',
           approved:'Zatwierdzony',
           rejected:'Odrzucony'
         }[p.review_status]||'Status nieznany';
-        const visibilityLabel=p.visibility==='public'?'publiczny':p.visibility==='private'?'prywatny':'widoczność nieznana';
-        desc.textContent='#'+p.id+' • '+p.kind+' — '+p.status+' • '+statusLabel+' • '+visibilityLabel+(p.note?' • '+p.note:'');
+        desc.textContent=(kindLabels[p.kind]||'Punkt')+(p.status==='Nieokreślony'?'':' — '+p.status)+' • '+statusLabel+(p.note?' • '+p.note:'');
         item.appendChild(desc);
         if(p.review_status==='draft'){
           const edit=document.createElement('button');
-          edit.type='button';edit.className='secondary';edit.textContent='✎ Edytuj szkic #'+p.id;
+          edit.type='button';edit.className='secondary';edit.textContent='✎ Edytuj punkt';
           edit.addEventListener('click',()=>{void openDraftEditor(p.id,user.id);});
           item.appendChild(edit);
           const send=document.createElement('button');
-          send.type='button';send.className='secondary';send.textContent='Wyślij szkic #'+p.id+' do weryfikacji';
+          send.type='button';send.className='secondary';send.textContent='Dodaj punkt do mapy społeczności';
           send.addEventListener('click',()=>{void submitDraft(p,send,user.id);});
           item.appendChild(send);
         }
@@ -1243,9 +1243,8 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
       el('point-status').value=p.status;
       el('point-note').value=p.note||'';
       el('note-details').open=!!p.note;
-      el('point-sheet-title').textContent='Edytuj prywatny szkic #'+p.id;
-      el('chosen-kind-label').textContent=kindLabels[p.kind];
-      el('save-draft-btn').textContent='Zapisz zmiany szkicu';
+      el('point-sheet-title').textContent='Edytuj punkt';
+      el('save-draft-btn').textContent='Zapisz zmiany';
       el('save-draft-btn').disabled=false;
       el('selected-coords').textContent='Wybrano: '+lat.toFixed(6)+', '+lon.toFixed(6);
       if(selectionMarker&&map)map.removeLayer(selectionMarker);
@@ -1255,14 +1254,14 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
         }).addTo(map);
         map.setView([lat,lon],Math.max(map.getZoom(),9),{animate:false});
       }
-      show('kind-picker',false);show('sheet-fields',true);
+      syncPointKindSelection();
       setSheetCollapsed(false);
       show('point-sheet',true);
       revealMapViewport();
       adjustMapToPanel();
-      message('draft-status','Otworzono szkic #'+p.id+'. Zmiany zostaną zapisane dopiero po zatwierdzeniu w formularzu.');
+      message('draft-status','Edytujesz punkt. Zmiany zapisz w formularzu.');
     }catch(_error){
-      if(activeUser?.id===ownerId)message('draft-status','Nie udało się otworzyć prywatnego szkicu. Odśwież swoje punkty i sprawdź jego status.',true);
+      if(activeUser?.id===ownerId)message('draft-status','Nie udało się otworzyć punktu. Odśwież swoje punkty i sprawdź jego status.',true);
     }
   }
 
@@ -1270,18 +1269,18 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
     if(submittingDraft||writingDraft||editingDraft||!db||!activeUser||activeUser.id!==ownerId||p.review_status!=='draft')return;
     const id=String(p.id);
     if(!/^[1-9][0-9]*$/.test(id)){message('draft-status','Nieprawidłowy identyfikator szkicu.',true);return;}
-    if(!confirm('Wysłać prywatny szkic #'+id+' do weryfikacji? Nie będzie już szkicem do dalszego edytowania.'))return;
+    if(!confirm('Dodać punkt do mapy społeczności? Po wysłaniu do weryfikacji nie będzie można go edytować. Punkt będzie publiczny dopiero po zatwierdzeniu.'))return;
     submittingDraft=true;button.disabled=true;
-    message('draft-status','Przesyłanie szkicu #'+id+' do moderacji...');
+    message('draft-status','Przesyłanie punktu do weryfikacji…');
     try{
       const auth=await db.auth.getUser();
       if(auth.error||auth.data?.user?.id!==ownerId)throw Error('Session mismatch');
       const result=await db.rpc('submit_map_point_for_review',{p_point_id:id});
       if(result.error)throw result.error;
       if(activeUser?.id!==ownerId)return;
-      message('draft-status','Szkic #'+id+' wysłano do moderacji. Będzie publiczny dopiero po zatwierdzeniu.');
+      message('draft-status','Punkt przesłano do weryfikacji. Będzie publiczny po zatwierdzeniu.');
       await loadMyPoints();
-    }catch(_error){if(activeUser?.id===ownerId)message('draft-status','Nie udało się wysłać szkicu. Sprawdź, czy nadal ma status draft i należy do Ciebie.',true);}
+    }catch(_error){if(activeUser?.id===ownerId)message('draft-status','Nie udało się przesłać punktu. Odśwież swoje punkty i spróbuj ponownie.',true);}
     finally{submittingDraft=false;button.disabled=false;}
   }
 
@@ -1296,7 +1295,7 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
     writingDraft=true;el('save-draft-btn').disabled=true;
     const userId=activeUser.id;
     const draft=editingDraft;
-    message('point-sheet-status',draft?'Zapisywanie zmian prywatnego szkicu...':'Zapisywanie prywatnego szkicu...');
+    message('point-sheet-status',draft?'Zapisywanie zmian…':'Zapisywanie punktu…');
     try{
       const auth=await db.auth.getUser();
       if(auth.error||auth.data?.user?.id!==userId||draft&&draft.ownerId!==userId)throw Error('Session mismatch');
@@ -1318,15 +1317,15 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
       clearSelection();
       await loadMyPoints();
       if(activeUser?.id!==userId)return;
-      if(draft)message('map-action-status','Zapisano zmiany prywatnego szkicu #'+savedId+'.');
+      if(draft)message('map-action-status','Zapisano zmiany punktu.');
       else showPointSavedDialog(userId);
     }catch(_error){
       if(activeUser?.id===userId)message('point-sheet-status',draft?
-        'Nie udało się potwierdzić zmian szkicu. Odśwież „Moje punkty” przed kolejną próbą.':
-        'Nie udało się zapisać szkicu. Zapis nie został potwierdzony; sprawdź STAGING.',true);
+        'Nie udało się potwierdzić zmian punktu. Odśwież „Moje punkty” przed kolejną próbą.':
+        'Nie udało się potwierdzić zapisu punktu. Odśwież „Moje punkty” przed kolejną próbą.',true);
     }finally{
       writingDraft=false;
-      el('save-draft-btn').disabled=!selectedPoint||!el('point-kind').value;
+      syncPointKindSelection();
     }
   });
   el('refresh-mine-btn').addEventListener('click',()=>{void loadMyPoints();});
