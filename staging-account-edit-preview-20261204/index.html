@@ -758,6 +758,7 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
     }
   }
   let markers=null,map=null;
+  let privatePointMarker=null,privatePointRequest=0;
   let activeUser=null,selectedPoint=null,selectionMarker=null,writingDraft=false,submittingDraft=false,movingPoint=false,editingDraft=null;
   // Reuse the main map session; the planner must pass the expected account ID.
   if(window.NTCreateRouteLibrary){
@@ -926,6 +927,7 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
     const owner=activeUser?.id||null;
     if(previous!==owner){
       closePointSavedDialog();
+      clearPrivatePointPreview();
       el('nt-my-points-filter').value='all';
       el('nt-my-points-empty').hidden=true;
       el('nt-my-points-details').open=false;
@@ -1231,6 +1233,43 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
     adjustMapToPanel();
   }
 
+  function clearPrivatePointPreview(){
+    ++privatePointRequest;
+    if(privatePointMarker&&map){map.removeLayer(privatePointMarker);privatePointMarker=null;}
+  }
+  async function showPrivatePoint(id,ownerId,button){
+    if(!db||!map||!activeUser||activeUser.id!==ownerId||writingDraft||submittingDraft||editingDraft||selectedPoint)return;
+    if(!/^[1-9][0-9]*$/.test(String(id)))return;
+    clearPrivatePointPreview();
+    const request=privatePointRequest,session=seq;
+    const current=()=>request===privatePointRequest&&session===seq&&activeUser?.id===ownerId;
+    button.disabled=true;
+    try{
+      const auth=await db.auth.getUser();
+      if(!current())return;
+      if(auth.error||auth.data?.user?.id!==ownerId)throw Error('Session mismatch');
+      const result=await db.from('map_points').select('id,user_id,kind,status,name,note,lat,lon,visibility,review_status')
+        .eq('id',id).eq('user_id',ownerId).eq('visibility','private').eq('review_status','draft').single();
+      if(!current())return;
+      const p=result.data;
+      if(result.error||!p||String(p.id)!==String(id)||p.user_id!==ownerId||p.visibility!=='private'||p.review_status!=='draft')throw Error('Draft unavailable');
+      const lat=Number(p.lat),lon=Number(p.lon);
+      if(p.lat==null||p.lon==null||!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)throw Error('Invalid coordinates');
+      if(writingDraft||submittingDraft||editingDraft||selectedPoint)return;
+      const popup=document.createElement('div');
+      const head=document.createElement('strong');head.textContent=pointDisplayTitle(p);popup.appendChild(head);
+      const state=document.createElement('p');state.textContent='Punkt prywatny • widoczny tylko dla Ciebie';popup.appendChild(state);
+      if(p.note){const note=document.createElement('p');note.textContent=p.note;popup.appendChild(note);}
+      const icon=L.divIcon({className:'nt-private-point-icon',html:'<svg xmlns="http://www.w3.org/2000/svg" width="32" height="36" viewBox="0 0 32 36" aria-hidden="true"><path d="M16 35C12 28 3 21 3 15a13 13 0 1 1 26 0c0 6-9 13-13 20Z" fill="#466e9a" stroke="#fff" stroke-width="2"/><rect x="11" y="13" width="10" height="9" rx="2" fill="#fff"/><path d="M13 13v-3a3 3 0 0 1 6 0v3" fill="none" stroke="#fff" stroke-width="2"/></svg>',iconSize:[32,36],iconAnchor:[16,35],popupAnchor:[0,-32]});
+      map.closePopup();
+      revealMapViewport();
+      map.invalidateSize({pan:false});
+      map.setView([lat,lon],Math.max(map.getZoom(),15),{animate:false});
+      privatePointMarker=L.marker([lat,lon],{icon,keyboard:true,alt:'Punkt prywatny',bubblingMouseEvents:false,zIndexOffset:1000}).bindPopup(popup).addTo(map);
+      privatePointMarker.openPopup();
+    }catch(_error){if(current())message('draft-status','Nie udało się pokazać punktu. Odśwież swoje punkty i spróbuj ponownie.',true);}
+    finally{button.disabled=false;}
+  }
   function filterMyPoints(){
     const filter=el('nt-my-points-filter').value;
     const items=[...el('my-points').children];
@@ -1241,6 +1280,7 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
   async function loadMyPoints(user=activeUser,request=seq){
     const list=el('my-points');
     if(!db||!user){list.replaceChildren();return;}
+    if(activeUser?.id===user.id)clearPrivatePointPreview();
     message('draft-status','Odczytywanie Twoich punktów i historii decyzji...');
     try{
       const result=await db.from('map_points')
@@ -1264,7 +1304,11 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
         }[p.review_status]||'Status nieznany';
         desc.textContent=pointDisplayTitle(p)+' • '+statusLabel+(p.note?' • '+p.note:'');
         item.appendChild(desc);
-        if(p.review_status==='draft'){
+        if(p.review_status==='draft'&&p.visibility==='private'){
+          const locate=document.createElement('button');
+          locate.type='button';locate.className='secondary';locate.textContent='Pokaż na mapie';
+          locate.addEventListener('click',()=>{void showPrivatePoint(p.id,user.id,locate);});
+          item.appendChild(locate);
           const edit=document.createElement('button');
           edit.type='button';edit.className='secondary';edit.textContent='✎ Edytuj punkt';
           edit.addEventListener('click',()=>{void openDraftEditor(p.id,user.id);});
@@ -1300,6 +1344,8 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
       const lat=Number(p.lat),lon=Number(p.lon);
       if(!pointStatuses[p.kind]?.includes(p.status)||!Number.isFinite(lat)||!Number.isFinite(lon)
         ||Math.abs(lat)>90||Math.abs(lon)>180)throw Error('Invalid draft');
+      clearPrivatePointPreview();
+      map?.closePopup();
       clearSelection();
       editingDraft={id:p.id,ownerId,publish:publish&&p.kind==='place'};
       selectedPoint={lat,lon};
