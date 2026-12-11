@@ -333,7 +333,7 @@ test('UI20 route shortcuts request the selected archive with recovery taking pri
 
 
 test('UI21 private point preview checks ownership, renders text safely and clears on logout',async()=>{
- const source=login.slice(login.indexOf('  function clearPrivatePointPreview(){'),login.indexOf('  function filterMyPoints(){'));
+ const source=login.slice(login.indexOf('  function clearPrivatePointPreview(){'),login.indexOf('  let deletePointTarget=null'));
  const filters=[],markers=[],messages=[];let removed=0,reads=0,release=null,signalRead=null;
  const p={id:42,user_id:'owner',visibility:'private',review_status:'draft',kind:'place',name:'<b>test</b>',note:'<img>',lat:59,lon:18};
  const db={auth:{async getUser(){return {data:{user:{id:'owner'}}};}},from(name){reads++;assert.equal(name,'map_points');return {select(){return this;},eq(k,v){filters.push([k,v]);return this;},async single(){if(signalRead!==null)return new Promise(resolve=>{release=resolve;signalRead();});return {data:p};}};}};
@@ -357,4 +357,37 @@ test('UI21 private point preview checks ownership, renders text safely and clear
  context.activeUser=null;context.clearPrivatePointPreview();release({data:p});await pending;
  assert.equal(markers.length,1);assert.equal(button.disabled,false);
  assert.match(login,/if\(previous!==owner\)\{\s*closePointSavedDialog\(\);\s*clearPrivatePointPreview\(\);/);
+});
+
+test('UI21 delete dialog is explicit, cancellable, owner-only and verifies deletion',async()=>{
+ const source=login.slice(login.indexOf('  let deletePointTarget=null'),login.indexOf('  function filterMyPoints(){'));
+ const elements=new Map(),filters=[],messages=[];
+ let deletes=0,cleared=0,refreshes=0,mode='ok',authOwner='owner',signal=null,release=null;
+ const el=id=>{if(!elements.has(id))elements.set(id,{open:false,hidden:false,disabled:false,textContent:'',events:{},showModal(){this.open=true;},close(){this.open=false;},addEventListener(n,f){this.events[n]=f;}});return elements.get(id);};
+ const db={auth:{async getUser(){return {data:{user:{id:authOwner}}};}},from(name){assert.equal(name,'map_points');return {delete(){deletes++;return this;},eq(k,v){filters.push([k,v]);return this;},select(cols){assert.equal(cols,'id');return this;},async single(){if(signal)return new Promise(resolve=>{release=resolve;signal();});return mode==='ok'?{data:{id:42}}:{error:{message:'failure'}};}};}};
+ const context={el,db,activeUser:{id:'owner'},writingDraft:false,submittingDraft:false,editingDraft:null,selectedPoint:null,pointDisplayTitle(){return 'Miejsce';},clearPrivatePointPreview(){cleared++;},async loadMyPoints(){refreshes++;},message(...args){messages.push(args);}};
+ vm.runInNewContext(source,context);
+ const dialog=el('nt-delete-point-dialog'),p={id:42,name:'TEST UI21',review_status:'draft',visibility:'private'};
+ context.requestDeletePoint(p,'other');assert.equal(dialog.open,false);
+ for(const review_status of ['approved','pending','rejected']){context.requestDeletePoint({...p,review_status},'owner');assert.equal(dialog.open,false);}
+ context.requestDeletePoint({...p,visibility:'public'},'owner');assert.equal(dialog.open,false);
+ context.requestDeletePoint(p,'owner');assert.equal(dialog.open,true);
+ assert.equal(el('nt-delete-point-text').textContent,'Czy chcesz usunąć punkt „TEST UI21”?');
+ el('nt-delete-point-cancel').events.click();assert.equal(dialog.open,false);
+ await context.confirmDeletePoint();assert.equal(deletes,0);
+ context.requestDeletePoint(p,'owner');authOwner='other';await context.confirmDeletePoint();assert.equal(deletes,0);assert.equal(el('nt-delete-point-error').hidden,false);
+ context.closeDeletePointDialog();authOwner='owner';
+ context.requestDeletePoint(p,'owner');mode='fail';await context.confirmDeletePoint();assert.equal(deletes,1);assert.equal(cleared,0);assert.equal(refreshes,0);assert.equal(dialog.open,true);assert.equal(el('nt-delete-point-error').hidden,false);
+ context.closeDeletePointDialog();filters.length=0;mode='ok';
+ context.requestDeletePoint(p,'owner');await context.confirmDeletePoint();
+ assert.deepEqual(filters,[['id','42'],['user_id','owner'],['visibility','private'],['review_status','draft']]);
+ assert.equal(deletes,2);assert.equal(cleared,1);assert.equal(refreshes,1);assert.equal(dialog.open,false);assert.equal(messages.at(-1)[1],'Usunięto punkt.');
+ const started=new Promise(resolve=>{signal=resolve;});
+ context.requestDeletePoint(p,'owner');const pending=context.confirmDeletePoint();await started;
+ assert.equal(el('nt-delete-point-confirm').disabled,true);
+ context.activeUser=null;context.closeDeletePointDialog();release({data:{id:42}});await pending;
+ assert.equal(refreshes,1);assert.equal(dialog.open,false);
+ assert.match(login,/clearPrivatePointPreview\(\);\s*closeDeletePointDialog\(\);\s*el\('nt-my-points-filter'\)/);
+ const markup=login.match(/<dialog id="nt-delete-point-dialog"[\s\S]*?<\/dialog>/)[0];
+ assert.match(markup,/Usunąć punkt\?/);assert.doesNotMatch(markup,/nie można cofnąć/i);
 });
