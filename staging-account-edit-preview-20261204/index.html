@@ -446,6 +446,13 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline-color:#F7F
 #nt-point-saved-dialog{box-sizing:border-box;width:min(440px,calc(100% - 24px));max-width:none;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow:auto;border:1px solid #c3d3c8;border-radius:16px;background:#435b55;color:#f7f9f6;padding:18px;box-shadow:0 12px 40px #0008}
 #nt-point-saved-dialog::backdrop{background:rgba(9,24,17,.62)}
 #nt-point-saved-dialog h2{margin:0 0 12px}
+#nt-delete-point-dialog{box-sizing:border-box;width:min(440px,calc(100% - 24px));max-width:none;max-height:calc(100dvh - 24px);overflow:auto;border:1px solid #c3d3c8;border-radius:16px;background:#435b55;color:#f7f9f6;padding:18px;box-shadow:0 12px 40px #0008;overflow-wrap:anywhere}
+#nt-delete-point-dialog::backdrop{background:rgba(9,24,17,.62)}
+#nt-delete-point-dialog h2{margin:0 0 12px}
+.nt-point-edit-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.nt-point-edit-actions button{width:100%;min-width:0;min-height:44px}
+#nt-delete-point-confirm,.nt-point-edit-actions .nt-delete-point{border-color:#e4a49d;color:#fff;background:#75433e}
+#nt-delete-point-error[hidden]{display:none!important}
 #point-sheet .kind-option[aria-pressed="true"]{background:#626e36;border-color:#d1e4b7;box-shadow:inset 0 0 0 1px #d1e4b7}
 #point-sheet .kind-option:focus-visible{outline:2px solid #fff;outline-offset:2px}
 #nt-point-saved-dialog button{width:100%;min-height:44px;margin:6px 0 0}
@@ -594,7 +601,7 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
 
 
 
-<p class="hint">STAGING • INSERT tworzy wyłącznie prywatne szkice; zgłoszenie do moderacji odbywa się przez zabezpieczoną funkcję RPC. Brak bezpośrednich operacji UPDATE i DELETE. Korzystaj wyłącznie z kont testowych, nie udostępniaj haseł ani kluczy tajnych.</p></div></details></section>
+<p class="hint">STAGING • INSERT tworzy wyłącznie prywatne szkice; zgłoszenie do moderacji odbywa się przez zabezpieczoną funkcję RPC. Bezpośrednie UPDATE jest zablokowane; DELETE dotyczy wyłącznie własnych prywatnych szkiców. Korzystaj wyłącznie z kont testowych, nie udostępniaj haseł ani kluczy tajnych.</p></div></details></section>
 </div>
 </div>
 <dialog id="nt-point-saved-dialog" aria-labelledby="nt-point-saved-title" aria-describedby="nt-point-saved-description">
@@ -609,6 +616,12 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
 </div>
 <button type="button" class="secondary" id="nt-point-saved-mine">Przejdź do moich punktów</button>
 <button type="button" class="secondary" id="nt-point-saved-map">Wróć do mapy</button>
+</dialog>
+<dialog id="nt-delete-point-dialog" aria-labelledby="nt-delete-point-title" aria-describedby="nt-delete-point-text">
+<h2 id="nt-delete-point-title">Usunąć punkt?</h2>
+<p id="nt-delete-point-text"></p>
+<p id="nt-delete-point-error" role="status" hidden></p>
+<div class="nt-point-edit-actions"><button type="button" class="secondary" id="nt-delete-point-cancel" autofocus>Anuluj</button><button type="button" class="secondary" id="nt-delete-point-confirm">Usuń punkt</button></div>
 </dialog>
 <dialog id="nt-account-dialog" aria-labelledby="nt-account-dialog-title">
 <div class="nt-account-dialog-head"><h2 id="nt-account-dialog-title">Logowanie</h2><button type="button" id="nt-account-dialog-close" class="secondary" aria-label="Zamknij okno konta">×</button></div>
@@ -928,6 +941,7 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
     if(previous!==owner){
       closePointSavedDialog();
       clearPrivatePointPreview();
+      closeDeletePointDialog();
       el('nt-my-points-filter').value='all';
       el('nt-my-points-empty').hidden=true;
       el('nt-my-points-details').open=false;
@@ -1270,6 +1284,59 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
     }catch(_error){if(current())message('draft-status','Nie udało się pokazać punktu. Odśwież swoje punkty i spróbuj ponownie.',true);}
     finally{button.disabled=false;}
   }
+  let deletePointTarget=null,deletingPoint=false;
+  function closeDeletePointDialog(){
+    deletePointTarget=null;
+    const dialog=el('nt-delete-point-dialog');
+    if(dialog.open)dialog.close();
+    el('nt-delete-point-text').textContent='';
+    el('nt-delete-point-error').textContent='';
+    el('nt-delete-point-error').hidden=true;
+  }
+  function requestDeletePoint(p,ownerId){
+    if(!db||!activeUser||activeUser.id!==ownerId||deletingPoint||writingDraft||submittingDraft||editingDraft||selectedPoint)return;
+    if(p.review_status!=='draft'||p.visibility!=='private'||!/^[1-9][0-9]*$/.test(String(p.id)))return;
+    deletePointTarget={id:String(p.id),ownerId};
+    const name=typeof p.name==='string'&&p.name.trim()?p.name.trim():pointDisplayTitle(p);
+    el('nt-delete-point-text').textContent='Czy chcesz usunąć punkt „'+name+'”?';
+    el('nt-delete-point-error').hidden=true;
+    el('nt-delete-point-confirm').disabled=false;
+    el('nt-delete-point-cancel').disabled=false;
+    const dialog=el('nt-delete-point-dialog');
+    if(!dialog.open)dialog.showModal();
+  }
+  async function confirmDeletePoint(){
+    const target=deletePointTarget;
+    if(!target||!db||deletingPoint||activeUser?.id!==target.ownerId||writingDraft||submittingDraft||editingDraft||selectedPoint)return;
+    deletingPoint=true;
+    el('nt-delete-point-confirm').disabled=true;
+    el('nt-delete-point-cancel').disabled=true;
+    const current=()=>deletePointTarget===target&&activeUser?.id===target.ownerId;
+    try{
+      const auth=await db.auth.getUser();
+      if(!current())return;
+      if(auth.error||auth.data?.user?.id!==target.ownerId)throw Error('Session mismatch');
+      const result=await db.from('map_points').delete().eq('id',target.id).eq('user_id',target.ownerId).eq('visibility','private').eq('review_status','draft').select('id').single();
+      if(!current())return;
+      if(result.error||String(result.data?.id)!==target.id)throw Error('Delete not confirmed');
+      clearPrivatePointPreview();
+      closeDeletePointDialog();
+      await loadMyPoints();
+      if(activeUser?.id===target.ownerId)message('draft-status','Usunięto punkt.');
+    }catch(_error){
+      if(current()){
+        el('nt-delete-point-error').textContent='Nie udało się potwierdzić usunięcia. Anuluj i odśwież swoje punkty.';
+        el('nt-delete-point-error').hidden=false;
+      }
+    }finally{
+      deletingPoint=false;
+      el('nt-delete-point-confirm').disabled=false;
+      el('nt-delete-point-cancel').disabled=false;
+    }
+  }
+  el('nt-delete-point-cancel').addEventListener('click',()=>{if(!deletingPoint)closeDeletePointDialog();});
+  el('nt-delete-point-confirm').addEventListener('click',()=>{void confirmDeletePoint();});
+  el('nt-delete-point-dialog').addEventListener('cancel',event=>{event.preventDefault();if(!deletingPoint)closeDeletePointDialog();});
   function filterMyPoints(){
     const filter=el('nt-my-points-filter').value;
     const items=[...el('my-points').children];
@@ -1312,7 +1379,11 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
           const edit=document.createElement('button');
           edit.type='button';edit.className='secondary';edit.textContent='✎ Edytuj punkt';
           edit.addEventListener('click',()=>{void openDraftEditor(p.id,user.id);});
-          item.appendChild(edit);
+          const remove=document.createElement('button');
+          remove.type='button';remove.className='secondary nt-delete-point';remove.textContent='Usuń';
+          remove.addEventListener('click',()=>requestDeletePoint(p,user.id));
+          const actions=document.createElement('div');actions.className='nt-point-edit-actions';
+          actions.appendChild(edit);actions.appendChild(remove);item.appendChild(actions);
           const send=document.createElement('button');
           send.type='button';send.className='secondary';send.textContent='Dodaj punkt do mapy społeczności';
           send.addEventListener('click',()=>{void submitDraft(p,send,user.id);});
