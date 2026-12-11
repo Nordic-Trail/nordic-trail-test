@@ -472,6 +472,39 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
 [data-nt-scroll-gutter="true"]{padding-inline-end:60px!important}
 #nt-workspace-scroll{padding-inline-end:60px}
 .nt-scroll-edge svg{width:28px;height:28px;display:block}
+</style>
+<style id="nt-ui22-panel-detailing">
+/* UI22: hierarchy through spacing, typography and existing sage surfaces. */
+#nt-workspace-scroll>.card{padding:10px 12px;border-color:rgba(195,211,200,.48);box-shadow:none}
+#nt-workspace-scroll>.card>details>summary.nt-workspace-summary{font-size:19px;font-weight:600;color:#F7F9F6;padding:10px 36px 10px 12px;border-radius:9px;background:rgba(67,91,85,.30);box-shadow:none}
+#nt-workspace-scroll>.card>details[open]>summary.nt-workspace-summary{background:rgba(82,104,97,.78)}
+#nt-workspace-scroll #nt-library-details>.nt-workspace-section-body{margin-inline-start:12px;padding-inline-start:8px;border-inline-start:1px solid rgba(195,211,200,.30)}
+#nt-workspace-scroll #nt-library-routes-details>summary,
+#nt-workspace-scroll #nt-my-points-details>summary,
+#nt-workspace-scroll #nt-about-app details details>summary,
+#nt-workspace-scroll #public-list-details>summary,
+#nt-workspace-scroll #nt-admin-queue-details>summary{font-size:16px;font-weight:500;line-height:1.35;color:#F7F9F6;padding:10px 36px 10px 8px;border-radius:8px;background:transparent;box-shadow:none}
+#nt-workspace-scroll #nt-library-routes-details[open]>summary,
+#nt-workspace-scroll #nt-my-points-details[open]>summary,
+#nt-workspace-scroll #nt-about-app details details[open]>summary,
+#nt-workspace-scroll #public-list-details[open]>summary,
+#nt-workspace-scroll #nt-admin-queue-details[open]>summary{background:rgba(82,104,97,.46)}
+#nt-workspace-scroll #nt-my-points-details>.nt-workspace-section-body,
+#nt-workspace-scroll #nt-library-routes-details>.nt-library-route-links{padding-inline-start:8px}
+#nt-workspace-scroll #nt-about-app>details>details{margin-inline-start:12px}
+#nt-workspace-scroll #draft-card{backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none}
+#nt-workspace-scroll button,.workspace-nav button{font-weight:500}
+#nt-workspace-scroll label{font-weight:500}
+#nt-workspace-scroll #draft-status:not(.error){background:transparent;border:0;box-shadow:none;text-shadow:none;padding:0;margin:6px 0 12px;font-size:14px;font-weight:400;color:#F7F9F6;backdrop-filter:none;-webkit-backdrop-filter:none}
+#nt-workspace-scroll #my-points li{border-color:rgba(195,211,200,.48);box-shadow:none}
+#nt-workspace-scroll #nt-staging-info>details>summary.nt-workspace-summary{font-size:16px;font-weight:500}
+#point-sheet #selected-coords{font-size:13px;font-weight:400;line-height:1.5;margin:6px 0 12px;padding:0;background:transparent;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;color:#F7F9F6;text-shadow:none}
+@media(max-width:380px){
+ #nt-workspace-scroll>.card{padding-inline:8px}
+ #nt-workspace-scroll #nt-library-details>.nt-workspace-section-body{margin-inline-start:6px;padding-inline-start:5px}
+ #nt-workspace-scroll #nt-my-points-details>.nt-workspace-section-body,
+ #nt-workspace-scroll #nt-library-routes-details>.nt-library-route-links{padding-inline-start:4px}
+}
 </style></head>
 <body>
 <header><strong>NORDIC TRAIL</strong><small>STAGING</small></header>
@@ -675,10 +708,7 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
 </div>
 </div>
 <div class="sheet-body" id="sheet-body">
-<details class="sheet-coords" id="point-coords-details">
-<summary>Położenie punktu · szczegóły</summary>
-<p class="status" id="selected-coords" role="status">Nie wybrano współrzędnych.</p>
-</details>
+<p id="selected-coords" role="status">Nie wybrano współrzędnych.</p>
 <div id="kind-picker">
 <p class="hint">Rodzaj punktu</p>
 <div class="kind-options" role="group" aria-label="Wybierz rodzaj punktu">
@@ -1121,7 +1151,7 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
   }
   function closePointSheet(){show('point-sheet',false);el('point-sheet-status').hidden=true;}
   el('toggle-sheet-btn').addEventListener('click',()=>{if(!writingDraft)setSheetCollapsed(!el('point-sheet').classList.contains('is-collapsed'));});
-  for(const detailsId of ['point-coords-details','nt-point-status-details']){
+  for(const detailsId of ['nt-point-status-details']){
     el(detailsId).addEventListener('toggle',()=>{
       if(!el('point-sheet').hidden)adjustMapToPanel();
     });
@@ -1135,7 +1165,6 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
     updatePointAction();
     setSheetCollapsed(false);
     el('point-sheet-title').textContent='Dodaj punkt';
-    el('point-coords-details').open=false;
     if(selectionMarker&&map){map.removeLayer(selectionMarker);selectionMarker=null;}
     closePointSheet();
     el('point-kind').value='';el('point-note').value='';el('nt-point-name').value='';refreshStatusOptions();
@@ -1232,11 +1261,10 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
     selectedPoint={lat,lon};
     if(selectionMarker)map.removeLayer(selectionMarker);
     selectionMarker=L.circleMarker([lat,lon],{radius:10,color:'#ffdf82',weight:3,fillColor:'#ffdf82',fillOpacity:.7,bubblingMouseEvents:false}).addTo(map);
-    el('selected-coords').textContent='Wybrano: '+lat.toFixed(6)+', '+lon.toFixed(6);
+    el('selected-coords').textContent='Położenie: '+lat.toFixed(6)+', '+lon.toFixed(6);
     if(!hadPoint&&!movingPoint){
       el('point-kind').value='';el('point-note').value='';el('nt-point-name').value='';refreshStatusOptions();
       el('point-sheet-title').textContent='Dodaj punkt';
-      el('point-coords-details').open=false;
       syncPointKindSelection();
     }
     movingPoint=false;
@@ -1429,7 +1457,7 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
       el('point-sheet-title').textContent=editingDraft.publish?'Dodaj miejsce do mapy społeczności':'Edytuj punkt';
       el('save-draft-btn').textContent='Zapisz zmiany';
       el('save-draft-btn').disabled=false;
-      el('selected-coords').textContent='Wybrano: '+lat.toFixed(6)+', '+lon.toFixed(6);
+      el('selected-coords').textContent='Położenie: '+lat.toFixed(6)+', '+lon.toFixed(6);
       if(selectionMarker&&map)map.removeLayer(selectionMarker);
       if(map){
         selectionMarker=L.circleMarker([lat,lon],{
