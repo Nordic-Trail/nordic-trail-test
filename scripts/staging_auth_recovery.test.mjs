@@ -330,3 +330,31 @@ test('UI20 route shortcuts request the selected archive with recovery taking pri
  assert.match(planner,/if\(section==='local'\|\|section==='account'\)setTripsSection\(section\)/);
  for(const source of scripts(planner))new vm.Script(source);
 });
+
+
+test('UI21 private point preview checks ownership, renders text safely and clears on logout',async()=>{
+ const source=login.slice(login.indexOf('  function clearPrivatePointPreview(){'),login.indexOf('  function filterMyPoints(){'));
+ const filters=[],markers=[],messages=[];let removed=0,reads=0,release=null;
+ const p={id:42,user_id:'owner',visibility:'private',review_status:'draft',kind:'place',name:'<b>test</b>',note:'<img>',lat:59,lon:18};
+ const db={auth:{async getUser(){return {data:{user:{id:'owner'}}};}},from(name){reads++;assert.equal(name,'map_points');return {select(){return this;},eq(k,v){filters.push([k,v]);return this;},async single(){if(release!==null)return new Promise(resolve=>{release=resolve;});return {data:p};}};}};
+ const context={db,activeUser:{id:'owner'},seq:1,privatePointRequest:0,privatePointMarker:null,writingDraft:false,submittingDraft:false,editingDraft:null,selectedPoint:null,
+ map:{removeLayer(){removed++;},closePopup(){},invalidateSize(){},getZoom(){return 10;},setView(coords,zoom){assert.deepEqual(Array.from(coords),[59,18]);assert.equal(zoom,15);}},
+ L:{divIcon(o){return o;},marker(){const marker={bindPopup(popup){this.popup=popup;return this;},addTo(){markers.push(this);return this;},openPopup(){this.opened=true;}};return marker;}},
+ document:{createElement(){return {children:[],appendChild(v){this.children.push(v);}};}},
+ pointDisplayTitle(p){return p.name;},revealMapViewport(){},message(...args){messages.push(args);}};
+ vm.runInNewContext(source,context);const button={disabled:false};
+ await context.showPrivatePoint(42,'other',button);assert.equal(reads,0);
+ await context.showPrivatePoint(42,'owner',button);
+ assert.deepEqual(filters,[['id',42],['user_id','owner'],['visibility','private'],['review_status','draft']]);
+ assert.equal(markers.length,1);assert.equal(markers[0].opened,true);
+ assert.equal(markers[0].popup.children[0].textContent,'<b>test</b>');
+ assert.equal(markers[0].popup.children[2].textContent,'<img>');
+ context.clearPrivatePointPreview();assert.equal(removed,1);assert.equal(context.privatePointMarker,null);
+ p.user_id='other';await context.showPrivatePoint(42,'owner',button);assert.equal(markers.length,1);assert.equal(messages.length,1);
+ p.user_id='owner';release=true;
+ const pending=context.showPrivatePoint(42,'owner',button);
+ await Promise.resolve();assert.equal(typeof release,'function');
+ context.activeUser=null;context.clearPrivatePointPreview();release({data:p});await pending;
+ assert.equal(markers.length,1);assert.equal(button.disabled,false);
+ assert.match(login,/if\(previous!==owner\)\{\s*closePointSavedDialog\(\);\s*clearPrivatePointPreview\(\);/);
+});
