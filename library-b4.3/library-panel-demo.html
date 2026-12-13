@@ -1,0 +1,452 @@
+<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NORDIC TRAIL · panel biblioteki (finalny)</title><style>
+*{box-sizing:border-box}body{margin:0;background:#101b17;color:#f7f9f6;font:15px/1.45 system-ui,sans-serif}main{max-width:420px;margin:auto;padding:12px}h1{font-size:18px;margin:0 0 8px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.bar button{min-height:44px;font:inherit;color:#f7f9f6;background:#253b33;border:1px solid #607d66;border-radius:10px;padding:8px 12px;cursor:pointer}
+#app{position:relative;height:600px;border-radius:20px;overflow:hidden;border:1px solid #53675c}
+#bg{position:absolute;inset:0;background-size:cover;background-position:center}
+#app[data-tone="light"] #bg{background:#e2eadc}#app[data-tone="dark"] #bg{background:#243e33}
+.note{font-size:12px;color:#b9c7bb;margin:6px 0}
+@media(max-width:480px){main{padding:8px}#app{height:min(600px,78dvh)}}
+/* library-panel.css, wersja B4.3 (szkło adaptacyjne, jasna/ciemna mapa).
+   Kontener (mount) musi mieć position: relative.
+   Ton mapy: panel.setMapTone('light' | 'dark'), czyli atrybut data-map na .lp. */
+
+.lp {
+  /* tokeny: ciemna mapa (domyślnie) */
+  --lp-tint: 70, 105, 94;
+  --lp-alpha: .58;
+  --lp-blur: 16px;
+  --lp-fill: rgba(8, 24, 19, .38);
+  --lp-line: rgba(255, 255, 255, .24);
+  --lp-text: #f7f9f6;
+  --lp-text-2: #d6e4de;
+  --lp-accent: #b9f4e1;
+  --lp-accent-ink: #04342c;
+
+  position: absolute;
+  inset: max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom));
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 24px;
+  color: var(--lp-text);
+  font: 400 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background:
+    linear-gradient(180deg, rgba(8, 24, 19, .30), rgba(8, 24, 19, 0) 32%),
+    rgba(var(--lp-tint), var(--lp-alpha));
+  -webkit-backdrop-filter: blur(var(--lp-blur)) saturate(150%);
+  backdrop-filter: blur(var(--lp-blur)) saturate(150%);
+  border: 1px solid var(--lp-line);
+  transform: translateY(0);
+  transition: transform .28s cubic-bezier(.2, .8, .2, 1), opacity .2s;
+}
+/* jasna mapa: ciemniejszy, mniej przezroczysty tint (zmierzony kontrast >= 5,3:1) */
+.lp[data-map="light"] { --lp-tint: 20, 42, 35; --lp-alpha: .66; }
+
+.lp[hidden] { display: none; }
+.lp.is-opening { transform: translateY(24px); opacity: 0; }
+.lp:focus { outline: none; }
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .lp { background: #35524a; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .lp { background: #35524a; -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp { transition: none; }
+}
+@media (max-width: 650px) {
+  .lp { padding: 12px; gap: 10px; }
+}
+
+:where(.lp) button { font: inherit; color: inherit; cursor: pointer; } /* :where = zerowa specyficzność, klasy komponentów wygrywają */
+.lp :focus-visible { outline: 2px solid var(--lp-accent); outline-offset: 2px; }
+
+/* nagłówek */
+.lp__head { display: flex; align-items: center; gap: 10px; flex-shrink: 0; background: transparent; }
+.lp__avatar {
+  width: 36px; height: 36px; border-radius: 50%; flex: none;
+  display: grid; place-items: center;
+  background: rgba(8, 24, 19, .38); color: var(--lp-accent); font-weight: 500;
+}
+.lp__who { flex: 1; min-width: 0; }
+.lp__title { margin: 0; font-size: 19px; font-weight: 600; }
+.lp__sync { margin: 0; font-size: 12px; color: var(--lp-text-2); }
+.lp__close {
+  width: 44px; height: 44px; border-radius: 50%; flex: none;
+  background: var(--lp-fill); border: 1px solid var(--lp-line);
+}
+
+/* zakładki */
+.lp__tabs {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px;
+  padding: 4px; border-radius: 14px; background: var(--lp-fill); flex-shrink: 0;
+}
+.lp__tab {
+  min-height: 44px; min-width: 0; padding: 8px 2px; font-size: 13px;
+  border: 1px solid transparent; border-radius: 10px; background: none; color: var(--lp-text-2);
+}
+.lp__tab[aria-selected="true"] {
+  background: rgba(255, 255, 255, .20); border-color: rgba(255, 255, 255, .40);
+  color: var(--lp-text); font-weight: 500;
+}
+
+/* wyszukiwarka */
+.lp__search {
+  height: 44px; min-width: 0; padding: 0 12px; border-radius: 12px; width: 100%; box-sizing: border-box;
+  background: var(--lp-fill); border: 1px solid transparent; color: var(--lp-text); flex-shrink: 0;
+}
+.lp__search::placeholder { color: var(--lp-text-2); opacity: 1; }
+
+/* filtry */
+.lp__chips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; flex-shrink: 0; }
+.lp__chip {
+  min-width: 0; min-height: 44px; padding: 4px 3px; border-radius: 999px;
+  white-space: normal; line-height: 1.15; font-size: 12px;
+  background: rgba(8, 24, 19, .30); border: 1px solid rgba(255, 255, 255, .25);
+}
+.lp__chip[aria-pressed="true"] {
+  background: var(--lp-accent); color: var(--lp-accent-ink); border-color: var(--lp-accent); font-weight: 500;
+}
+
+/* lista: maska zanika karty tylko przy krawędziach przewijania (12 px pustego marginesu chroni karty w stanie spoczynku) */
+.lp__list {
+  flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  display: flex; flex-direction: column; gap: 8px;
+  padding: 12px 0; margin: -12px 0;
+  -webkit-mask-image: linear-gradient(transparent 0, #000 12px, #000 calc(100% - 12px), transparent 100%);
+  mask-image: linear-gradient(transparent 0, #000 12px, #000 calc(100% - 12px), transparent 100%);
+}
+.lp__card { display: flex; flex-shrink: 0; gap: 10px; padding: 10px; border-radius: 14px; background: var(--lp-fill); }
+.lp__thumb { width: 56px; height: 56px; border-radius: 10px; flex: none; background: #244338; }
+.lp__info { flex: 1; min-width: 0; }
+.lp__name { margin: 0; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lp__meta { margin: 2px 0 0; font-size: 12px; color: var(--lp-text-2); }
+.lp__badge { margin: 4px 0 0; font-size: 12px; color: var(--lp-accent); }
+.lp__more { width: 44px; height: 44px; align-self: center; background: none; border: 0; color: var(--lp-text-2); }
+
+.lp__empty { margin: auto; text-align: center; padding: 24px 8px; }
+.lp__empty h3 { margin: 0 0 4px; font-size: 16px; font-weight: 500; }
+.lp__empty p { margin: 0 0 12px; color: var(--lp-text-2); }
+
+/* akcje */
+.lp__actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; flex-shrink: 0; }
+.lp__btn {
+  min-height: 44px; padding: 7px; font-size: 13px; border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, .3); background: var(--lp-fill);
+}
+.lp__btn--primary {
+  background: var(--lp-accent); color: var(--lp-accent-ink) !important;
+  border-color: var(--lp-accent); font-weight: 500;
+}
+</style></head><body><main>
+<h1>Panel biblioteki · wersja finalna</h1>
+<div class="bar"><button id="tl">Jasna mapa</button><button id="td">Ciemna mapa</button><button id="pick">Wczytaj zrzut mapy</button><button id="reopen" hidden>Otwórz panel</button></div>
+<input type="file" id="img" accept="image/*" hidden>
+<div id="app" data-tone="light"><div id="bg"></div></div>
+<p class="note" id="note">Dane przykładowe. Zrzut mapy wczytuje się lokalnie, a jasność wykrywa ton automatycznie.</p>
+</main><script>// library-panel.js (B4.3): panel biblioteki (Trasy | Punkty | Społeczność), czysty JS, bez zależności.
+// Styl: library-panel.css. Kontener (mount) musi mieć position: relative.
+//
+// Użycie:
+//   const panel = new LibraryPanel({
+//     mount: document.getElementById('app'),
+//     user: { name: 'Nordic', syncedAt: Date.now() },   // syncedAt opcjonalne
+//     title: 'Moja biblioteka',                         // opcjonalne
+//     syncLabel: 'Podgląd · offline',                   // opcjonalne; nadpisuje tekst z syncedAt
+//     mapTone: 'dark',                                  // 'dark' (domyślnie) | 'light'
+//     loaders: {
+//       routes:    async () => [...],  // wszystkie trasy, urządzenie + konto, scalone w jedną listę
+//       points:    async () => [...],
+//       community: async () => [...],
+//     },
+//     onOpenRoute: (item) => {},
+//     onPlan:      () => {},
+//     onImportGpx: () => {},
+//     onClose:     () => {},
+//   });
+//   panel.open();
+//   panel.setMapTone('light');   // wywołuj przy każdej zmianie stylu mapy
+//
+// Element: { id, name, distanceKm, ascentM, days, where: 'device' | 'cloud' | 'both', path?: [[x,y],...] }
+// path: punkty 0..64 do miniatury. Bez path karta ma samo tło.
+// Uwaga: etykieta "Pobierz" przy trasach z chmury jest tylko tekstem, akcja pobierania nie jest podłączona.
+
+(function () {
+  'use strict';
+
+  const TABS = [
+    { id: 'routes', label: 'Trasy', search: 'Szukaj tras', empty: ['Zaplanuj pierwszą trasę', 'Trasy z urządzenia i z konta pojawią się tutaj.'] },
+    { id: 'points', label: 'Punkty', search: 'Szukaj punktów', empty: ['Brak punktów', 'Tu pojawią się Twoje zapisane punkty.'] },
+    { id: 'community', label: 'Społeczność', search: 'Szukaj w społeczności', empty: ['Brak punktów w okolicy', 'Przesuń mapę lub zmień filtr.'] }
+  ];
+  const FILTERS = [
+    { id: 'all', label: 'Wszystkie' },
+    { id: 'device', label: 'Offline' },
+    { id: 'cloud', label: 'W chmurze' }
+  ];
+  const BADGE = {
+    device: 'Offline na urządzeniu',
+    cloud: 'W chmurze · Pobierz',
+    both: 'Offline i w chmurze'
+  };
+  const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), [href], [tabindex]:not([tabindex="-1"])';
+
+  function el(tag, props, children) {
+    const node = document.createElement(tag);
+    Object.entries(props || {}).forEach(([k, v]) => {
+      if (k === 'class') node.className = v;
+      else if (k === 'text') node.textContent = v;
+      else if (k.startsWith('on')) node.addEventListener(k.slice(2), v);
+      else node.setAttribute(k, v);
+    });
+    (children || []).forEach((c) => node.append(c));
+    return node;
+  }
+
+  function thumb(path) {
+    const NS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 64 64');
+    svg.setAttribute('class', 'lp__thumb');
+    svg.setAttribute('aria-hidden', 'true');
+    if (path && path.length > 1) {
+      const line = document.createElementNS(NS, 'polyline');
+      line.setAttribute('points', path.map((p) => p.join(',')).join(' '));
+      line.setAttribute('fill', 'none');
+      line.setAttribute('stroke', '#9fe1cb');
+      line.setAttribute('stroke-width', '2.5');
+      line.setAttribute('stroke-linejoin', 'round');
+      svg.append(line);
+    }
+    return svg;
+  }
+
+  function ago(ts) {
+    if (!ts) return 'Tryb offline';
+    const m = Math.round((Date.now() - ts) / 60000);
+    if (m < 1) return 'Zsynchronizowano przed chwilą';
+    if (m < 60) return 'Zsynchronizowano ' + m + ' min temu';
+    return 'Zsynchronizowano ' + Math.round(m / 60) + ' godz. temu';
+  }
+
+  class LibraryPanel {
+    constructor(opts) {
+      this.o = opts || {};
+      this.o.user = this.o.user || {};
+      this.o.loaders = this.o.loaders || {};
+      this.state = { tab: 'routes', filter: 'all', query: '', data: {}, loading: {}, error: null };
+      this.root = el('section', {
+        class: 'lp', hidden: '', role: 'dialog', 'aria-modal': 'true', 'aria-label': this.o.title || 'Moja biblioteka'
+      });
+      this.root.tabIndex = -1;
+      this.root.dataset.map = this.o.mapTone === 'light' ? 'light' : 'dark';
+      this.onKey = (e) => this.handleKey(e);
+      this.o.mount.append(this.root);
+      this.render();
+    }
+
+    // Ton mapy pod panelem: 'light' (tint 66%) lub 'dark' (tint 58%).
+    setMapTone(tone) {
+      this.root.dataset.map = tone === 'light' ? 'light' : 'dark';
+    }
+
+    setSyncedAt(ts) {
+      this.o.user.syncedAt = ts;
+      this.render();
+    }
+
+    // Wymusza ponowne pobranie danych aktywnej (lub podanej) zakładki.
+    refresh(tab) {
+      const t = tab || this.state.tab;
+      delete this.state.data[t];
+      return this.load(t, true);
+    }
+
+    handleKey(e) {
+      if (e.key === 'Escape') { this.close(); return; }
+      if (e.key !== 'Tab') return;
+      const f = [...this.root.querySelectorAll(FOCUSABLE)].filter((n) => n.offsetParent !== null);
+      if (!f.length) { e.preventDefault(); return; }
+      const first = f[0], last = f[f.length - 1], a = document.activeElement;
+      if (e.shiftKey && (a === first || a === this.root)) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && a === last) { e.preventDefault(); first.focus(); }
+    }
+
+    async open() {
+      if (this.root.hidden) this.returnFocus = document.activeElement;
+      this.root.hidden = false;
+      this.root.focus({ preventScroll: true });
+      this.root.classList.add('is-opening');
+      requestAnimationFrame(() => this.root.classList.remove('is-opening'));
+      document.addEventListener('keydown', this.onKey);
+      await this.load(this.state.tab);
+    }
+
+    close() {
+      this.root.hidden = true;
+      document.removeEventListener('keydown', this.onKey);
+      if (this.o.onClose) this.o.onClose();
+      const r = this.returnFocus;
+      if (r && r !== document.body && r.isConnected) r.focus({ preventScroll: true });
+    }
+
+    async load(tab, force) {
+      const s = this.state;
+      if (s.data[tab] && !force) return;
+      s.error = null;
+      s.loading[tab] = true;
+      this.render();
+      try {
+        const loader = this.o.loaders[tab];
+        s.data[tab] = loader ? ((await loader()) || []) : [];
+      } catch (err) {
+        console.error('Błąd ładowania:', tab, err);
+        s.data[tab] = [];
+        s.error = 'Nie udało się pobrać danych. Spróbuj ponownie.';
+      }
+      s.loading[tab] = false;
+      this.render();
+    }
+
+    setTab(id) {
+      this.state.tab = id;
+      this.state.filter = 'all';
+      this.state.query = '';
+      this.state.error = null;
+      this.render();
+      this.load(id);
+    }
+
+    visibleItems() {
+      const { tab, filter, query, data } = this.state;
+      const q = query.trim().toLowerCase();
+      return (data[tab] || []).filter((it) => {
+        if (tab === 'routes' && filter !== 'all' && it.where !== filter && it.where !== 'both') return false;
+        return !q || (it.name || '').toLowerCase().includes(q);
+      });
+    }
+
+    render() {
+      const s = this.state;
+      const tab = TABS.find((t) => t.id === s.tab);
+      const all = s.data[s.tab] || [];
+      const hadFocus = this.root.contains(document.activeElement) && document.activeElement.classList.contains('lp__search');
+      const name = this.o.user.name || '?';
+
+      const head = el('header', { class: 'lp__head' }, [
+        el('div', { class: 'lp__avatar', text: name[0].toUpperCase(), 'aria-hidden': 'true' }),
+        el('div', { class: 'lp__who' }, [
+          el('p', { class: 'lp__title', text: this.o.title || 'Moja biblioteka' }),
+          el('p', { class: 'lp__sync', text: this.o.syncLabel || ago(this.o.user.syncedAt) })
+        ]),
+        el('button', { class: 'lp__close', 'aria-label': 'Zamknij', text: '✕', onclick: () => this.close() })
+      ]);
+
+      const tabs = el('div', { class: 'lp__tabs', role: 'tablist' }, TABS.map((t) =>
+        el('button', {
+          class: 'lp__tab', role: 'tab', id: 'lp-tab-' + t.id,
+          'aria-selected': String(t.id === s.tab), 'aria-controls': 'lp-list',
+          text: t.label, onclick: () => this.setTab(t.id)
+        })
+      ));
+
+      const search = el('input', {
+        class: 'lp__search', type: 'search', placeholder: tab.search,
+        'aria-label': 'Szukaj', value: s.query,
+        oninput: (e) => { s.query = e.target.value; this.renderList(); }
+      });
+
+      const nodes = [head, tabs, search];
+
+      if (s.tab === 'routes') {
+        const count = (f) => f === 'all' ? all.length : all.filter((r) => r.where === f || r.where === 'both').length;
+        nodes.push(el('div', { class: 'lp__chips' }, FILTERS.map((f) =>
+          el('button', {
+            class: 'lp__chip', 'aria-pressed': String(s.filter === f.id),
+            text: f.label + ' ' + count(f.id),
+            onclick: () => { s.filter = f.id; this.render(); }
+          })
+        )));
+      }
+
+      this.listEl = el('div', { class: 'lp__list', id: 'lp-list', role: 'tabpanel', 'aria-labelledby': 'lp-tab-' + s.tab });
+      nodes.push(this.listEl);
+      if (s.tab === 'routes') nodes.push(el('div', { class: 'lp__actions' }, [
+        el('button', { class: 'lp__btn lp__btn--primary', text: 'Zaplanuj trasę', onclick: () => this.o.onPlan && this.o.onPlan() }),
+        el('button', { class: 'lp__btn', text: 'Importuj GPX', onclick: () => this.o.onImportGpx && this.o.onImportGpx() })
+      ]));
+
+      this.root.replaceChildren(...nodes);
+      this.renderList();
+      if (hadFocus) {
+        search.focus();
+        try { search.setSelectionRange(s.query.length, s.query.length); } catch (_) {}
+      }
+    }
+
+    renderList() {
+      const s = this.state;
+      const tab = TABS.find((t) => t.id === s.tab);
+      const items = this.visibleItems();
+      const out = [];
+
+      if (s.loading[s.tab]) {
+        for (let i = 0; i < 3; i++) out.push(el('div', { class: 'lp__card', 'aria-hidden': 'true' }, [el('div', { class: 'lp__thumb' })]));
+      } else if (s.error) {
+        out.push(el('div', { class: 'lp__empty' }, [
+          el('h3', { text: 'Coś poszło nie tak' }),
+          el('p', { text: s.error }),
+          el('button', { class: 'lp__btn', text: 'Spróbuj ponownie', onclick: () => { s.error = null; this.load(s.tab, true); } })
+        ]));
+      } else if (!items.length) {
+        const filtered = (s.data[s.tab] || []).length > 0;
+        out.push(el('div', { class: 'lp__empty' }, [
+          el('h3', { text: filtered ? 'Brak wyników' : tab.empty[0] }),
+          el('p', { text: filtered ? 'Zmień filtr lub frazę wyszukiwania.' : tab.empty[1] })
+        ]));
+      } else {
+        items.forEach((it) => out.push(this.card(it)));
+      }
+      this.listEl.replaceChildren(...out);
+    }
+
+    card(it) {
+      const meta = [];
+      if (it.distanceKm != null) meta.push(it.distanceKm.toLocaleString('pl-PL', { maximumFractionDigits: 1 }) + ' km');
+      if (it.ascentM != null) meta.push('+' + it.ascentM.toLocaleString('pl-PL') + ' m');
+      if (it.days != null) meta.push(it.days === 1 ? '1 dzień' : it.days + ' dni');
+
+      return el('article', { class: 'lp__card' }, [
+        thumb(it.path),
+        el('div', { class: 'lp__info' }, [
+          el('p', { class: 'lp__name', text: it.name }),
+          el('p', { class: 'lp__meta', text: meta.join(' · ') }),
+          it.where ? el('p', { class: 'lp__badge', text: BADGE[it.where] }) : ''
+        ]),
+        el('button', {
+          class: 'lp__more', 'aria-label': 'Otwórz ' + it.name, text: '›',
+          onclick: () => this.o.onOpenRoute && this.o.onOpenRoute(it)
+        })
+      ]);
+    }
+  }
+
+  window.LibraryPanel = LibraryPanel;
+})();
+</script><script>
+const app=document.getElementById('app'),bg=document.getElementById('bg'),note=document.getElementById('note'),re=document.getElementById('reopen');
+const demo=[{id:'a',name:'Trasa testowa A',distanceKm:26.4,where:'device',path:[[9,51],[18,37],[16,20],[30,12],[44,23],[50,41],[39,54],[20,48]]},{id:'b',name:'Trasa testowa B',distanceKm:8.2,where:'cloud',path:[[11,48],[20,20],[36,11],[48,25],[40,40],[54,51]]},{id:'c',name:'Trasa testowa C',distanceKm:42.7,where:'both',path:[[7,32],[17,9],[31,22],[52,10],[55,38],[39,53],[17,42]]}];
+const panel=new LibraryPanel({mount:app,user:{name:'Nordic'},syncLabel:'Podgląd · offline',mapTone:'light',
+ loaders:{routes:async()=>demo,points:async()=>[],community:async()=>[]},
+ onOpenRoute:r=>note.textContent=r.name+' · podgląd karty.',onPlan:()=>note.textContent='Planer niepodłączony.',onImportGpx:()=>note.textContent='Import GPX niepodłączony.',
+ onClose:()=>{re.hidden=false}});
+const tone=t=>{app.dataset.tone=t;panel.setMapTone(t);bg.style.backgroundImage='';note.textContent='Ton mapy: '+t};
+document.getElementById('tl').onclick=()=>tone('light');document.getElementById('td').onclick=()=>tone('dark');
+re.onclick=()=>{re.hidden=true;panel.open()};
+const f=document.getElementById('img');document.getElementById('pick').onclick=()=>f.click();
+f.onchange=e=>{const file=e.target.files[0];if(!file)return;const url=URL.createObjectURL(file);const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=24;const x=c.getContext('2d');x.drawImage(im,0,0,24,24);const d=x.getImageData(0,0,24,24).data;let s=0;for(let i=0;i<d.length;i+=4)s+=(.2126*d[i]+.7152*d[i+1]+.0722*d[i+2])/255;const lum=s/(d.length/4),t=lum>.45?'light':'dark';bg.style.backgroundImage='url("'+url+'")';app.dataset.tone=t;panel.setMapTone(t);note.textContent='Własny obraz · jasność '+Math.round(lum*100)+'% → ton '+t};im.src=url;e.target.value=''};
+panel.open();
+</script></body></html>
