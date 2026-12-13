@@ -45,7 +45,8 @@ async function check(name, fn) { await Promise.race([fn(), new Promise((_, rej) 
       window.R = (id, name) => ({ id, name, distanceKm: 5, where: 'cloud' });
       window.panel = new LibraryPanel({
         mount: document.getElementById('app'), user: { name: 'Test' },
-        loaders: { routes: loader, points: async () => [], community: async () => [] }
+        loaders: { routes: loader, points: async () => [], community: async () => [] },
+        onImportGpx: () => {}
       });
       document.getElementById('opener').onclick = () => window.panel.open();
     });
@@ -224,7 +225,69 @@ async function check(name, fn) { await Promise.race([fn(), new Promise((_, rej) 
     await page.close();
   });
 
+  // ---------- Etap 4b ----------
+  async function freshSections() {
+    const page = await browser.newPage();
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.setContent(HARNESS);
+    await page.addStyleTag({ path: CSS });
+    await page.addScriptTag({ path: JS });
+    await page.evaluate(() => {
+      window.calls = 0; window.queue = [];
+      window.resolveNext = (v) => window.queue.shift().resolve(v);
+      window.panel = new LibraryPanel({
+        mount: document.getElementById('app'), user: { name: 'Test' }, mapTone: 'light',
+        showFilters: false, showBadges: false,
+        sections: [{ id: 'account', title: 'Na koncie', empty: 'Brak tras na koncie.' }, { id: 'device', title: 'Na tym urządzeniu', empty: 'Brak tras w tej przeglądarce.' }],
+        loaders: { routes: () => { window.calls++; return new Promise((resolve, reject) => window.queue.push({ resolve, reject })); } }
+      });
+      document.getElementById('opener').onclick = () => window.panel.open();
+    });
+    return page;
+  }
+
+  await check('10. 4b: sekcje, komunikat, bez paska przy jednej zakładce, brak filtrów, plakietek i Importuj GPX; spóźniony komunikat ignorowany', async () => {
+    const page = await freshSections();
+    await page.click('#opener');
+    await page.evaluate(() => window.resolveNext({ items: [{ id: 'account:1', name: 'Kungsleden', section: 'account', where: 'cloud' }], notices: { device: '1 zapisu w tej przeglądarce nie da się odczytać. Nie został usunięty.' } }));
+    await settle(page);
+    assert.deepEqual(await page.locator('.lp__section').allTextContents(), ['Na koncie', 'Na tym urządzeniu']);
+    assert.equal(await page.locator('.lp__chips').count(), 0);
+    assert.equal(await page.locator('.lp__badge').count(), 0);
+    assert.equal(await page.locator('.lp__tabs, [role="tab"]').count(), 0, '4b v2: jedna zakładka – bez paska zakładek');
+    assert.equal(await page.locator('#lp-list[role="region"][aria-label="Trasy"]').count(), 1);
+    assert.equal(await page.getByText('Importuj GPX').count(), 0);
+    assert.equal(await page.getByText('Brak tras w tej przeglądarce.').count(), 1);
+    assert.equal(await page.locator('.lp__notice[role="status"]').count(), 1);
+    assert.ok(await page.locator('.lp__notice').isVisible());
+    await page.evaluate(() => { window.panel.refresh(); window.panel.clear(); });
+    await page.evaluate(() => window.resolveNext({ items: [{ id: 'account:9', name: 'Stara', section: 'account' }], notices: { device: 'Stary komunikat' } }));
+    await settle(page);
+    assert.equal(await page.locator('.lp__notice').count(), 0);
+    assert.equal(await page.getByText('Stara').count(), 0);
+    await page.close();
+  });
+
+  await check('11. 4b: Escape zamyka tylko panel i nie dociera do innych nasłuchów dokumentu', async () => {
+    const page = await freshSections();
+    await page.evaluate(() => {
+      window.otherEsc = 0;
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') window.otherEsc++; });
+      document.body.addEventListener('keydown', (e) => { if (e.key === 'Escape') window.otherEsc++; });
+    });
+    await page.click('#opener');
+    await page.evaluate(() => window.resolveNext({ items: [] }));
+    await settle(page);
+    await page.keyboard.press('Escape');
+    assert.equal(await page.evaluate(() => window.panel.root.hidden), true);
+    assert.equal(await page.evaluate(() => window.otherEsc), 0, 'inne nasłuchy nie dostały Escape');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'opener');
+    await page.keyboard.press('Escape');
+    assert.equal(await page.evaluate(() => window.otherEsc), 2, 'zamknięty panel nie blokuje Escape');
+    await page.close();
+  });
+
   assert.deepEqual(errors, [], 'błędy strony: ' + errors.join('; '));
   await browser.close();
-  console.log('Chromium: ' + passed + '/9 PASS');
+  console.log('Chromium: ' + passed + '/11 PASS');
 })().catch((e) => { console.error('FAIL:', e.message); process.exit(1); });

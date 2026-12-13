@@ -420,7 +420,6 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline-color:#F7F
 #nt-library-details #draft-card{margin:8px 0 0;padding:0;border:0;background:none}
 #nt-library-details .nt-workspace-summary{font-size:16px}
 #nt-library-details>summary.nt-workspace-summary{font-size:18px}
-#nt-library-details .nt-library-route-links{display:grid;gap:6px;margin:6px 0 12px}
 #my-points li[hidden]{display:none!important}
 #nt-workspace-scroll{min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;padding:0 14px calc(52px + env(safe-area-inset-bottom))}
 #nt-workspace-scroll:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
@@ -479,18 +478,20 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
 #nt-workspace-scroll>.card>details>summary.nt-workspace-summary{font-size:19px;font-weight:600;color:#F7F9F6;padding:10px 36px 10px 12px;border-radius:9px;background:rgba(67,91,85,.30);box-shadow:none}
 #nt-workspace-scroll>.card>details[open]>summary.nt-workspace-summary{background:rgba(82,104,97,.78)}
 #nt-workspace-scroll #nt-library-details>.nt-workspace-section-body{margin-inline-start:12px;padding-inline-start:8px;border-inline-start:1px solid rgba(195,211,200,.30)}
-#nt-workspace-scroll #nt-library-routes-details>summary,
+#nt-workspace-scroll #nt-library-open-btn,
 #nt-workspace-scroll #nt-my-points-details>summary,
 #nt-workspace-scroll #nt-about-app details details>summary,
 #nt-workspace-scroll #public-list-details>summary,
 #nt-workspace-scroll #nt-admin-queue-details>summary{font-size:16px;font-weight:500;line-height:1.35;color:#F7F9F6;padding:10px 36px 10px 8px;border-radius:8px;background:transparent;box-shadow:none}
-#nt-workspace-scroll #nt-library-routes-details[open]>summary,
+#nt-workspace-scroll #nt-library-open-btn[aria-expanded="true"],
 #nt-workspace-scroll #nt-my-points-details[open]>summary,
 #nt-workspace-scroll #nt-about-app details details[open]>summary,
 #nt-workspace-scroll #public-list-details[open]>summary,
 #nt-workspace-scroll #nt-admin-queue-details[open]>summary{background:rgba(82,104,97,.46)}
-#nt-workspace-scroll #nt-my-points-details>.nt-workspace-section-body,
-#nt-workspace-scroll #nt-library-routes-details>.nt-library-route-links{padding-inline-start:8px}
+#nt-workspace-scroll #nt-my-points-details>.nt-workspace-section-body{padding-inline-start:8px}
+/* Etap 4b v2: „Moje trasy” otwiera panel B4.3 bezpośrednio; wygląda jak sąsiednie „Moje punkty”, strzałka w prawo = otwiera okno. */
+#nt-workspace-scroll #nt-library-open-btn{position:relative;width:100%;margin:0;border:0;text-align:left;justify-content:flex-start}
+#nt-workspace-scroll #nt-library-open-btn::after{content:'';position:absolute;right:13px;top:50%;width:11px;height:11px;box-sizing:border-box;border-right:2.5px solid currentColor;border-bottom:2.5px solid currentColor;transform:translateY(-50%) rotate(-45deg);pointer-events:none}
 #nt-workspace-scroll #nt-about-app>details>details{margin-inline-start:12px}
 #nt-workspace-scroll #draft-card{backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none}
 #nt-workspace-scroll button,.workspace-nav button{font-weight:500}
@@ -502,10 +503,12 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
 @media(max-width:380px){
  #nt-workspace-scroll>.card{padding-inline:8px}
  #nt-workspace-scroll #nt-library-details>.nt-workspace-section-body{margin-inline-start:6px;padding-inline-start:5px}
- #nt-workspace-scroll #nt-my-points-details>.nt-workspace-section-body,
- #nt-workspace-scroll #nt-library-routes-details>.nt-library-route-links{padding-inline-start:4px}
+ #nt-workspace-scroll #nt-my-points-details>.nt-workspace-section-body{padding-inline-start:4px}
 }
-</style></head>
+</style>
+<link rel="stylesheet" href="../library-b4.3/library-panel.css?v=4b">
+<link rel="stylesheet" href="./library-integration.css?v=4b">
+</head>
 <body>
 <header><strong>NORDIC TRAIL</strong><small>STAGING</small></header>
 <main>
@@ -580,10 +583,7 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
 </section>
 <section class="card" id="nt-library-panel"><details id="nt-library-details"><summary class="nt-workspace-summary">Moja biblioteka</summary>
 <div class="nt-workspace-section-body">
-<details id="nt-library-routes-details"><summary class="nt-workspace-summary">Moje trasy</summary><div class="nt-library-route-links">
-<button type="button" id="nt-library-local-btn" class="secondary" aria-haspopup="dialog">Na urządzeniu</button>
-<button type="button" id="nt-library-account-btn" class="secondary" aria-haspopup="dialog">Na koncie</button>
-</div></details>
+<button type="button" id="nt-library-open-btn" class="nt-workspace-summary" aria-haspopup="dialog" aria-controls="nt-library-layer">Moje trasy</button>
 <section class="card" id="draft-card" hidden>
 <details id="nt-my-points-details"><summary class="nt-workspace-summary">Moje punkty</summary>
 <div class="nt-workspace-section-body">
@@ -746,6 +746,13 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script><script src="./place-search.js?v=7c999ca0"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.min.js"></script>
 <script src="./private-route-library.js?v=4"></script>
+<div id="nt-library-layer" hidden></div>
+<script src="../staging-trips/route-model.js"></script>
+<script src="../staging-trips/routing-core.js"></script>
+<script src="../staging-trips-integrated/integration-model.js"></script>
+<script src="./library-adapter.js?v=4a"></script>
+<script src="../library-b4.3/library-panel.js?v=4b"></script>
+<script src="./library-integration.js?v=4b"></script>
 <script>
 'use strict';
 (function(){
@@ -802,12 +809,33 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
   }
   let markers=null,map=null;
   let privatePointMarker=null,privatePointRequest=0;
+  let librarySession=0,libraryUi=null;
   let activeUser=null,selectedPoint=null,selectionMarker=null,writingDraft=false,submittingDraft=false,movingPoint=false,editingDraft=null;
   // Reuse the main map session; the planner must pass the expected account ID.
   if(window.NTCreateRouteLibrary){
     const library=window.NTCreateRouteLibrary(()=>({db,userId:activeUser?.id||null}));
     window.NTPrivateRouteLibrary=Object.freeze({account:()=>activeUser?.id||null,list:library.list,save:library.save,get:library.get,getVersioned:library.getVersioned,update:library.update,remove:library.remove});
   }
+  // Panel „Moje trasy” (etap 4b). Generacja sesji rośnie przy każdej zmianie konta (także A → B → A).
+  const librarySessionState=()=>({owner:activeUser?.id||null,generation:librarySession});
+  try{
+    if(window.NTLibraryIntegration&&window.NTPrivateRouteLibrary){
+      libraryUi=window.NTLibraryIntegration.create({
+        layer:el('nt-library-layer'),opener:el('nt-library-open-btn'),
+        session:librarySessionState,
+        initial:()=>String(activeUser?.email||'').trim().charAt(0).toUpperCase(),
+        library:()=>window.NTPrivateRouteLibrary,
+        storage:()=>{try{return window.localStorage;}catch(_){return null;}},
+        requestLogin:()=>window.NTPlannerAccess?.request(),
+        openPlannerLibrary:section=>window.NTPlannerLibraryEntry?.open(section),
+        openPlanner:()=>window.NTPlannerLibraryEntry?.plan()
+      });
+    }
+  }catch(_){libraryUi=null;}
+  el('nt-library-open-btn').addEventListener('click',()=>{
+    // Bez modułów panelu: dotychczasowa lista tras konta w planerze.
+    if(libraryUi)libraryUi.open();else window.NTPlannerLibraryEntry?.open('account');
+  });
   function syncAccountEntry(){
     const signedIn=!!activeUser;
     const entry=el('nt-account-entry');
@@ -976,6 +1004,9 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
       el('nt-my-points-empty').hidden=true;
       el('nt-my-points-details').open=false;
       closeAccountDialog();
+      // Panel „Moje trasy”: nowa generacja sesji, natychmiastowe czyszczenie danych poprzedniego konta.
+      librarySession++;
+      try{libraryUi?.sessionChanged();}catch(_){}
       const frame=el('nt-integrated-route-iframe');
       try{frame.contentWindow?.NTAccountRouteSessionChanged?.(owner);}
       catch(_){frame.src='about:blank';}
@@ -2310,10 +2341,18 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
   if(wasFocused&&typeof wasFocused.focus==='function')wasFocused.focus();else open.focus();
  }
  open.addEventListener('click',()=>showPlanner());close.addEventListener('click',hidePlanner);
- for(const section of ['local','account'])document.getElementById('nt-library-'+section+'-btn').addEventListener('click',()=>{
-  if(showPlanner(section))requestAnimationFrame(openPendingLibrary);
+ // Wejście z panelu „Moje trasy”: lista tras konta lub przeglądarki w planerze (etap 4b).
+ window.NTPlannerLibraryEntry=Object.freeze({
+  open(section){
+   if(section!=='local'&&section!=='account')return false;
+   if(!showPlanner(section))return false;
+   requestAnimationFrame(openPendingLibrary);return true;
+  },
+  plan(){return showPlanner();}
  });
  window.addEventListener('nt:planner-access-changed',()=>{
+  // Każda zmiana konta (A → B, A → B → A, wylogowanie) unieważnia oczekujące otwarcie biblioteki planera.
+  pendingLibrary=false;
   if(window.NTPlannerAccess?.allowed())return;
   pendingView=null;pendingLibrary=false;
   if(!overlay.hidden){

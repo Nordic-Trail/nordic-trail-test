@@ -36,8 +36,9 @@ class FakeNode{
 }
 function setup(){
  const doc={activeElement:null,listeners:{},createElement:t=>new FakeNode(doc,t),createElementNS:(_,t)=>new FakeNode(doc,t),
-  addEventListener(t,f){(this.listeners[t]||=[]).push(f);},removeEventListener(t,f){this.listeners[t]=(this.listeners[t]||[]).filter(x=>x!==f);},
-  key(key,target=doc.activeElement,shiftKey=false){for(const f of [...(this.listeners.keydown||[])])f({key,target,shiftKey,preventDefault(){}});}};
+  capture:{},
+  addEventListener(t,f,c){(this.listeners[t]||=[]).push(f);this.capture[t]=c===true;},removeEventListener(t,f,c){if(c!==this.capture[t])return;this.listeners[t]=(this.listeners[t]||[]).filter(x=>x!==f);},
+  key(key,target=doc.activeElement,shiftKey=false,extra={}){const e={key,target,shiftKey,stopped:false,prevented:false,preventDefault(){this.prevented=true;},stopPropagation(){this.stopped=true;},...extra};for(const f of [...(this.listeners.keydown||[])])f(e);return e;}};
  doc.body=new FakeNode(doc,'body');
  const ctx={document:doc,console:{error(){},log(){}},requestAnimationFrame:f=>f(),Promise,Error,Array,Object,String,Number};
  ctx.window=ctx;
@@ -67,7 +68,9 @@ test('kolorystyka B4.3 bez zmian, panel nad kontrolkami Leaflet',()=>{
 test('bez loadera zakładka jest ukryta, bez fałszywego pustego stanu',async()=>{
  const {mount,LibraryPanel}=setup();
  const p=new LibraryPanel({mount,loaders:{routes:async()=>[]}});
- assert.deepEqual(tabsOf(p),['Trasy']);
+ // 4b v2: przy jednej zakładce pasek zakładek jest ukryty (zakładka Trasy jest aktywna).
+ assert.deepEqual(tabsOf(p),[]);
+ assert.equal(p.state.tab,'routes');
  const q=new LibraryPanel({mount,loaders:{routes:async()=>[],points:async()=>[]}});
  assert.deepEqual(tabsOf(q),['Trasy','Punkty']);
  q.setTab('community');
@@ -221,9 +224,14 @@ test('v2/2: strzałki, Home i End przenoszą fokus na nową zakładkę',async()=
  doc.key('ArrowLeft');check('community');
  doc.key('Home');check('routes');
  doc.key('End');check('community');
- const q=new LibraryPanel({mount,loaders:{routes:async()=>[]}});
+ const q=new LibraryPanel({mount,loaders:{routes:async()=>[],points:async()=>[]}});
  await q.open();byKey(q,'tab-routes').focus();doc.key('ArrowRight');
- assert.equal(q.state.tab,'routes','tylko dostępne zakładki');
+ assert.equal(q.state.tab,'points','tylko dostępne zakładki');
+ doc.key('ArrowRight');
+ assert.equal(q.state.tab,'routes','tylko dostępne zakładki (bez Społeczności)');
+ const one=new LibraryPanel({mount,loaders:{routes:async()=>[]}});
+ await one.open();doc.key('ArrowRight',one.root);
+ assert.equal(one.state.tab,'routes','jedna zakładka: strzałki nic nie zmieniają');
 });
 
 test('v2/3: fokus karty trasy wraca po stabilnym ID po odświeżeniu listy',async()=>{
@@ -242,7 +250,8 @@ test('v2/3: fokus karty trasy wraca po stabilnym ID po odświeżeniu listy',asyn
 test('v2/3: gdy trasa zniknęła, fokus trafia na element zastępczy w panelu',async()=>{
  const {doc,mount,LibraryPanel}=setup();
  const calls=[];
- const p=new LibraryPanel({mount,loaders:{routes:()=>{const d=deferred();calls.push(d);return d.promise;}}});
+ // Dwie zakładki: widoczny pasek zakładek (zamiennik fokusu). Wariant z jedną zakładką: test 4b v2 poniżej.
+ const p=new LibraryPanel({mount,loaders:{routes:()=>{const d=deferred();calls.push(d);return d.promise;},points:async()=>[]}});
  const opening=p.open();calls[0].resolve([R('a','A'),R('b','B'),R('c','C')]);await opening;
  byKey(p,'open-b').focus();
  let r=p.refresh();calls[1].resolve([R('a','A'),R('c','C')]);await r;
@@ -308,7 +317,7 @@ test('v3/2: niepoprawny element tablicy (np. [null]) daje komunikat błędu, nie
 test('v3/3: gdy fokus jest poza otwartym panelem, Tab i Shift+Tab wracają do panelu',async()=>{
  const {doc,mount,LibraryPanel}=setup();
  const background=doc.createElement('button');
- const p=new LibraryPanel({mount,loaders:{routes:async()=>[R('a','A')]}});
+ const p=new LibraryPanel({mount,loaders:{routes:async()=>[R('a','A')]},onImportGpx:()=>{}});
  await p.open();
  background.focus();
  doc.key('Tab');
@@ -322,4 +331,203 @@ test('v3/3: gdy fokus jest poza otwartym panelem, Tab i Shift+Tab wracają do pa
  background.focus();
  doc.key('Tab');
  assert.equal(doc.activeElement,background,'zamknięty panel nie przechwytuje Tab');
+});
+
+// ---------- Etap 4b: nowe opcje komponentu ----------
+const SECTIONS=[{id:'account',title:'Na koncie',empty:'Brak tras na koncie.'},{id:'device',title:'Na tym urządzeniu',empty:'Brak tras w tej przeglądarce.'}];
+const S=(id,name,section,where=section==='account'?'cloud':'device')=>({id,name,section,where,distanceKm:3});
+const headers=p=>p.root.all().filter(n=>n.className==='lp__section').map(n=>n.textContent);
+const cls=(p,c)=>p.root.all().filter(n=>n.className===c);
+
+test('4b: domyślnie panel działa jak wcześniej (filtry, plakietki, Importuj GPX z obsługą)',async()=>{
+ const {mount,LibraryPanel}=setup();
+ const p=new LibraryPanel({mount,loaders:{routes:async()=>[R('a','A','device')]},onImportGpx:()=>{}});
+ await p.open();
+ assert.equal(cls(p,'lp__chips').length,1);
+ assert.match(text(p),/Offline na urządzeniu/);
+ assert.ok(byKey(p,'gpx'));
+ assert.equal(headers(p).length,0,'bez opcji sections nie ma nagłówków sekcji');
+});
+
+test('4b: showFilters:false i showBadges:false ukrywają filtry i plakietki, kod zostaje',async()=>{
+ const {mount,LibraryPanel}=setup();
+ const p=new LibraryPanel({mount,showFilters:false,showBadges:false,loaders:{routes:async()=>[R('a','Trasa lokalna','device'),R('b','Trasa konta','cloud')]}});
+ await p.open();
+ assert.equal(cls(p,'lp__chips').length,0);
+ assert.equal(cls(p,'lp__badge').length,0);
+ assert.doesNotMatch(text(p),/Offline|W chmurze/);
+ p.state.filter='device';p.renderList();
+ assert.match(text(p),/Trasa lokalna/);assert.match(text(p),/Trasa konta/,'ukryty filtr nie zawęża listy');
+ assert.match(SRC,/const FILTERS = \[/);assert.match(SRC,/const BADGE = \{/);
+});
+
+test('4b: bez onImportGpx nie ma przycisku Importuj GPX',async()=>{
+ const {mount,LibraryPanel}=setup();
+ const p=new LibraryPanel({mount,loaders:{routes:async()=>[]}});
+ await p.open();
+ assert.equal(byKey(p,'gpx'),undefined);
+ assert.ok(byKey(p,'plan'));
+ assert.equal(cls(p,'lp__actions lp__actions--single').length,1);
+});
+
+test('4b: sekcje mają nagłówki, własne puste teksty, a wyszukiwarka działa w obu',async()=>{
+ const {mount,LibraryPanel}=setup();
+ const p=new LibraryPanel({mount,sections:SECTIONS,showFilters:false,showBadges:false,
+  loaders:{routes:async()=>[S('account:1','Kungsleden','account'),S('device:2','Gnesta pętla','device'),S('account:3','Gnesta rower','account')]}});
+ await p.open();
+ assert.deepEqual(headers(p),['Na koncie','Na tym urządzeniu']);
+ const groups=cls(p,'lp__group');
+ assert.match(groups[0].textContent,/Kungsleden/);assert.match(groups[0].textContent,/Gnesta rower/);
+ assert.doesNotMatch(groups[0].textContent,/Gnesta pętla/);
+ assert.match(groups[1].textContent,/Gnesta pętla/);
+ p.state.query='gnesta';p.renderList();
+ assert.match(text(p),/Gnesta pętla/);assert.match(text(p),/Gnesta rower/);assert.doesNotMatch(text(p),/Kungsleden/);
+ p.state.query='kungs';p.renderList();
+ assert.match(cls(p,'lp__group')[1].textContent,/Brak wyników\./);
+ const q=new LibraryPanel({mount,sections:SECTIONS,loaders:{routes:async()=>[]}});
+ await q.open();
+ assert.match(text(q),/Brak tras na koncie\./);assert.match(text(q),/Brak tras w tej przeglądarce\./);
+});
+
+test('4b: komunikat sekcji (np. nieczytelne zapisy) jest widoczny także przy wyszukiwaniu',async()=>{
+ const {mount,LibraryPanel}=setup();
+ const msg='2 zapisów w tej przeglądarce nie da się odczytać. Nie zostały usunięte.';
+ const p=new LibraryPanel({mount,sections:SECTIONS,loaders:{routes:async()=>({items:[S('device:1','A','device')],notices:{device:msg}})}});
+ await p.open();
+ const n=cls(p,'lp__notice');
+ assert.equal(n.length,1);assert.equal(n[0].textContent,msg);assert.equal(n[0].attrs.role,'status');
+ assert.match(cls(p,'lp__group')[1].textContent,new RegExp(msg));
+ p.state.query='zzz';p.renderList();
+ assert.equal(cls(p,'lp__notice').length,1);
+});
+
+test('4b: spóźniony komunikat i lista po clear() lub nowszym refresh() nie zmieniają interfejsu',async()=>{
+ const {mount,LibraryPanel}=setup();
+ const calls=[];
+ const p=new LibraryPanel({mount,sections:SECTIONS,loaders:{routes:()=>{const d=deferred();calls.push(d);return d.promise;}}});
+ const opened=p.open();
+ p.clear();
+ calls[0].resolve({items:[S('account:1','Stara trasa konta A','account')],notices:{device:'Stary komunikat A'}});
+ await opened;await tick();
+ assert.doesNotMatch(text(p),/Stara trasa|Stary komunikat/);
+ assert.equal(cls(p,'lp__notice').length,0);
+ const r1=p.refresh();const r2=p.refresh();
+ calls[2].resolve({items:[S('account:2','Nowa B','account')]});
+ await r2;
+ calls[1].resolve({items:[S('account:3','Spóźniona','account')],notices:{device:'Spóźniony komunikat'}});
+ await r1;await tick();
+ assert.match(text(p),/Nowa B/);
+ assert.doesNotMatch(text(p),/Spóźnion/);
+ assert.equal(cls(p,'lp__notice').length,0);
+ p.clear();
+ assert.equal(p.state.notices.routes,undefined,'clear() usuwa komunikaty');
+});
+
+test('4b: niepoprawna sekcja lub komunikat to kontrolowany błąd, nie ciche pominięcie',async()=>{
+ for(const bad of [
+  [S('a','A','account'),{id:'b',name:'B'}],
+  [S('a','A','account'),S('b','B','inna')],
+  {items:[S('a','A','account')],notices:{inna:'x'}},
+  {items:[S('a','A','account')],notices:{device:42}},
+  {items:[S('a','A','account')],notices:{device:'  '}},
+  {items:[S('a','A','account')],notices:null},
+  {items:null},
+  {items:[null]}
+ ]){
+  const {mount,LibraryPanel}=setup();
+  const p=new LibraryPanel({mount,sections:SECTIONS,loaders:{routes:async()=>bad}});
+  await p.open();
+  assert.match(text(p),/Coś poszło nie tak/,JSON.stringify(bad));
+  assert.equal(p.state.data.routes,undefined);
+  assert.equal(cls(p,'lp__notice').length,0);
+ }
+});
+
+test('4b: Escape zamyka tylko panel (capture, stopPropagation), jeden onClose, IME ignorowane',async()=>{
+ const {doc,mount,LibraryPanel}=setup();
+ let closed=0;
+ const p=new LibraryPanel({mount,loaders:{routes:async()=>[]},onClose:()=>closed++});
+ await p.open();
+ assert.equal(doc.capture.keydown,true,'nasłuch w fazie capture');
+ const ime=doc.key('Escape',doc.activeElement,false,{isComposing:true});
+ assert.equal(p.root.hidden,false);assert.equal(ime.stopped,false);
+ const e=doc.key('Escape');
+ assert.equal(p.root.hidden,true);assert.equal(e.stopped,true);assert.equal(e.prevented,true);
+ assert.equal(closed,1);
+ assert.equal((doc.listeners.keydown||[]).length,0,'nasłuch usunięty z tą samą flagą capture');
+ p.close();
+ assert.equal(closed,1,'close() na zamkniętym panelu nic nie robi');
+ const after=doc.key('Escape');
+ assert.equal(after.stopped,false,'zamknięty panel nie blokuje Escape innych elementów');
+});
+
+// ---------- Etap 4b v2 ----------
+test('4b v2: pasek zakładek tylko przy co najmniej dwóch zakładkach; pojawia się automatycznie',async()=>{
+ const {mount,LibraryPanel}=setup();
+ const one=new LibraryPanel({mount,loaders:{routes:async()=>[]}});
+ await one.open();
+ assert.equal(cls(one,'lp__tabs').length,0,'jedna zakładka: brak paska');
+ const list=one.root.all().find(n=>n.attrs.id==='lp-list');
+ assert.equal(list.attrs.role,'region');assert.equal(list.attrs['aria-label'],'Trasy');
+ assert.equal(list.attrs['aria-labelledby'],undefined,'brak odwołania do nieistniejącej zakładki');
+ const two=new LibraryPanel({mount,loaders:{routes:async()=>[],points:async()=>[]}});
+ await two.open();
+ assert.equal(cls(two,'lp__tabs').length,1);
+ assert.deepEqual(tabsOf(two),['Trasy','Punkty']);
+ assert.equal(two.root.all().find(n=>n.attrs.id==='lp-list').attrs.role,'tabpanel');
+ const three=new LibraryPanel({mount,loaders:{routes:async()=>[],points:async()=>[],community:async()=>[]}});
+ assert.deepEqual(tabsOf(three),['Trasy','Punkty','Społeczność']);
+});
+
+test('4b v2: jedna zakładka – gdy trasa zniknęła, fokus zostaje w panelu (nie na body)',async()=>{
+ const {doc,mount,LibraryPanel}=setup();
+ const calls=[];
+ const p=new LibraryPanel({mount,loaders:{routes:()=>{const d=deferred();calls.push(d);return d.promise;}}});
+ const opening=p.open();calls[0].resolve([R('a','A')]);await opening;
+ byKey(p,'open-a').focus();
+ const r=p.refresh();calls[1].resolve([]);await r;
+ assert.ok(p.root.contains(doc.activeElement));
+ assert.notEqual(doc.activeElement,doc.body);
+});
+
+test('4b v2: syncedAt z odpowiedzi ustawiany tylko przy jej zatwierdzeniu; spóźniona starsza odpowiedź go nie cofa',async()=>{
+ const {mount,LibraryPanel}=setup();
+ const calls=[];
+ const p=new LibraryPanel({mount,user:{name:'A',syncedAt:null},loaders:{routes:()=>{const d=deferred();calls.push(d);return d.promise;}}});
+ const opening=p.open();
+ calls[0].resolve({items:[R('a','A')],syncedAt:1000});await opening;
+ assert.equal(p.o.user.syncedAt,1000);
+ // Dwa zapytania w tej samej sesji: nowsze kończy się pierwsze, starsze później.
+ const r1=p.refresh();const r2=p.refresh();
+ calls[2].resolve({items:[R('b','Nowsza')],syncedAt:3000});await r2;
+ assert.equal(p.o.user.syncedAt,3000);
+ calls[1].resolve({items:[R('c','Starsza')],syncedAt:2000});await r1;await tick();
+ assert.equal(p.o.user.syncedAt,3000,'starsza odpowiedź nie zmienia czasu synchronizacji');
+ assert.match(text(p),/Nowsza/);assert.doesNotMatch(text(p),/Starsza/);
+ // Po clear() spóźniona odpowiedź także nie ustawia czasu.
+ const r3=p.refresh();p.clear();
+ calls[3].resolve({items:[],syncedAt:9000});await r3;await tick();
+ assert.notEqual(p.o.user.syncedAt,9000);
+ // Błąd nie zmienia czasu, niepoprawny czas to błąd danych.
+ p.setUser({name:'A',syncedAt:3000});
+ const r4=p.refresh();calls[4].reject(new Error('offline'));await r4;
+ assert.equal(p.o.user.syncedAt,3000);
+ const r5=p.refresh();calls[5].resolve({items:[],syncedAt:'teraz'});await r5;
+ assert.match(text(p),/Coś poszło nie tak/);
+ assert.equal(p.o.user.syncedAt,3000);
+});
+
+test('4b v2: syncedAt === null nie pokazuje „Tryb offline”; brak syncedAt zachowuje dawny tekst',async()=>{
+ const {mount,LibraryPanel}=setup();
+ const p=new LibraryPanel({mount,user:{name:'A',syncedAt:null},loaders:{routes:async()=>[]}});
+ assert.equal(cls(p,'lp__sync')[0].textContent,'');
+ p.setUser({name:'A'});
+ assert.equal(cls(p,'lp__sync')[0].textContent,'Tryb offline');
+});
+
+test('4b v2: demo osadza dokładnie aktualny CSS i JS komponentu',()=>{
+ const demo=fs.readFileSync('library-b4.3/library-panel-demo.html','utf8');
+ assert.equal(demo.split(SRC).length-1,1,'JS komponentu w demo = library-panel.js');
+ assert.equal(demo.split(CSS).length-1,1,'CSS komponentu w demo = library-panel.css');
+ assert.ok(demo.includes("syncedAt === null"));
 });

@@ -46,6 +46,29 @@
 // - każdy element z loadera musi być obiektem z niepustym id (tekst lub liczba) i nazwą (tekst);
 //   niepoprawny element (np. null) daje kontrolowany komunikat błędu, nie błąd JavaScript;
 // - focus trap: gdy fokus jest poza otwartym panelem, Tab i Shift+Tab wracają do panelu.
+//
+// Etap 4b (integracja z aplikacją; nowe opcje są opcjonalne, domyślnie panel działa jak wcześniej):
+// - showFilters: false ukrywa filtry Wszystkie/Offline/W chmurze (kod filtrów zostaje);
+// - showBadges: false ukrywa plakietki miejsca zapisu na kartach (kod plakietek zostaje);
+// - sections: [{ id, title, empty }] dzieli listę tras na sekcje z nagłówkami; każdy element
+//   musi wtedy mieć pole section z jednym z tych id (inaczej to błąd danych, nie ciche pominięcie);
+//   wyszukiwarka działa we wszystkich sekcjach naraz;
+// - loader może zwrócić { items: [...], notices: { idSekcji: 'tekst' } }; komunikaty sekcji
+//   przechodzą tę samą kontrolę numeru zapytania i generacji co lista, więc spóźniona
+//   odpowiedź nie zmieni interfejsu;
+// - przycisk Importuj GPX jest ukryty, gdy nie podano onImportGpx;
+// - klawiatura jest obsługiwana w fazie przechwytywania (capture): Escape zamyka tylko panel
+//   i nie dociera do innych elementów aplikacji;
+// - close() na zamkniętym panelu nic nie robi (onClose nie wykonuje się drugi raz).
+// - user.syncedAt === null: nagłówek nie pokazuje jeszcze informacji o synchronizacji
+//   (zamiast mylącego „Tryb offline” podczas pierwszego pobierania).
+//
+// Etap 4b, wersja v2:
+// - pasek zakładek jest ukryty, gdy dostępna jest tylko jedna zakładka; przy dwóch i więcej
+//   pojawia się automatycznie (lista ma wtedy etykietę z nazwy zakładki);
+// - loader może zwrócić także syncedAt (czas pobrania). Panel ustawia go dopiero przy zatwierdzeniu
+//   odpowiedzi, po tej samej kontroli numeru zapytania i generacji co lista, więc spóźniona odpowiedź
+//   starszego zapytania (także w tej samej sesji) nie cofnie czasu synchronizacji.
 
 (function () {
   'use strict';
@@ -112,6 +135,13 @@
     return svg;
   }
 
+  // Komunikaty sekcji: brak (undefined) albo obiekt { idSekcji: niepusty tekst }.
+  function validNotices(n, sectionIds) {
+    if (n === undefined) return true;
+    if (!n || typeof n !== 'object' || Array.isArray(n)) return false;
+    return Object.keys(n).every((k) => sectionIds.includes(k) && typeof n[k] === 'string' && n[k].trim().length > 0);
+  }
+
   function ago(ts) {
     if (!ts) return 'Tryb offline';
     const m = Math.round((Date.now() - ts) / 60000);
@@ -125,7 +155,12 @@
       this.o = opts || {};
       this.o.user = this.o.user || {};
       this.o.loaders = this.o.loaders || {};
-      this.state = { tab: 'routes', filter: 'all', query: '', data: {}, loading: {}, errors: {} };
+      this.showFilters = this.o.showFilters !== false;
+      this.showBadges = this.o.showBadges !== false;
+      this.sections = Array.isArray(this.o.sections) && this.o.sections.length ? this.o.sections.map((x) => ({
+        id: String(x.id), title: String(x.title || ''), empty: String(x.empty || '')
+      })) : null;
+      this.state = { tab: 'routes', filter: 'all', query: '', data: {}, notices: {}, loading: {}, errors: {} };
       this.requests = {};   // numer ostatniego zapytania dla każdej zakładki
       this.generation = 0;  // zwiększany przez clear(); unieważnia wszystkie trwające zapytania
       this.awaitingRefresh = false; // po clear(): nic nie pobieramy, dopóki nie zostanie wywołane refresh()
@@ -177,7 +212,7 @@
       this.generation++;
       this.awaitingRefresh = true;
       const s = this.state;
-      s.data = {}; s.loading = {}; s.errors = {}; s.query = ''; s.filter = 'all';
+      s.data = {}; s.notices = {}; s.loading = {}; s.errors = {}; s.query = ''; s.filter = 'all';
       // Dane poprzedniego użytkownika z nagłówka: inicjał i informacja o synchronizacji.
       this.o.user = {};
       this.o.syncLabel = undefined;
@@ -187,7 +222,16 @@
     }
 
     handleKey(e) {
-      if (e.key === 'Escape') { this.close(); return; }
+      if (this.root.hidden) return;
+      if (e.key === 'Escape') {
+        if (e.isComposing) return;
+        // Escape zamyka tylko panel: nie przekazujemy go dalej do innych okien aplikacji.
+        e.preventDefault();
+        if (e.stopPropagation) e.stopPropagation();
+        if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+        this.close();
+        return;
+      }
       if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key) && e.target && e.target.getAttribute &&
           e.target.getAttribute('role') === 'tab') {
         const list = this.tabs(), i = Math.max(0, list.findIndex((t) => t.id === this.state.tab));
@@ -220,13 +264,14 @@
       this.root.focus({ preventScroll: true });
       this.root.classList.add('is-opening');
       requestAnimationFrame(() => this.root.classList.remove('is-opening'));
-      document.addEventListener('keydown', this.onKey);
+      document.addEventListener('keydown', this.onKey, true);
       if (!this.awaitingRefresh) await this.load(this.state.tab);
     }
 
     close() {
+      if (this.root.hidden) return;
       this.root.hidden = true;
-      document.removeEventListener('keydown', this.onKey);
+      document.removeEventListener('keydown', this.onKey, true);
       if (this.o.onClose) this.o.onClose();
       const r = this.returnFocus;
       if (r && r !== document.body && r.isConnected) r.focus({ preventScroll: true });
@@ -241,12 +286,24 @@
       delete s.errors[tab];
       s.loading[tab] = true;
       this.render();
-      let result, error = null;
+      let result, notices, syncedAt, error = null;
       try {
         result = loader ? await loader() : [];
+        // Postać rozszerzona: { items: [...], notices: { idSekcji: 'tekst' } }.
+        if (result && typeof result === 'object' && !Array.isArray(result) && Object.prototype.hasOwnProperty.call(result, 'items')) {
+          notices = result.notices;
+          syncedAt = result.syncedAt;
+          result = result.items;
+          if (syncedAt !== undefined && !(typeof syncedAt === 'number' && Number.isFinite(syncedAt))) throw new Error('Niepoprawny czas synchronizacji.');
+          const ids = tab === 'routes' && this.sections ? this.sections.map((x) => x.id) : [];
+          if (!validNotices(notices, ids)) throw new Error('Niepoprawne komunikaty sekcji.');
+        }
         // [] oznacza brak elementów; null, undefined i inne wartości to błąd danych.
         if (!Array.isArray(result)) throw new Error('Loader musi zwrócić tablicę.');
         if (!result.every(validItem)) throw new Error('Niepoprawny element listy (wymagane id i name).');
+        if (tab === 'routes' && this.sections && !result.every((it) => this.sections.some((x) => x.id === it.section))) {
+          throw new Error('Element listy bez poprawnej sekcji.');
+        }
       } catch (err) {
         error = err;
       }
@@ -256,9 +313,12 @@
       if (error) {
         console.error('Błąd ładowania:', tab, error);
         delete s.data[tab];  // nie zapisujemy pustej listy, ponowne wejście spróbuje jeszcze raz
+        delete s.notices[tab];
         s.errors[tab] = 'Nie udało się pobrać danych. Spróbuj ponownie.';
       } else {
         s.data[tab] = result;
+        s.notices[tab] = Object.assign({}, notices || {});
+        if (syncedAt !== undefined) this.o.user.syncedAt = syncedAt;
       }
       this.render();
     }
@@ -324,7 +384,7 @@
       const { tab, filter, query, data } = this.state;
       const q = query.trim().toLowerCase();
       return (data[tab] || []).filter((it) => {
-        if (tab === 'routes' && filter !== 'all' && it.where !== filter && it.where !== 'both') return false;
+        if (tab === 'routes' && this.showFilters && filter !== 'all' && it.where !== filter && it.where !== 'both') return false;
         return !q || String(it.name || '').toLowerCase().includes(q);
       });
     }
@@ -335,7 +395,8 @@
       const all = s.data[s.tab] || [];
       const snap = this.focusSnapshot();
       const name = (typeof this.o.user.name === 'string' && this.o.user.name.trim()) || '?';
-      const syncText = this.userCleared ? '' : (this.o.syncLabel || ago(this.o.user.syncedAt));
+      // syncedAt: null oznacza „jeszcze nie zsynchronizowano” (np. trwa pierwsze pobranie): bez tekstu.
+      const syncText = this.userCleared || (!this.o.syncLabel && this.o.user.syncedAt === null) ? '' : (this.o.syncLabel || ago(this.o.user.syncedAt));
 
       const head = el('header', { class: 'lp__head' }, [
         el('div', { class: 'lp__avatar', text: name[0].toUpperCase(), 'aria-hidden': 'true' }),
@@ -346,7 +407,8 @@
         el('button', { class: 'lp__close', 'aria-label': 'Zamknij', text: '✕', focusKey: 'close', onclick: () => this.close() })
       ]);
 
-      const tabs = el('div', { class: 'lp__tabs', role: 'tablist' }, this.tabs().map((t) =>
+      const available = this.tabs();
+      const tabs = available.length < 2 ? null : el('div', { class: 'lp__tabs', role: 'tablist' }, available.map((t) =>
         el('button', {
           class: 'lp__tab', role: 'tab', id: 'lp-tab-' + t.id, focusKey: 'tab-' + t.id,
           'aria-selected': String(t.id === s.tab), 'aria-controls': 'lp-list',
@@ -361,9 +423,9 @@
         oninput: (e) => { s.query = e.target.value; this.renderList(); }
       });
 
-      const nodes = [head, tabs, search];
+      const nodes = tabs ? [head, tabs, search] : [head, search];
 
-      if (s.tab === 'routes') {
+      if (s.tab === 'routes' && this.showFilters) {
         const count = (f) => f === 'all' ? all.length : all.filter((r) => r.where === f || r.where === 'both').length;
         nodes.push(el('div', { class: 'lp__chips' }, FILTERS.map((f) =>
           el('button', {
@@ -374,12 +436,17 @@
         )));
       }
 
-      this.listEl = el('div', { class: 'lp__list', id: 'lp-list', role: 'tabpanel', 'aria-labelledby': 'lp-tab-' + s.tab });
+      this.listEl = tabs
+        ? el('div', { class: 'lp__list', id: 'lp-list', role: 'tabpanel', 'aria-labelledby': 'lp-tab-' + s.tab })
+        : el('div', { class: 'lp__list', id: 'lp-list', role: 'region', 'aria-label': tab.label });
       nodes.push(this.listEl);
-      if (s.tab === 'routes') nodes.push(el('div', { class: 'lp__actions' }, [
-        el('button', { class: 'lp__btn lp__btn--primary', text: 'Zaplanuj trasę', focusKey: 'plan', onclick: () => this.o.onPlan && this.o.onPlan() }),
-        el('button', { class: 'lp__btn', text: 'Importuj GPX', focusKey: 'gpx', onclick: () => this.o.onImportGpx && this.o.onImportGpx() })
-      ]));
+      if (s.tab === 'routes') {
+        const gpx = typeof this.o.onImportGpx === 'function';
+        nodes.push(el('div', { class: gpx ? 'lp__actions' : 'lp__actions lp__actions--single' }, [
+          el('button', { class: 'lp__btn lp__btn--primary', text: 'Zaplanuj trasę', focusKey: 'plan', onclick: () => this.o.onPlan && this.o.onPlan() }),
+          gpx ? el('button', { class: 'lp__btn', text: 'Importuj GPX', focusKey: 'gpx', onclick: () => this.o.onImportGpx() }) : ''
+        ]));
+      }
 
       this.root.replaceChildren(...nodes);
       this.renderList(true);
@@ -405,6 +472,8 @@
       } else if (!s.data[s.tab]) {
         // Dane nie zostały jeszcze pobrane (np. po clear()). Nie pokazujemy fałszywego pustego stanu.
         out.push(el('div', { class: 'lp__empty', 'aria-hidden': 'true' }));
+      } else if (s.tab === 'routes' && this.sections) {
+        this.sections.forEach((sec) => out.push(this.section(sec, items)));
       } else if (!items.length) {
         const filtered = (s.data[s.tab] || []).length > 0;
         out.push(el('div', { class: 'lp__empty' }, [
@@ -418,6 +487,19 @@
       if (!skipFocus) this.restoreFocus(snap);
     }
 
+    // Sekcja listy tras: nagłówek, komunikat (np. o nieczytelnych zapisach) i karty albo tekst pusty.
+    section(sec, items) {
+      const s = this.state;
+      const own = items.filter((it) => it.section === sec.id);
+      const notice = (s.notices[s.tab] || {})[sec.id];
+      const headId = 'lp-section-' + sec.id;
+      const body = [el('h3', { class: 'lp__section', id: headId, text: sec.title })];
+      if (notice) body.push(el('p', { class: 'lp__notice', role: 'status', text: notice }));
+      if (own.length) own.forEach((it) => body.push(this.card(it)));
+      else body.push(el('p', { class: 'lp__section-empty', text: s.query.trim() ? 'Brak wyników.' : sec.empty }));
+      return el('div', { class: 'lp__group', role: 'group', 'aria-labelledby': headId }, body);
+    }
+
     card(it) {
       const meta = [];
       if (Number.isFinite(it.distanceKm)) meta.push(it.distanceKm.toLocaleString('pl-PL', { maximumFractionDigits: 1 }) + ' km');
@@ -429,7 +511,7 @@
         el('div', { class: 'lp__info' }, [
           el('p', { class: 'lp__name', text: String(it.name || '') }),
           el('p', { class: 'lp__meta', text: meta.join(' · ') }),
-          BADGE[it.where] ? el('p', { class: 'lp__badge', text: BADGE[it.where] }) : ''
+          this.showBadges && BADGE[it.where] ? el('p', { class: 'lp__badge', text: BADGE[it.where] }) : ''
         ]),
         el('button', {
           class: 'lp__more', 'aria-label': 'Otwórz ' + String(it.name || ''), text: '›', focusKey: 'open-' + String(it.id),

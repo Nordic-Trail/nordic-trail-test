@@ -302,9 +302,14 @@ test('UI19 publish saves the existing place then submits it; no success dialog o
 
 test('UI20 one shared library contains routes and own points, community stays separate',()=>{
  const library=login.slice(login.indexOf('<section class="card" id="nt-library-panel">'),login.indexOf('<section class="card" id="public-points-panel">'));
- assert.ok(library.includes('id="nt-library-routes-details"'));
- assert.ok(library.includes('id="nt-library-local-btn"'));
- assert.ok(library.includes('id="nt-library-account-btn"'));
+ // Etap 4b v2: „Moje trasy” to jeden przycisk, który bezpośrednio otwiera panel B4.3
+ // (sekcje „Na koncie” i „Na tym urządzeniu”), bez dodatkowego poziomu rozwijania.
+ assert.doesNotMatch(login,/id="nt-library-routes-details"/);
+ assert.match(library,/<button type="button" id="nt-library-open-btn"[^>]*aria-haspopup="dialog"[^>]*>Moje trasy<\/button>/);
+ assert.ok(library.indexOf('id="nt-library-open-btn"')<library.indexOf('id="nt-my-points-details"'),'Moje trasy przed Moimi punktami');
+ assert.doesNotMatch(login,/id="nt-library-local-btn"|id="nt-library-account-btn"/);
+ assert.match(login,/el\('nt-library-open-btn'\)\.addEventListener\('click',\(\)=>\{[\s\S]{0,200}libraryUi\.open\(\)/);
+ assert.match(login,/<div id="nt-library-layer" hidden><\/div>/);
  assert.ok(library.includes('id="nt-my-points-details"'));
  assert.doesNotMatch(login,/id="jump-mine-btn"|id="nt-main-library-btn"/);
  assert.match(login,/el\('nt-library-details'\)\.open=true;\s*el\('nt-my-points-details'\)\.open=true;/);

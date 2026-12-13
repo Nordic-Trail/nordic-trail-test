@@ -1,0 +1,149 @@
+/* NORDIC TRAIL — panel „Moje trasy” (B4.3) w aplikacji UI22 (etap 4b).
+ *
+ * Moduł tylko wyświetla dane. Nie zapisuje, nie usuwa i nie przenosi tras.
+ * - Dane: NTLibraryData.load() (etap 4a). Trasy z konta i z tej przeglądarki są w osobnych
+ *   sekcjach „Na koncie” i „Na tym urządzeniu”. Trasy lokalne nie mają właściciela.
+ * - Panel otwiera się tylko dla zalogowanego konta; bez konta pokazuje się okno logowania.
+ * - Każde otwarcie panelu pobiera dane od nowa (uwzględnia zmiany zrobione w planerze).
+ * - Sesja: session() zwraca { owner, generation }. Aplikacja zwiększa generację przy każdej zmianie
+ *   konta (także A → B → A) i wywołuje sessionChanged(). Panel natychmiast czyści dane, a spóźniona
+ *   odpowiedź (lista, komunikat o nieczytelnych zapisach, czas synchronizacji) nie zmienia interfejsu.
+ * - Tło aplikacji jest nieaktywne (inert) i nieprzewijane, dopóki panel jest otwarty. Po zamknięciu
+ *   wracają dokładnie poprzednie ustawienia oraz fokus na przycisku, który otworzył panel.
+ * - Mapa pod panelem pozostaje czytelna: tło przyciemnione bardzo lekko.
+ * - Etap 4b: kliknięcie trasy otwiera w planerze dotychczasową listę tras odpowiedniego miejsca zapisu
+ *   (konto lub przeglądarka). Bezpośrednie otwieranie trasy będzie w etapie 4c.
+ */
+(function (root) {
+  'use strict';
+
+  const SECTIONS = Object.freeze([
+    Object.freeze({ id: 'account', title: 'Na koncie', empty: 'Brak tras na koncie.' }),
+    Object.freeze({ id: 'device', title: 'Na tym urządzeniu', empty: 'Brak tras w tej przeglądarce.' })
+  ]);
+
+  // Ostrzeżenie o wpisach archiwum lokalnego, których nie da się pokazać. Archiwum nie jest zmieniane.
+  function invalidNotice(count) {
+    if (!Number.isInteger(count) || count < 1) return null;
+    return 'Nie da się odczytać ' + (count === 1 ? '1 zapisu' : count + ' zapisów') +
+      ' w tej przeglądarce. Niczego nie usunięto.';
+  }
+
+  function create(o) {
+    const Data = root.NTLibraryData, Panel = root.LibraryPanel;
+    const Trip = root.NordicIntegratedTrip, Routing = root.NordicRoutingCore;
+    if (!Data || !Panel || !Trip || !Routing || !o || !o.layer || !o.opener || typeof o.session !== 'function') {
+      throw new Error('LIBRARY_DEPENDENCIES');
+    }
+    const data = Data.createLibraryData({ unpack: Trip.unpack, displaySegments: Routing.displaySegments });
+    const layer = o.layer, doc = layer.ownerDocument, body = doc.body;
+    const backdrop = doc.createElement('div');
+    backdrop.className = 'nt-library-backdrop';
+    backdrop.setAttribute('aria-hidden', 'true');
+    const mount = doc.createElement('div');
+    mount.className = 'nt-library-mount';
+    layer.replaceChildren(backdrop, mount);
+    layer.hidden = true;
+
+    let inerted = [], oldOverflow = '';
+
+    const panel = new Panel({
+      mount,
+      title: 'Moje trasy',
+      mapTone: 'light',
+      showFilters: false,
+      showBadges: false,
+      sections: SECTIONS,
+      loaders: { routes: loadRoutes },
+      onOpenRoute(item) {
+        const section = item && item.source === 'account' ? 'account' : 'local';
+        panel.close();
+        if (typeof o.openPlannerLibrary === 'function') o.openPlannerLibrary(section);
+      },
+      onPlan() {
+        panel.close();
+        if (typeof o.openPlanner === 'function') o.openPlanner();
+      },
+      onClose: restoreBackground
+    });
+
+    async function loadRoutes() {
+      const panelGeneration = panel.generation;
+      const start = o.session();
+      const result = await data.load({
+        library: typeof o.library === 'function' ? o.library() : null,
+        session: o.session,
+        storage: typeof o.storage === 'function' ? o.storage() : null
+      });
+      const now = o.session();
+      // Adapter odrzuca już odpowiedź po zmianie konta; tu dodatkowo pilnujemy generacji panelu.
+      if (panel.generation !== panelGeneration || !now || now.generation !== start.generation || now.owner !== result.owner) {
+        const e = new Error('ACCOUNT_CHANGED'); e.code = 'ACCOUNT_CHANGED'; throw e;
+      }
+      const items = result.account.map((it) => Object.assign({}, it, { section: 'account' }))
+        .concat(result.device.map((it) => Object.assign({}, it, { section: 'device' })));
+      const notices = {};
+      const warning = invalidNotice(result.deviceInvalid);
+      if (warning) notices.device = warning;
+      // Czas synchronizacji ustawia panel dopiero po zatwierdzeniu tej odpowiedzi (numer zapytania i generacja).
+      return { items, notices, syncedAt: Date.now() };
+    }
+
+    function hideBackground() {
+      inerted = [];
+      for (const node of [...body.children]) {
+        if (node === layer || node.tagName === 'SCRIPT' || node.tagName === 'STYLE' || node.inert) continue;
+        node.inert = true;
+        inerted.push(node);
+      }
+      oldOverflow = body.style.overflow;
+      body.style.overflow = 'hidden';
+    }
+
+    // Wywoływane przez panel przy zamknięciu, zanim fokus wróci na przycisk otwierający.
+    function restoreBackground() {
+      for (const node of inerted) node.inert = false;
+      inerted = [];
+      body.style.overflow = oldOverflow;
+      oldOverflow = '';
+      layer.hidden = true;
+      if (o.opener) o.opener.setAttribute('aria-expanded', 'false');
+    }
+
+    function open() {
+      const s = o.session();
+      if (!s || !s.owner) {
+        if (typeof o.requestLogin === 'function') o.requestLogin();
+        return false;
+      }
+      if (!layer.hidden) return true;
+      layer.hidden = false;
+      panel.setUser({ name: typeof o.initial === 'function' ? o.initial() : '', syncedAt: null });
+      panel.refresh();      // zawsze świeże dane przy otwarciu (zmiany z planera)
+      panel.open();         // zapamiętuje przycisk otwierający jako miejsce powrotu fokusu
+      hideBackground();
+      o.opener.setAttribute('aria-expanded', 'true');
+      return true;
+    }
+
+    function close() { panel.close(); }
+
+    // Wywoływane przez aplikację po każdej zmianie konta (po zwiększeniu generacji sesji).
+    function sessionChanged() {
+      panel.clear();
+      const s = o.session();
+      if (!s || !s.owner) { panel.close(); return; }
+      if (!layer.hidden) {
+        panel.setUser({ name: typeof o.initial === 'function' ? o.initial() : '', syncedAt: null });
+        panel.refresh();
+      }
+    }
+
+    backdrop.addEventListener('click', close);
+    o.opener.setAttribute('aria-expanded', 'false');
+
+    return Object.freeze({ open, close, sessionChanged, isOpen: () => !layer.hidden, panel });
+  }
+
+  root.NTLibraryIntegration = Object.freeze({ create, SECTIONS, invalidNotice });
+})(typeof globalThis !== 'undefined' ? globalThis : this);
