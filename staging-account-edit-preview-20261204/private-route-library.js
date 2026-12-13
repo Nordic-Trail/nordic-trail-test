@@ -92,7 +92,20 @@ function createRouteLibrary(getContext){
   if(saved.revision===revision||canonical(saved.item)!==canonical(item))fail('INVALID_RESPONSE');
   return saved;
  }
- return Object.freeze({list,save,get,getVersioned,update});
+ async function remove(expected,id,revision){
+  if(typeof id!=='string'||!id||id.length>100)fail('INVALID_ROUTE');
+  if(!validRevision(revision))fail('INVALID_REVISION');
+  const c=await verified(expected);
+  same(c,expected);
+  const result=await c.db.from('saved_routes').delete().eq('user_id',expected).eq('route_id',id).eq('revision',revision).select('route_id');
+  same(c,expected);
+  if(result.error)throw result.error;
+  if(!Array.isArray(result.data))fail('INVALID_RESPONSE');
+  if(!result.data.length)fail('ROUTE_VERSION_CONFLICT');
+  if(result.data.length!==1||result.data[0].route_id!==id)fail('INVALID_RESPONSE');
+  return {status:'deleted',id};
+ }
+ return Object.freeze({list,save,get,getVersioned,update,remove});
 }
 if(typeof module==='object'&&module.exports)module.exports=createRouteLibrary;
 else root.NTCreateRouteLibrary=createRouteLibrary;
