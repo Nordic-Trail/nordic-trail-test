@@ -124,7 +124,8 @@ test('4e: commitAccountRoute() zapisuje przez NTSessionRouteLibrary.bind(owner),
  assert.ok(body.indexOf('if(!bridge)')<body.indexOf('accountSaving=true'),'bez adaptera: nic nie jest wysyłane');
  const html=read(DIR+'index.html');
  assert.ok(html.includes('window.NTSessionRouteLibrary=Object.freeze({'));
- assert.ok(html.includes('return lib?Object.freeze({save:lib.save,update:lib.update,getVersioned:lib.getVersioned}):null;'),'tylko save, update, getVersioned');
+ // Etap 5: most udostępnia też warunkowe remove (z revision) dla „Usuń z konta”.
+ assert.ok(html.includes('return lib?Object.freeze({save:lib.save,update:lib.update,getVersioned:lib.getVersioned,remove:lib.remove}):null;'),'tylko save, update, getVersioned, remove');
  const save=read(DIR+'account-route-save.js');
  assert.ok(save.includes('const library = sessionLibrary(o, owner);'),'saver 4d używa wspólnej funkcji');
  assert.equal((save.match(/o\.createLibrary\(/g)||[]).length,1,'jedno miejsce tworzenia adaptera (bez powielania)');

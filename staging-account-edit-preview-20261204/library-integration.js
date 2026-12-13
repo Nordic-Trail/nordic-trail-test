@@ -18,6 +18,9 @@
  *   aplikacja podała saveRouteToAccount). Trasa już zapisana na koncie (to samo ID i treść albo kopia K2)
  *   ma zamiast przycisku napis „Zapisana na koncie”. Zapis wykonuje aplikacja (account-route-save.js);
  *   wynik jest pokazywany tylko wtedy, gdy konto i generacja sesji są te same co w chwili kliknięcia.
+ * - Etap 5: „Usuń z konta” na kartach sekcji „Na koncie” (tylko zalogowane konto, tylko gdy aplikacja podała
+ *   removeRouteFromAccount). Usuwanie wykonuje aplikacja (account-route-remove.js): bind(), revision ze świeżego
+ *   odczytu, potwierdzenie. Wynik – jak przy zapisie – tylko w tej samej sesji; potem lista jest odświeżana.
  */
 (function (root) {
   'use strict';
@@ -44,6 +47,7 @@
     const data = Data.createLibraryData({ unpack: Trip.unpack, displaySegments: Routing.displaySegments,
       copyFor: Integrity && typeof Integrity.copyFor === 'function' ? Integrity.copyFor : undefined });
     const canSave = typeof o.saveRouteToAccount === 'function';
+    const canRemove = typeof o.removeRouteFromAccount === 'function';
     const layer = o.layer, doc = layer.ownerDocument, body = doc.body;
     const backdrop = doc.createElement('div');
     backdrop.className = 'nt-library-backdrop';
@@ -63,26 +67,34 @@
       showBadges: false,
       sections: SECTIONS,
       loaders: { routes: loadRoutes },
-      routeAction: canSave ? {
-        label: 'Zapisz na koncie',
-        busyLabel: 'Zapisywanie…',
+      routeAction: canSave || canRemove ? {
+        label: (item) => item && item.section === 'account' ? 'Usuń z konta' : 'Zapisz na koncie',
+        busyLabel: (item) => item && item.section === 'account' ? 'Usuwanie…' : 'Zapisywanie…',
         doneLabel: 'Zapisana na koncie',
         state(item) {
           const s = o.session();
-          if (!item || item.section !== 'device' || !s || !s.owner) return null;
+          if (!item || !s || !s.owner) return null;
+          if (item.section === 'account') return canRemove ? 'action' : null;
+          if (item.section !== 'device' || !canSave) return null;
           return item.accountCopy === 'same' || item.accountCopy === 'copy' ? 'done' : 'action';
         },
         async run(item) {
           const start = o.session();
-          if (!item || item.section !== 'device' || !start || !start.owner) return { silent: true };
+          const account = !!item && item.section === 'account';
+          if (!item || (!account && item.section !== 'device') || !start || !start.owner) return { silent: true };
+          if (account ? !canRemove : !canSave) return { silent: true };
           let res;
-          try { res = await o.saveRouteToAccount(item.routeId); } catch (_) { res = null; }
+          try { res = await (account ? o.removeRouteFromAccount(item.routeId) : o.saveRouteToAccount(item.routeId)); } catch (_) { res = null; }
           const now = o.session();
           // Zmiana konta (także A → B → A) w trakcie zapisu: bez komunikatu i bez odświeżania.
           if (!now || now.owner !== start.owner || now.generation !== start.generation) return { silent: true };
-          if (!res || typeof res !== 'object') return { message: 'Nie potwierdzono zapisu na koncie. Trasa w tej przeglądarce pozostała bez zmian.', error: true };
+          if (!res || typeof res !== 'object') {
+            return account ? { message: 'Nie udało się potwierdzić usunięcia. Odśwież listę, aby sprawdzić stan.', error: true, refresh: true }
+              : { message: 'Nie potwierdzono zapisu na koncie. Trasa w tej przeglądarce pozostała bez zmian.', error: true };
+          }
           if (res.silent) return { silent: true };
-          return { message: res.message, error: !!res.error, refresh: !res.error || res.status === 'copy_conflict' };
+          // Usuwanie: lista jest odświeżana po każdym wyniku (także konflikt, brak trasy, błąd), aby pokazać stan konta.
+          return { message: res.message, error: !!res.error, refresh: account ? res.status !== 'cancelled' : (!res.error || res.status === 'copy_conflict') };
         }
       } : undefined,
       onOpenRoute(item) {

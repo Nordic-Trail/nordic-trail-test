@@ -77,6 +77,9 @@
 //   (drugie kliknięcie nic nie robi). Komunikat pojawia się pod nagłówkiem sekcji karty (role=status,
 //   przy błędzie role=alert). Odpowiedź po clear() (zmiana konta) jest ignorowana. Fokus wraca na przycisk
 //   akcji, a gdy go już nie ma (np. trasa jest już zapisana), na przycisk otwarcia tej samej karty.
+//
+// Etap 5: label i busyLabel mogą być też funkcją karty: (item) => tekst (np. inna akcja w każdej sekcji).
+//   Gdy karta znika po akcji (np. usunięta trasa), fokus trafia na sąsiednią kartę, zakładkę albo panel.
 
 (function () {
   'use strict';
@@ -393,7 +396,10 @@
       }
       const key = active.dataset.lpFocus || null;
       const cards = [...this.root.querySelectorAll('[data-lp-focus]')].filter((n) => n.dataset.lpFocus.indexOf('open-') === 0);
-      return { inside: true, key, index: cards.indexOf(active) };
+      let index = cards.indexOf(active);
+      // Fokus na przycisku akcji: pozycja jego karty (gdy karta zniknie, np. po usunięciu, fokus trafi na sąsiednią).
+      if (index < 0 && key && key.indexOf('action-') === 0) index = cards.findIndex((n) => n.dataset.lpFocus === 'open-' + key.slice(7));
+      return { inside: true, key, index };
     }
 
     // Odtwarza fokus po przerysowaniu. Gdy elementu już nie ma, wybiera logiczny zamiennik w panelu:
@@ -563,13 +569,14 @@
       try { state = ra.state(it); } catch (_) { state = null; }
       if (state === 'done') return ra.doneLabel ? el('p', { class: 'lp__done', text: String(ra.doneLabel) }) : '';
       if (state !== 'action') return '';
-      const busy = this.actionBusy.has(String(it.id)), label = String(ra.label || 'Wykonaj');
+      const text = (v, fallback) => { let x = v; if (typeof x === 'function') { try { x = x(it); } catch (_) { x = ''; } } return x ? String(x) : fallback; };
+      const busy = this.actionBusy.has(String(it.id)), label = text(ra.label, 'Wykonaj');
       return el('button', {
         class: 'lp__action', type: 'button', focusKey: 'action-' + String(it.id),
         // aria-disabled zamiast disabled: zablokowany przycisk zachowuje fokus (disabled by go zgubił).
         'aria-label': label + ': ' + String(it.name || ''), 'aria-busy': busy ? 'true' : null,
         'aria-disabled': busy ? 'true' : null,
-        text: busy ? String(ra.busyLabel || label) : label,
+        text: busy ? text(ra.busyLabel, label) : label,
         onclick: () => this.runAction(it)
       });
     }

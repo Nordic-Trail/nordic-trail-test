@@ -38,7 +38,8 @@ const FAKE_SUPABASE = `(function(){
  const S=window.__ntFake={user:null,listeners:[],routes:{},holds:[],holdOwners:new Set(),writes:[],listCalls:[],
   getCalls:[],getHolds:[],holdGet:false,updates:[],allowUpdate:false,revs:{},revCounter:1,
   allowInsert:false,inserts:[],holdInsert:false,insertHolds:[],loseInsert:0,holdUser:false,userHolds:[],userCalls:0,
-  holdUpdate:false,updateHolds:[]};
+  holdUpdate:false,updateHolds:[],allowDelete:false,deletes:[],holdDelete:false,deleteHolds:[]};
+ S.releaseDelete=()=>{const h=S.deleteHolds.splice(0);for(const r of h)r();};
  S.releaseUpdate=()=>{const h=S.updateHolds.splice(0);for(const r of h)r();};
  S.releaseInsert=()=>{const h=S.insertHolds.splice(0);for(const r of h)r();};
  S.releaseUser=()=>{const h=S.userHolds.splice(0);for(const r of h)r();};
@@ -100,6 +101,15 @@ const FAKE_SUPABASE = `(function(){
    list.push(p.item);
    if(S.loseInsert>0){S.loseInsert--;return {data:null,error:{message:'test: utracona odpowiedź'}};}
    return {data:null,error:null};
+  }
+  if(st.table==='saved_routes'&&st.op==='delete'&&S.allowDelete){
+   // Etap 5: DELETE warunkowy (revision), wyłącznie w makiecie. holdDelete: odpowiedź wstrzymana PO wykonaniu w bazie.
+   const owner=st.f.user_id,id=st.f.route_id,list=S.routes[owner]||[],i=list.findIndex(item=>item.id===id);
+   S.deletes.push({owner,id,revision:st.f.revision,user:S.user&&S.user.id});
+   let data=[];
+   if(i>=0&&S.rev(owner,id)===st.f.revision){list.splice(i,1);data=[{route_id:id}];}
+   if(S.holdDelete)await new Promise(r=>S.deleteHolds.push(r));
+   return {data,error:null};
   }
   if(st.op!=='select')return {data:null,error:{message:'test: tylko odczyt'}};
   return {data:st.single?null:[],error:null};

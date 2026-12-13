@@ -80,7 +80,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
   await check('1. przycisk tylko na kartach „Na tym urządzeniu”; karty z konta bez akcji', async () => {
     assert.equal(await action(page, 'Gnesta pętla').count(), 1);
-    assert.equal(await page.locator(L + '[aria-labelledby="lp-section-account"] .lp__action').count(), 0);
+    // Etap 5: karty „Na koncie” mają wyłącznie „Usuń z konta”, nigdy „Zapisz na koncie”.
+    assert.equal(await page.locator(L + '[aria-labelledby="lp-section-account"] .lp__action[aria-label^="Zapisz na koncie"]').count(), 0);
     assert.equal(await page.locator(L + '[aria-labelledby="lp-section-account"] .lp__done').count(), 0);
     assert.deepEqual((await cardOf(page, 'Tyresta')).action, 'Zapisz na koncie', 'inna wersja na koncie: przycisk');
   });

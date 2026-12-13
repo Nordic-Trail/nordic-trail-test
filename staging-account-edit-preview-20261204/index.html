@@ -752,9 +752,10 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
 <script src="../staging-trips-integrated/integration-model.js"></script>
 <script src="./route-integrity.js?v=4d"></script>
 <script src="./account-route-save.js?v=4e"></script>
+<script src="./account-route-remove.js?v=5"></script>
 <script src="./library-adapter.js?v=4d"></script>
-<script src="../library-b4.3/library-panel.js?v=4d"></script>
-<script src="./library-integration.js?v=4d"></script>
+<script src="../library-b4.3/library-panel.js?v=5"></script>
+<script src="./library-integration.js?v=5"></script>
 <script>
 'use strict';
 (function(){
@@ -842,9 +843,22 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
     bind(expectedOwner){
       if(!window.NTAccountRouteSave?.sessionLibrary||!window.NTCreateRouteLibrary)return null;
       const lib=window.NTAccountRouteSave.sessionLibrary({createLibrary:getContext=>window.NTCreateRouteLibrary(getContext),context:()=>({db,userId:activeUser?.id||null}),session:librarySessionState},expectedOwner);
-      return lib?Object.freeze({save:lib.save,update:lib.update,getVersioned:lib.getVersioned}):null;
+      return lib?Object.freeze({save:lib.save,update:lib.update,getVersioned:lib.getVersioned,remove:lib.remove}):null;
     }
   });
+  // Etap 5: „Usuń z konta” – adapter związany z sesją (bind), revision ze świeżego odczytu, potwierdzenie użytkownika.
+  let routeRemover=null;
+  try{
+    if(window.NTAccountRouteRemove&&window.NTRouteIntegrity&&window.NTLibraryData){
+      routeRemover=window.NTAccountRouteRemove.create({
+        bind:owner=>window.NTSessionRouteLibrary.bind(owner),
+        session:librarySessionState,
+        readArchive:()=>window.NTLibraryData.readLocalArchive(window.localStorage),
+        integrity:window.NTRouteIntegrity,
+        confirm:text=>window.confirm(text)
+      });
+    }
+  }catch(_){routeRemover=null;}
   // 4d v2: ten sam mechanizm zapisu dla starej listy tras w planerze (bez globalnego adaptera bez kontroli generacji).
   window.NTLocalRouteAccountSave=Object.freeze({
     save:(routeId,options)=>routeSaver?routeSaver.save(routeId,options):Promise.resolve({status:'error',message:'Nie potwierdzono zapisu na koncie. Trasa w tej przeglądarce pozostała bez zmian.',error:true})
@@ -861,7 +875,8 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
         openPlannerLibrary:section=>window.NTPlannerLibraryEntry?.open(section),
         openPlannerRoute:request=>window.NTPlannerLibraryEntry?.openRoute(request),
         openPlanner:()=>window.NTPlannerLibraryEntry?.plan(),
-        saveRouteToAccount:routeSaver?(routeId=>routeSaver.save(routeId)):undefined
+        saveRouteToAccount:routeSaver?(routeId=>routeSaver.save(routeId)):undefined,
+        removeRouteFromAccount:routeRemover?(routeId=>routeRemover.remove(routeId)):undefined
       });
     }
   }catch(_){libraryUi=null;}
