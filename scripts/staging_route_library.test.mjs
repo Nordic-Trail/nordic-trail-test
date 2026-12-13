@@ -25,7 +25,7 @@ function fakeDb({user=A,userError=null,respond=()=>({data:null,error:null}),onQu
    const q={table,ops:[]};
    queries.push(q);
    const b={};
-   for(const m of ['select','eq','order','range','maybeSingle','insert','update'])
+   for(const m of ['select','eq','order','range','maybeSingle','insert','update','delete'])
     b[m]=(...args)=>{q.ops.push([m,...args]);return b;};
    b.then=(ok,fail)=>Promise.resolve().then(()=>{onQuery?.(q);return respond(q);}).then(ok,fail);
    return b;
@@ -165,5 +165,44 @@ test('update: podejrzana odpowiedź serwera jest odrzucana',async()=>{
 test('adapter jest zamrożony i nie udostępnia nieznanych metod',()=>{
  const lib=createRouteLibrary(()=>null);
  assert.ok(Object.isFrozen(lib));
- assert.deepEqual(Object.keys(lib).sort(),['get','getVersioned','list','save','update']);
+ assert.deepEqual(Object.keys(lib).sort(),['get','getVersioned','list','remove','save','update']);
+});
+
+test('remove: walidacja ID i revision przed zapytaniem',async()=>{
+ const {db,queries}=fakeDb();
+ const lib=createRouteLibrary(()=>({db,userId:A}));
+ for(const id of ['',null,'x'.repeat(101)])await assert.rejects(lib.remove(A,id,REV1),code('INVALID_ROUTE'));
+ await assert.rejects(lib.remove(A,'r1','zly'),code('INVALID_REVISION'));
+ assert.equal(queries.length,0);
+});
+test('remove: właściciel, ID i revision w jednej operacji, potwierdzony wynik',async()=>{
+ const {db,queries}=fakeDb({respond:()=>({data:[{route_id:'r1'}],error:null})});
+ const lib=createRouteLibrary(()=>({db,userId:A}));
+ assert.deepEqual(await lib.remove(A,'r1',REV1),{status:'deleted',id:'r1'});
+ assert.equal(queries.length,1);
+ assert.equal(queries[0].table,'saved_routes');
+ assert.deepEqual(queries[0].ops,[['delete'],['eq','user_id',A],['eq','route_id','r1'],['eq','revision',REV1],['select','route_id']]);
+});
+test('remove: brak rekordu to konflikt, bez ponawiania operacji',async()=>{
+ const {db,queries}=fakeDb({respond:()=>({data:[],error:null})});
+ await assert.rejects(createRouteLibrary(()=>({db,userId:A})).remove(A,'r1',REV1),code('ROUTE_VERSION_CONFLICT'));
+ assert.equal(queries.length,1);
+});
+test('remove: zmiana konta przed i podczas zapytania',async()=>{
+ let ctx;
+ const {db,queries}=fakeDb({respond:()=>({data:[{route_id:'r1'}],error:null}),onQuery:()=>{ctx={db,userId:B};}});
+ ctx={db,userId:B};
+ const lib=createRouteLibrary(()=>ctx);
+ await assert.rejects(lib.remove(A,'r1',REV1),code('ACCOUNT_CHANGED'));
+ assert.equal(queries.length,0);
+ ctx={db,userId:A};
+ await assert.rejects(lib.remove(A,'r1',REV1),code('ACCOUNT_CHANGED'));
+ assert.equal(queries.length,1);
+});
+test('remove: błędy i nieprawidłowe odpowiedzi nie oznaczają sukcesu',async()=>{
+ const lib=response=>{const {db}=fakeDb({respond:()=>response});return createRouteLibrary(()=>({db,userId:A}));};
+ for(const data of [null,[{route_id:'inne'}],[{route_id:'r1'},{route_id:'r1'}]])
+  await assert.rejects(lib({data,error:null}).remove(A,'r1',REV1),code('INVALID_RESPONSE'));
+ const err={code:'42501',message:'denied'};
+ await assert.rejects(lib({data:null,error:err}).remove(A,'r1',REV1),e=>e===err);
 });
