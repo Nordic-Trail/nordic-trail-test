@@ -24,6 +24,12 @@
  *   confirmFirst(item) – dotychczasowe pytanie planera, zadawane po walidacji i PRZED jakimkolwiek
  *     zapytaniem; po nim sprawdzamy generację sesji i świeżość rekordu lokalnego (inna karta);
  *   allowCopy: false – bez wariantu K2 (stara lista go nie ma): konflikt daje status 'conflict'.
+ *
+ * Etap 4e: sessionLibrary(o, expectedOwner) – wspólna funkcja (używa jej saver 4d oraz most
+ * NTSessionRouteLibrary dla zapisu edytowanej trasy z konta w planerze). Zwraca adapter konta związany
+ * z kontem i generacją sesji z chwili wywołania albo null, gdy expectedOwner nie jest bieżącym kontem.
+ * Kontekst adaptera znika przy każdej zmianie konta lub generacji (także A → B → A), a adapter sprawdza
+ * go przed weryfikacją konta, po niej (tuż przed INSERT/UPDATE) i po odpowiedzi.
  */
 (function (root, factory) {
   'use strict';
@@ -50,6 +56,21 @@
   const ERROR_STATUSES = Object.freeze(['missing', 'invalid', 'too_large', 'changed', 'error', 'copy_conflict', 'conflict']);
   const CONFLICT_QUESTION = 'Na koncie jest inna wersja tej trasy. Zapisać tę wersję jako nową trasę na koncie?\n\n' +
     'Trasa w tej przeglądarce i trasa na koncie pozostaną bez zmian.';
+
+  // o: { createLibrary(getContext), context(): { db, userId }, session(): { owner, generation } }
+  function sessionLibrary(o, expectedOwner) {
+    if (!o || typeof o.createLibrary !== 'function' || typeof o.context !== 'function' || typeof o.session !== 'function') return null;
+    const start = o.session();
+    if (!start || typeof start.owner !== 'string' || !start.owner || !Number.isInteger(start.generation)) return null;
+    if (expectedOwner !== start.owner) return null;
+    const owner = start.owner;
+    const live = () => { const s = o.session(); return !!s && s.owner === owner && s.generation === start.generation; };
+    return o.createLibrary(() => {
+      if (!live()) return null;
+      const c = o.context();
+      return c && c.userId === owner ? c : null;
+    });
+  }
 
   // o: { createLibrary(getContext), context(): { db, userId }, session(): { owner, generation },
   //      readArchive(): { items: [...] }, integrity: NTRouteIntegrity, deps: { I, R }, confirm(text) }
@@ -82,11 +103,8 @@
       if (opt.expectedOwner !== undefined && opt.expectedOwner !== owner) return result('stale');
       const live = () => { const s = o.session(); return !!s && s.owner === owner && s.generation === start.generation; };
       // Kontekst dla adaptera konta: znika przy każdej zmianie konta lub generacji sesji (A → B → A).
-      const library = o.createLibrary(() => {
-        if (!live()) return null;
-        const c = o.context();
-        return c && c.userId === owner ? c : null;
-      });
+      const library = sessionLibrary(o, owner);
+      if (!library) return result('stale');
       if (inflight.has(routeId)) return result('busy');
 
       let item;
@@ -161,5 +179,5 @@
     return Object.freeze({ save, busy: (routeId) => inflight.has(routeId) });
   }
 
-  return Object.freeze({ create, MESSAGES, CONFLICT_QUESTION });
+  return Object.freeze({ create, sessionLibrary, MESSAGES, CONFLICT_QUESTION });
 });

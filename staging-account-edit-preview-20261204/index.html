@@ -741,7 +741,7 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
 <!-- Only for integration testing: original map/auth remain unchanged. -->
 <section id="nt-integrated-route-overlay" role="dialog" aria-modal="true" aria-label="Planowanie trasy NORDIC TRAIL" hidden>
 <div class="nt-integrated-route-head"><div><strong>Planowanie trasy</strong><small>Test integracyjny · zapis lokalny · dostępność niepotwierdzona</small></div><button type="button" id="nt-close-planner-btn" aria-label="Zamknij planer i wróć do mapy">✕ Zamknij planer</button></div>
-<iframe id="nt-integrated-route-iframe" title="Planer tras NORDIC TRAIL" data-src="./planner.html?theme=graphite&amp;v=20261208-required-route-login-ui11" referrerpolicy="same-origin"></iframe>
+<iframe id="nt-integrated-route-iframe" title="Planer tras NORDIC TRAIL" data-src="./planner.html?theme=graphite&amp;v=20261213-4e" referrerpolicy="same-origin"></iframe>
 </section>
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script><script src="./place-search.js?v=7c999ca0"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.min.js"></script>
@@ -751,7 +751,7 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
 <script src="../staging-trips/routing-core.js"></script>
 <script src="../staging-trips-integrated/integration-model.js"></script>
 <script src="./route-integrity.js?v=4d"></script>
-<script src="./account-route-save.js?v=4d"></script>
+<script src="./account-route-save.js?v=4e"></script>
 <script src="./library-adapter.js?v=4d"></script>
 <script src="../library-b4.3/library-panel.js?v=4d"></script>
 <script src="./library-integration.js?v=4d"></script>
@@ -836,6 +836,15 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
       });
     }
   }catch(_){routeSaver=null;}
+  // Etap 4e: adapter konta związany z kontem i generacją sesji (wspólna funkcja z 4d) dla zapisu edytowanej
+  // trasy z konta w planerze. bind() zwraca null, gdy expectedOwner nie jest bieżącym kontem.
+  window.NTSessionRouteLibrary=Object.freeze({
+    bind(expectedOwner){
+      if(!window.NTAccountRouteSave?.sessionLibrary||!window.NTCreateRouteLibrary)return null;
+      const lib=window.NTAccountRouteSave.sessionLibrary({createLibrary:getContext=>window.NTCreateRouteLibrary(getContext),context:()=>({db,userId:activeUser?.id||null}),session:librarySessionState},expectedOwner);
+      return lib?Object.freeze({save:lib.save,update:lib.update,getVersioned:lib.getVersioned}):null;
+    }
+  });
   // 4d v2: ten sam mechanizm zapisu dla starej listy tras w planerze (bez globalnego adaptera bez kontroli generacji).
   window.NTLocalRouteAccountSave=Object.freeze({
     save:(routeId,options)=>routeSaver?routeSaver.save(routeId,options):Promise.resolve({status:'error',message:'Nie potwierdzono zapisu na koncie. Trasa w tej przeglądarce pozostała bez zmian.',error:true})

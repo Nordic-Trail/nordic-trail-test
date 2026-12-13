@@ -2352,10 +2352,15 @@ function restoreAccountOriginal(){
 }
 async function commitAccountRoute(copy){
  if(!accountEditing||accountSaving||busy||!isCompleteRoute()||selected||picking||activeGapDraft)return;
- const owner=accountRouteOwner,epoch=accountEpoch,bridge=accountLibrary(),err=el('save-route-error');
+ const owner=accountRouteOwner,epoch=accountEpoch,err=el('save-route-error');
  if(!accountContextValid(epoch,owner))return;
+ // Etap 4e: zapis (UPDATE z revision albo INSERT kopii) przez adapter związany z generacją sesji z chwili kliknięcia.
+ // Zmiana konta, także A → B → A podczas weryfikacji konta, przerywa zapis przed wysłaniem UPDATE/INSERT.
+ let bridge=null;
+ try{bridge=window.parent!==window?window.parent.NTSessionRouteLibrary?.bind(owner)||null:null;}catch(_){bridge=null;}
  const requested=el('save-route-name').value.trim().slice(0,100);
  if(!requested){err.textContent='Podaj nazwę trasy.';err.hidden=false;return;}
+ if(!bridge){err.textContent='Nie potwierdzono zapisu na koncie. Zmiany pozostają w planerze.';err.hidden=false;el('account-conflict-dialog').close();return;}
  const now=new Date().toISOString(),suffix=' (kopia)';
  const name=copy?requested.slice(0,100-suffix.length)+suffix:requested;
  let id=currentRouteId,item={...accountOriginal,id,name,updatedAt:now,data:I.pack(M.renameTrip(trip,name),routes),manualGaps:packManualGapDrafts()};

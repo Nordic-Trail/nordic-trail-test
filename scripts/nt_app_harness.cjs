@@ -37,7 +37,9 @@ const FAKE_SUPABASE = `(function(){
  'use strict';
  const S=window.__ntFake={user:null,listeners:[],routes:{},holds:[],holdOwners:new Set(),writes:[],listCalls:[],
   getCalls:[],getHolds:[],holdGet:false,updates:[],allowUpdate:false,revs:{},revCounter:1,
-  allowInsert:false,inserts:[],holdInsert:false,insertHolds:[],loseInsert:0,holdUser:false,userHolds:[],userCalls:0};
+  allowInsert:false,inserts:[],holdInsert:false,insertHolds:[],loseInsert:0,holdUser:false,userHolds:[],userCalls:0,
+  holdUpdate:false,updateHolds:[]};
+ S.releaseUpdate=()=>{const h=S.updateHolds.splice(0);for(const r of h)r();};
  S.releaseInsert=()=>{const h=S.insertHolds.splice(0);for(const r of h)r();};
  S.releaseUser=()=>{const h=S.userHolds.splice(0);for(const r of h)r();};
  S.rev=(owner,id)=>S.revs[owner+'|'+id]||'00000000-0000-4000-8000-000000000001';
@@ -82,10 +84,12 @@ const FAKE_SUPABASE = `(function(){
   if(st.table==='saved_routes'&&st.op==='update'&&S.allowUpdate){
    // Zapis warunkowy (compare-and-swap po revision), wyłącznie w makiecie.
    const owner=st.f.user_id,id=st.f.route_id,list=S.routes[owner]||[],i=list.findIndex(item=>item.id===id);
-   S.updates.push({owner,id,revision:st.f.revision});
+   S.updates.push({owner,id,revision:st.f.revision,user:S.user&&S.user.id});
    if(i<0||S.rev(owner,id)!==st.f.revision)return {data:null,error:null};
    list[i]=JSON.parse(JSON.stringify(st.payload.item));
    const revision=S.bump(owner,id);
+   // Etap 4e: odpowiedź wstrzymana PO wykonaniu UPDATE w bazie (operacja wysłana, odpowiedź jeszcze nie wróciła).
+   if(S.holdUpdate)await new Promise(r=>S.updateHolds.push(r));
    return {data:{route_id:id,item:JSON.parse(JSON.stringify(list[i])),revision},error:null};
   }
   if(st.table==='saved_routes'&&st.op==='insert'&&S.allowInsert){
