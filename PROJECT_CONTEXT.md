@@ -2,7 +2,7 @@
 Stan przekazania: 2026-12-13. Dokument dla kolejnego AI i właściciela projektu.
 Repozytorium: Nordic-Trail/nordic-trail-test. Gałąź robocza: `claude-work`.
 Punkt bazowy: `main` @ `d04d4a069a443b99983f882b3d58092b04c80af5`, merge PR #61 (UI22), 2026-12-11 21:20 UTC. Workflow „STAGING auth recovery checks” na tym commicie zakończył się sukcesem. Nie oznacza to pełnego audytu produkcyjnego.
-Źródła: kod tego commitu, testy repozytorium, decyzje właściciela i wyniki wcześniejszych testów ręcznych. Stan żywej bazy Supabase i aktualnego hostingu nie został ponownie sprawdzony podczas przygotowania tego dokumentu. 80% ukończenia / 20% pozostałe to szacunek zakresu MVP, nie metryka CI.
+Źródła: kod tego commitu, testy repozytorium, decyzje właściciela i wyniki wcześniejszych testów ręcznych. Metadane żywej bazy STAGING odczytano 2026-12-13 (patrz database-context/); aktualnego hostingu i zachowania RLS na kontach nie testowano ponownie. 80% ukończenia / 20% pozostałe to szacunek zakresu MVP, nie metryka CI.
 
 ## 1. Cel i stos technologiczny
 NORDIC TRAIL to webowa aplikacja do planowania wypraw samochodowych (w tym overlanding) i pieszych, początkowo w Szwecji. Mapa, prywatne trasy i punkty, mapa społeczności, moderacja. Priorytety: prostota, bezpieczeństwo, niewielkie koszty, czytelność mobilna. Testy: Samsung Android i MacBook Air (Firefox/Safari); iPhone przewidziany do testów. MVP docelowo ok. 20 grudnia 2026 — cel, nie gwarancja.
@@ -48,7 +48,7 @@ Prototypy NVDB (drogi, nawierzchnia, szerokość, dostęp), testy PMTiles/GeoJSO
 
 ## 4. Pozostałe około 20% — kolejność prac
 ### P0: nowa biblioteka B4.3, wyłącznie Trasy w pierwszym etapie
-Właściciel zaakceptował kierunek wizualny Adaptive Glass, nie produkcyjną integrację. Trzy pliki library-panel.css, library-panel.js i library-panel-demo.html dostarczono w rozmowie jako osobny komponent; NIE zostały dodane do repozytorium w tym zadaniu. Uzyskać ich dokładną finalną wersję od właściciela, nie odtwarzać na podstawie domysłów. Demo ma dane przykładowe i nie jest dowodem działania Supabase.
+Właściciel zaakceptował kierunek wizualny Adaptive Glass, nie produkcyjną integrację. Trzy finalne pliki library-panel.css, library-panel.js i library-panel-demo.html są dostępne w library-b4.3/ na claude-work jako odrębny komponent. Nie zostały podłączone do aplikacji UI22. Demo ma dane przykładowe i nie jest dowodem działania Supabase.
 - Parametry B4.3: jasna mapa tint RGB(20,42,35) z alfa .66, ciemna RGB(70,105,94) z alfa .58, blur 16 px, saturate 150%, wypełnienia kart rgba(8,24,19,.38), zaokrąglenie 24 px, tytuł 19 px, odznaki 12 px, aktywna zakładka biel .20 i obwódka .40. Bez dodatkowych cieni. Fallback bez backdrop-filter, reduced-transparency/motion.
 - Zakładki Trasy/Punkty/Społeczność, bez zagnieżdżonych akordeonów, ale najpierw podpinać wyłącznie Trasy; stare działające funkcje punktów i moderacji zachować. Punkty/Społeczność dopiero po uzgodnieniu ich modelu danych. Nie pokazywać fałszywego pustego stanu dla niepodłączonych danych.
 - Jedna lista z filtrami Wszystkie (domyślny), Offline, W chmurze, licznikami, wyszukiwarką i miniaturami rzeczywistej geometrii. Kontrakt komponentu: {id,name,distanceKm,ascentM?,days?,where:'device'|'cloud'|'both',path?:[[x,y],...]}. Miniatura viewBox 0–64, przeskalować i uprościć autentyczną geometrię, nie wymyślać brakujących parametrów. Nie scalać na podstawie samej nazwy; stabilne ID, właściciel, zgodność payloadu/revizji. Przy konflikcie wersji nie usuwać ani nie nadpisywać automatycznie. Lokalna biblioteka i dane konta wymagają świadomego rozróżnienia, szczególnie na współdzielonym urządzeniu.
@@ -73,5 +73,12 @@ Pełne mapy offline, ortofotomapa/satelita, warstwy archeologiczne RAÄ, pełne 
 10. Po każdym etapie podaj zmienione pliki, commit, testy, ograniczenia, ryzyka i jednoznaczne miejsce wymagające akceptacji. Właściciel preferuje krótkie, konkretne instrukcje, testy krok po kroku i pracę na Samsungu/Macu. Nie żądaj zbędnych zrzutów. Aktualizuj przewodnik o rzeczywiste funkcjonalne zmiany, nie o każdy wewnętrzny log.
 
 ## 6. Pierwsze zadanie dla Claude
-Odczytaj ten dokument i aktualne pliki UI22. Uruchom test bazowy, zapoznaj się z adapterem konta oraz lokalnym archiwum i mostem planera. Uzyskaj finalne pliki B4.3. Zaproponuj minimalny plan integracji wyłącznie zakładki Trasy, wraz z testami i polityką konfliktów, do akceptacji właściciela. Nie zmieniaj działających punktów ani społeczności. Nie wdrażaj produkcyjnie.
-W tym przekazaniu dodano tylko dokumentację, nie kod aplikacji.
+Odczytaj ten dokument i aktualne pliki UI22. Uruchom test bazowy, zapoznaj się z adapterem konta oraz lokalnym archiwum i mostem planera. Odczytaj finalne pliki z library-b4.3/ oraz dokumentację database-context/. Zaproponuj minimalny plan integracji wyłącznie zakładki Trasy, wraz z testami i polityką konfliktów, do akceptacji właściciela. Nie zmieniaj działających punktów ani społeczności. Nie wdrażaj produkcyjnie.
+W tym przekazaniu dodano dokumentację i samodzielny komponent B4.3, bez integracji ani zmian istniejącego kodu aplikacji.
+
+## 7. Uzupełnienie przekazania — 2026-12-13
+
+- [Schemat bazy](database-context/SCHEMA.md), [RLS i uprawnienia](database-context/RLS_POLICIES.md), [sygnatury funkcji i triggery](database-context/DATABASE_FUNCTIONS.md) — aktualna migawka odczytana z metadanych public STAGING. 6 tabel, RLS włączone we wszystkich, 9 polityk. Nie odczytano rekordów użytkowników, nie modyfikowano bazy. Nie jest to pełny audyt bezpieczeństwa; nie publikowano ciał uprzywilejowanych funkcji.
+- saved_routes: istnieje polityka DELETE dla właściciela; UPDATE jest ograniczone uprawnieniem kolumnowym do item. Nie zmieniać polityk ani GRANT, aby dopasować frontend.
+- [B4.3 demo](library-b4.3/library-panel-demo.html), [JS](library-b4.3/library-panel.js), [CSS](library-b4.3/library-panel.css) — źródła dostarczone przez właściciela, bez zmian logiki. Nadal wymagają integracji i testów.
+- Rejestracja testerów pozostaje wyłączona w UI22. Nie zmieniano ustawień Auth. Testy wyłącznie na istniejących autoryzowanych kontach lub po osobnym zatwierdzeniu sposobu tworzenia kont testowych.
