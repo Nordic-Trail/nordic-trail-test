@@ -24,7 +24,7 @@
 
   position: absolute;
   inset: max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom));
-  z-index: 1;
+  z-index: 1100; /* nad kontrolkami Leaflet (max 1000) */
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -173,6 +173,28 @@
 // Element: { id, name, distanceKm, ascentM, days, where: 'device' | 'cloud' | 'both', path?: [[x,y],...] }
 // path: punkty 0..64 do miniatury. Bez path karta ma samo tło.
 // Uwaga: etykieta "Pobierz" przy trasach z chmury jest tylko tekstem, akcja pobierania nie jest podłączona.
+//
+// Etap 3 (bezpieczeństwo i stabilność):
+// - zakładka bez loadera jest ukryta (Trasy zawsze widoczne), bez fałszywego pustego stanu;
+// - spóźnione odpowiedzi loadera (po zmianie zakładki, odświeżeniu lub clear()) są ignorowane;
+// - błąd jest osobny dla każdej zakładki i nie zapisuje się jako pusta lista;
+// - panel.clear() natychmiast czyści dane, np. po wylogowaniu lub zmianie konta;
+// - fokus zostaje na tym samym przycisku po przerysowaniu; strzałki przełączają zakładki.
+//
+// Etap 3, wersja v2 (po kontroli w Chromium):
+// - clear() NIE uruchamia loadera. Dane wracają dopiero po świadomym wywołaniu refresh()
+//   w kontekście aktualnego konta (do tego czasu open() i zmiana zakładki też nic nie pobierają);
+// - strzałki ← → (oraz Home/End) przenoszą fokus na nową aktywną zakładkę;
+// - fokus przycisku karty trasy jest odtwarzany po stabilnym ID; gdy trasy już nie ma,
+//   trafia na sąsiednią kartę, aktywną zakładkę albo sam panel, nigdy na mapę ani document.body;
+// - loader musi zwrócić tablicę: [] to brak tras, a null, undefined i inne wartości to błąd danych.
+//
+// Etap 3, wersja v3:
+// - clear() usuwa też dane użytkownika z nagłówka (inicjał, informacja o synchronizacji);
+//   nowe dane ustawia panel.setUser({ name, syncedAt }) po potwierdzeniu nowego konta;
+// - każdy element z loadera musi być obiektem z niepustym id (tekst lub liczba) i nazwą (tekst);
+//   niepoprawny element (np. null) daje kontrolowany komunikat błędu, nie błąd JavaScript;
+// - focus trap: gdy fokus jest poza otwartym panelem, Tab i Shift+Tab wracają do panelu.
 
 (function () {
   'use strict';
@@ -197,7 +219,9 @@
   function el(tag, props, children) {
     const node = document.createElement(tag);
     Object.entries(props || {}).forEach(([k, v]) => {
+      if (v === undefined || v === null) return;
       if (k === 'class') node.className = v;
+      else if (k === 'focusKey') node.dataset.lpFocus = v;
       else if (k === 'text') node.textContent = v;
       else if (k.startsWith('on')) node.addEventListener(k.slice(2), v);
       else node.setAttribute(k, v);
@@ -206,13 +230,26 @@
     return node;
   }
 
+  // Element listy musi mieć niepuste id (tekst lub liczba) i nazwę (tekst). Pozostałe pola są opcjonalne.
+  function validItem(it) {
+    if (!it || typeof it !== 'object' || Array.isArray(it)) return false;
+    const idOk = (typeof it.id === 'string' && it.id.length > 0) || (typeof it.id === 'number' && Number.isFinite(it.id));
+    return idOk && typeof it.name === 'string';
+  }
+
+  // Miniatura rysuje się tylko z poprawnych punktów [x, y]; uszkodzona geometria daje samo tło.
+  function validPath(path) {
+    return Array.isArray(path) && path.length > 1 &&
+      path.every((p) => Array.isArray(p) && p.length === 2 && Number.isFinite(p[0]) && Number.isFinite(p[1]));
+  }
+
   function thumb(path) {
     const NS = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(NS, 'svg');
     svg.setAttribute('viewBox', '0 0 64 64');
     svg.setAttribute('class', 'lp__thumb');
     svg.setAttribute('aria-hidden', 'true');
-    if (path && path.length > 1) {
+    if (validPath(path)) {
       const line = document.createElementNS(NS, 'polyline');
       line.setAttribute('points', path.map((p) => p.join(',')).join(' '));
       line.setAttribute('fill', 'none');
@@ -237,7 +274,10 @@
       this.o = opts || {};
       this.o.user = this.o.user || {};
       this.o.loaders = this.o.loaders || {};
-      this.state = { tab: 'routes', filter: 'all', query: '', data: {}, loading: {}, error: null };
+      this.state = { tab: 'routes', filter: 'all', query: '', data: {}, loading: {}, errors: {} };
+      this.requests = {};   // numer ostatniego zapytania dla każdej zakładki
+      this.generation = 0;  // zwiększany przez clear(); unieważnia wszystkie trwające zapytania
+      this.awaitingRefresh = false; // po clear(): nic nie pobieramy, dopóki nie zostanie wywołane refresh()
       this.root = el('section', {
         class: 'lp', hidden: '', role: 'dialog', 'aria-modal': 'true', 'aria-label': this.o.title || 'Moja biblioteka'
       });
@@ -258,19 +298,67 @@
       this.render();
     }
 
+    // Ustawia dane użytkownika w nagłówku (np. po potwierdzeniu nowego konta, po clear()).
+    setUser(user) {
+      this.o.user = Object.assign({}, user || {});
+      this.userCleared = false;
+      this.render();
+    }
+
+    // Zakładki, które mają podłączone dane. Trasy są zawsze widoczne.
+    tabs() {
+      return TABS.filter((t) => t.id === 'routes' || typeof this.o.loaders[t.id] === 'function');
+    }
+
     // Wymusza ponowne pobranie danych aktywnej (lub podanej) zakładki.
+    // Po clear() to jedyny sposób, aby panel znowu pobrał dane.
     refresh(tab) {
       const t = tab || this.state.tab;
+      this.awaitingRefresh = false;
       delete this.state.data[t];
       return this.load(t, true);
     }
 
+    // Natychmiast usuwa wszystkie dane z panelu (np. po wylogowaniu lub zmianie konta)
+    // i unieważnia trwające zapytania. NIE uruchamia loadera: dane pobierze dopiero refresh(),
+    // wywołane przez aplikację w kontekście aktualnego konta.
+    clear() {
+      this.generation++;
+      this.awaitingRefresh = true;
+      const s = this.state;
+      s.data = {}; s.loading = {}; s.errors = {}; s.query = ''; s.filter = 'all';
+      // Dane poprzedniego użytkownika z nagłówka: inicjał i informacja o synchronizacji.
+      this.o.user = {};
+      this.o.syncLabel = undefined;
+      this.userCleared = true;
+      if (!this.tabs().some((t) => t.id === s.tab)) s.tab = 'routes';
+      this.render();
+    }
+
     handleKey(e) {
       if (e.key === 'Escape') { this.close(); return; }
+      if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key) && e.target && e.target.getAttribute &&
+          e.target.getAttribute('role') === 'tab') {
+        const list = this.tabs(), i = Math.max(0, list.findIndex((t) => t.id === this.state.tab));
+        let next;
+        if (e.key === 'Home') next = list[0];
+        else if (e.key === 'End') next = list[list.length - 1];
+        else next = list[(i + (e.key === 'ArrowRight' ? 1 : list.length - 1)) % list.length];
+        e.preventDefault();
+        if (next && next.id !== this.state.tab) this.setTab(next.id);
+        this.focusKey('tab-' + this.state.tab);
+        return;
+      }
       if (e.key !== 'Tab') return;
       const f = [...this.root.querySelectorAll(FOCUSABLE)].filter((n) => n.offsetParent !== null);
-      if (!f.length) { e.preventDefault(); return; }
+      if (!f.length) { e.preventDefault(); this.root.focus({ preventScroll: true }); return; }
       const first = f[0], last = f[f.length - 1], a = document.activeElement;
+      // Fokus poza otwartym panelem (np. po kliknięciu w tło): Tab wraca do panelu, nie do kontrolek tła.
+      if (!a || !this.root.contains(a)) {
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus({ preventScroll: true });
+        return;
+      }
       if (e.shiftKey && (a === first || a === this.root)) { e.preventDefault(); last.focus(); }
       else if (!e.shiftKey && a === last) { e.preventDefault(); first.focus(); }
     }
@@ -282,7 +370,7 @@
       this.root.classList.add('is-opening');
       requestAnimationFrame(() => this.root.classList.remove('is-opening'));
       document.addEventListener('keydown', this.onKey);
-      await this.load(this.state.tab);
+      if (!this.awaitingRefresh) await this.load(this.state.tab);
     }
 
     close() {
@@ -295,29 +383,90 @@
 
     async load(tab, force) {
       const s = this.state;
-      if (s.data[tab] && !force) return;
-      s.error = null;
+      if (!force && (s.data[tab] || s.loading[tab])) return;
+      const loader = this.o.loaders[tab];
+      const request = (this.requests[tab] || 0) + 1, generation = this.generation;
+      this.requests[tab] = request;
+      delete s.errors[tab];
       s.loading[tab] = true;
       this.render();
+      let result, error = null;
       try {
-        const loader = this.o.loaders[tab];
-        s.data[tab] = loader ? ((await loader()) || []) : [];
+        result = loader ? await loader() : [];
+        // [] oznacza brak elementów; null, undefined i inne wartości to błąd danych.
+        if (!Array.isArray(result)) throw new Error('Loader musi zwrócić tablicę.');
+        if (!result.every(validItem)) throw new Error('Niepoprawny element listy (wymagane id i name).');
       } catch (err) {
-        console.error('Błąd ładowania:', tab, err);
-        s.data[tab] = [];
-        s.error = 'Nie udało się pobrać danych. Spróbuj ponownie.';
+        error = err;
       }
+      // Odpowiedź spóźniona: w międzyczasie było nowsze zapytanie albo clear(). Nic nie zmieniamy.
+      if (request !== this.requests[tab] || generation !== this.generation) return;
       s.loading[tab] = false;
+      if (error) {
+        console.error('Błąd ładowania:', tab, error);
+        delete s.data[tab];  // nie zapisujemy pustej listy, ponowne wejście spróbuje jeszcze raz
+        s.errors[tab] = 'Nie udało się pobrać danych. Spróbuj ponownie.';
+      } else {
+        s.data[tab] = result;
+      }
       this.render();
     }
 
     setTab(id) {
+      if (!this.tabs().some((t) => t.id === id)) return;
       this.state.tab = id;
       this.state.filter = 'all';
       this.state.query = '';
-      this.state.error = null;
       this.render();
-      this.load(id);
+      if (!this.state.errors[id] && !this.awaitingRefresh) this.load(id);
+    }
+
+    // Ustawia fokus na elemencie panelu o podanym kluczu (data-lp-focus). Zwraca true, gdy się udało.
+    focusKey(key) {
+      const target = [...this.root.querySelectorAll('[data-lp-focus]')].find((n) => n.dataset.lpFocus === key);
+      if (!target) return false;
+      target.focus({ preventScroll: true });
+      return true;
+    }
+
+    // Zapamiętuje, który element panelu ma fokus, zanim lista zostanie przerysowana.
+    focusSnapshot() {
+      const active = document.activeElement;
+      // Karta zniknęła na czas ładowania, a fokus czeka na elemencie zastępczym: wracamy do niej po ID.
+      const pending = this.pendingFocus;
+      this.pendingFocus = null;
+      if (pending && active === pending.fallback && this.root.contains(active)) return pending.snap;
+      // Fokus na samym panelu (np. zaraz po otwarciu) lub poza panelem: nic nie przenosimy.
+      if (!active || active === this.root || !this.root.contains(active) || !active.dataset) {
+        return { inside: false, key: null, index: -1 };
+      }
+      const key = active.dataset.lpFocus || null;
+      const cards = [...this.root.querySelectorAll('[data-lp-focus]')].filter((n) => n.dataset.lpFocus.indexOf('open-') === 0);
+      return { inside: true, key, index: cards.indexOf(active) };
+    }
+
+    // Odtwarza fokus po przerysowaniu. Gdy elementu już nie ma, wybiera logiczny zamiennik w panelu:
+    // sąsiednią kartę, potem aktywną zakładkę, a na końcu sam panel. Nigdy mapy ani document.body.
+    // (Wyszukiwarki celowo nie wybieramy: na telefonie otwierałaby klawiaturę.)
+    restoreFocus(snap) {
+      if (!snap || !snap.inside) return;
+      if (snap.key && this.focusKey(snap.key)) {
+        const active = document.activeElement;
+        if (snap.key === 'search' && active && active.setSelectionRange) {
+          try { active.setSelectionRange(this.state.query.length, this.state.query.length); } catch (_) {}
+        }
+        return;
+      }
+      const cards = [...this.root.querySelectorAll('[data-lp-focus]')].filter((n) => n.dataset.lpFocus.indexOf('open-') === 0);
+      // Lista jest w trakcie ładowania: zapamiętaj kartę, aby po wczytaniu wrócić do niej po stabilnym ID.
+      const remember = snap.key && snap.key.indexOf('open-') === 0 && this.state.loading[this.state.tab];
+      const finish = () => { if (remember) this.pendingFocus = { snap, fallback: document.activeElement }; };
+      if (snap.index >= 0 && cards.length) {
+        cards[Math.min(snap.index, cards.length - 1)].focus({ preventScroll: true });
+        return;
+      }
+      if (!this.focusKey('tab-' + this.state.tab)) this.root.focus({ preventScroll: true });
+      finish();
     }
 
     visibleItems() {
@@ -325,7 +474,7 @@
       const q = query.trim().toLowerCase();
       return (data[tab] || []).filter((it) => {
         if (tab === 'routes' && filter !== 'all' && it.where !== filter && it.where !== 'both') return false;
-        return !q || (it.name || '').toLowerCase().includes(q);
+        return !q || String(it.name || '').toLowerCase().includes(q);
       });
     }
 
@@ -333,28 +482,30 @@
       const s = this.state;
       const tab = TABS.find((t) => t.id === s.tab);
       const all = s.data[s.tab] || [];
-      const hadFocus = this.root.contains(document.activeElement) && document.activeElement.classList.contains('lp__search');
-      const name = this.o.user.name || '?';
+      const snap = this.focusSnapshot();
+      const name = (typeof this.o.user.name === 'string' && this.o.user.name.trim()) || '?';
+      const syncText = this.userCleared ? '' : (this.o.syncLabel || ago(this.o.user.syncedAt));
 
       const head = el('header', { class: 'lp__head' }, [
         el('div', { class: 'lp__avatar', text: name[0].toUpperCase(), 'aria-hidden': 'true' }),
         el('div', { class: 'lp__who' }, [
           el('p', { class: 'lp__title', text: this.o.title || 'Moja biblioteka' }),
-          el('p', { class: 'lp__sync', text: this.o.syncLabel || ago(this.o.user.syncedAt) })
+          el('p', { class: 'lp__sync', text: syncText })
         ]),
-        el('button', { class: 'lp__close', 'aria-label': 'Zamknij', text: '✕', onclick: () => this.close() })
+        el('button', { class: 'lp__close', 'aria-label': 'Zamknij', text: '✕', focusKey: 'close', onclick: () => this.close() })
       ]);
 
-      const tabs = el('div', { class: 'lp__tabs', role: 'tablist' }, TABS.map((t) =>
+      const tabs = el('div', { class: 'lp__tabs', role: 'tablist' }, this.tabs().map((t) =>
         el('button', {
-          class: 'lp__tab', role: 'tab', id: 'lp-tab-' + t.id,
+          class: 'lp__tab', role: 'tab', id: 'lp-tab-' + t.id, focusKey: 'tab-' + t.id,
           'aria-selected': String(t.id === s.tab), 'aria-controls': 'lp-list',
+          tabindex: t.id === s.tab ? '0' : '-1',
           text: t.label, onclick: () => this.setTab(t.id)
         })
       ));
 
       const search = el('input', {
-        class: 'lp__search', type: 'search', placeholder: tab.search,
+        class: 'lp__search', type: 'search', placeholder: tab.search, focusKey: 'search',
         'aria-label': 'Szukaj', value: s.query,
         oninput: (e) => { s.query = e.target.value; this.renderList(); }
       });
@@ -365,7 +516,7 @@
         const count = (f) => f === 'all' ? all.length : all.filter((r) => r.where === f || r.where === 'both').length;
         nodes.push(el('div', { class: 'lp__chips' }, FILTERS.map((f) =>
           el('button', {
-            class: 'lp__chip', 'aria-pressed': String(s.filter === f.id),
+            class: 'lp__chip', 'aria-pressed': String(s.filter === f.id), focusKey: 'chip-' + f.id,
             text: f.label + ' ' + count(f.id),
             onclick: () => { s.filter = f.id; this.render(); }
           })
@@ -375,19 +526,18 @@
       this.listEl = el('div', { class: 'lp__list', id: 'lp-list', role: 'tabpanel', 'aria-labelledby': 'lp-tab-' + s.tab });
       nodes.push(this.listEl);
       if (s.tab === 'routes') nodes.push(el('div', { class: 'lp__actions' }, [
-        el('button', { class: 'lp__btn lp__btn--primary', text: 'Zaplanuj trasę', onclick: () => this.o.onPlan && this.o.onPlan() }),
-        el('button', { class: 'lp__btn', text: 'Importuj GPX', onclick: () => this.o.onImportGpx && this.o.onImportGpx() })
+        el('button', { class: 'lp__btn lp__btn--primary', text: 'Zaplanuj trasę', focusKey: 'plan', onclick: () => this.o.onPlan && this.o.onPlan() }),
+        el('button', { class: 'lp__btn', text: 'Importuj GPX', focusKey: 'gpx', onclick: () => this.o.onImportGpx && this.o.onImportGpx() })
       ]));
 
       this.root.replaceChildren(...nodes);
-      this.renderList();
-      if (hadFocus) {
-        search.focus();
-        try { search.setSelectionRange(s.query.length, s.query.length); } catch (_) {}
-      }
+      this.renderList(true);
+      this.restoreFocus(snap);
     }
 
-    renderList() {
+    // skipFocus: wywołanie z render(), który sam odtwarza fokus po przerysowaniu całego panelu.
+    renderList(skipFocus) {
+      const snap = skipFocus ? null : this.focusSnapshot();
       const s = this.state;
       const tab = TABS.find((t) => t.id === s.tab);
       const items = this.visibleItems();
@@ -395,12 +545,15 @@
 
       if (s.loading[s.tab]) {
         for (let i = 0; i < 3; i++) out.push(el('div', { class: 'lp__card', 'aria-hidden': 'true' }, [el('div', { class: 'lp__thumb' })]));
-      } else if (s.error) {
-        out.push(el('div', { class: 'lp__empty' }, [
+      } else if (s.errors[s.tab]) {
+        out.push(el('div', { class: 'lp__empty', role: 'alert' }, [
           el('h3', { text: 'Coś poszło nie tak' }),
-          el('p', { text: s.error }),
-          el('button', { class: 'lp__btn', text: 'Spróbuj ponownie', onclick: () => { s.error = null; this.load(s.tab, true); } })
+          el('p', { text: s.errors[s.tab] }),
+          el('button', { class: 'lp__btn', text: 'Spróbuj ponownie', focusKey: 'retry', onclick: () => this.load(s.tab, true) })
         ]));
+      } else if (!s.data[s.tab]) {
+        // Dane nie zostały jeszcze pobrane (np. po clear()). Nie pokazujemy fałszywego pustego stanu.
+        out.push(el('div', { class: 'lp__empty', 'aria-hidden': 'true' }));
       } else if (!items.length) {
         const filtered = (s.data[s.tab] || []).length > 0;
         out.push(el('div', { class: 'lp__empty' }, [
@@ -411,23 +564,24 @@
         items.forEach((it) => out.push(this.card(it)));
       }
       this.listEl.replaceChildren(...out);
+      if (!skipFocus) this.restoreFocus(snap);
     }
 
     card(it) {
       const meta = [];
-      if (it.distanceKm != null) meta.push(it.distanceKm.toLocaleString('pl-PL', { maximumFractionDigits: 1 }) + ' km');
-      if (it.ascentM != null) meta.push('+' + it.ascentM.toLocaleString('pl-PL') + ' m');
-      if (it.days != null) meta.push(it.days === 1 ? '1 dzień' : it.days + ' dni');
+      if (Number.isFinite(it.distanceKm)) meta.push(it.distanceKm.toLocaleString('pl-PL', { maximumFractionDigits: 1 }) + ' km');
+      if (Number.isFinite(it.ascentM)) meta.push('+' + it.ascentM.toLocaleString('pl-PL') + ' m');
+      if (Number.isInteger(it.days) && it.days > 0) meta.push(it.days === 1 ? '1 dzień' : it.days + ' dni');
 
       return el('article', { class: 'lp__card' }, [
         thumb(it.path),
         el('div', { class: 'lp__info' }, [
-          el('p', { class: 'lp__name', text: it.name }),
+          el('p', { class: 'lp__name', text: String(it.name || '') }),
           el('p', { class: 'lp__meta', text: meta.join(' · ') }),
-          it.where ? el('p', { class: 'lp__badge', text: BADGE[it.where] }) : ''
+          BADGE[it.where] ? el('p', { class: 'lp__badge', text: BADGE[it.where] }) : ''
         ]),
         el('button', {
-          class: 'lp__more', 'aria-label': 'Otwórz ' + it.name, text: '›',
+          class: 'lp__more', 'aria-label': 'Otwórz ' + String(it.name || ''), text: '›', focusKey: 'open-' + String(it.id),
           onclick: () => this.o.onOpenRoute && this.o.onOpenRoute(it)
         })
       ]);
