@@ -745,7 +745,7 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
 </section>
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script><script src="./place-search.js?v=7c999ca0"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.min.js"></script>
-<script src="./private-route-library.js?v=3"></script>
+<script src="./private-route-library.js?v=4"></script>
 <script>
 'use strict';
 (function(){
@@ -806,7 +806,7 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
   // Reuse the main map session; the planner must pass the expected account ID.
   if(window.NTCreateRouteLibrary){
     const library=window.NTCreateRouteLibrary(()=>({db,userId:activeUser?.id||null}));
-    window.NTPrivateRouteLibrary=Object.freeze({account:()=>activeUser?.id||null,list:library.list,save:library.save,get:library.get,getVersioned:library.getVersioned,update:library.update});
+    window.NTPrivateRouteLibrary=Object.freeze({account:()=>activeUser?.id||null,list:library.list,save:library.save,get:library.get,getVersioned:library.getVersioned,update:library.update,remove:library.remove});
   }
   function syncAccountEntry(){
     const signedIn=!!activeUser;
