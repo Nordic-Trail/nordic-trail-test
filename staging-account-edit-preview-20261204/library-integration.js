@@ -11,8 +11,9 @@
  * - Tło aplikacji jest nieaktywne (inert) i nieprzewijane, dopóki panel jest otwarty. Po zamknięciu
  *   wracają dokładnie poprzednie ustawienia oraz fokus na przycisku, który otworzył panel.
  * - Mapa pod panelem pozostaje czytelna: tło przyciemnione bardzo lekko.
- * - Etap 4b: kliknięcie trasy otwiera w planerze dotychczasową listę tras odpowiedniego miejsca zapisu
- *   (konto lub przeglądarka). Bezpośrednie otwieranie trasy będzie w etapie 4c.
+ * - Etap 4c: kliknięcie trasy otwiera ją bezpośrednio w planerze, w trybie podglądu. Przekazujemy tylko
+ *   źródło, ID trasy i (dla konta) właściciela; treść i revision planer pobiera świeżo w chwili otwarcia.
+ *   Gdy aplikacja nie udostępnia otwierania trasy, otwiera się dotychczasowa lista tras w planerze.
  */
 (function (root) {
   'use strict';
@@ -56,9 +57,15 @@
       sections: SECTIONS,
       loaders: { routes: loadRoutes },
       onOpenRoute(item) {
-        const section = item && item.source === 'account' ? 'account' : 'local';
+        const account = !!item && item.source === 'account';
+        const s = o.session();
         panel.close();
-        if (typeof o.openPlannerLibrary === 'function') o.openPlannerLibrary(section);
+        if (!item || typeof item.routeId !== 'string' || !item.routeId || !s || !s.owner) return;
+        if (typeof o.openPlannerRoute === 'function') {
+          o.openPlannerRoute({ source: account ? 'account' : 'device', routeId: item.routeId, owner: account ? s.owner : null });
+        } else if (typeof o.openPlannerLibrary === 'function') {
+          o.openPlannerLibrary(account ? 'account' : 'local');
+        }
       },
       onPlan() {
         panel.close();

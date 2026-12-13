@@ -828,6 +828,7 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
         storage:()=>{try{return window.localStorage;}catch(_){return null;}},
         requestLogin:()=>window.NTPlannerAccess?.request(),
         openPlannerLibrary:section=>window.NTPlannerLibraryEntry?.open(section),
+        openPlannerRoute:request=>window.NTPlannerLibraryEntry?.openRoute(request),
         openPlanner:()=>window.NTPlannerLibraryEntry?.plan()
       });
     }
@@ -2299,7 +2300,7 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
  'use strict';
  const open=document.getElementById('nt-open-planner-btn'),close=document.getElementById('nt-close-planner-btn');
  const overlay=document.getElementById('nt-integrated-route-overlay'),frame=document.getElementById('nt-integrated-route-iframe');
- let wasFocused=null,oldOverflow='',pendingView=null,pendingLibrary=null;
+ let wasFocused=null,oldOverflow='',pendingView=null,pendingLibrary=null,pendingRoute=null;
  function plannerViewport(){try{return frame.contentWindow?.NTPlannerViewport||null;}catch(_){return null;}}
  function syncToPlanner(){
   if(overlay.hidden||!pendingView)return;
@@ -2317,7 +2318,21 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
    if(!doc.querySelector('dialog[open]'))bridge.openRoutes(section);
   }catch(_){pendingLibrary=false;}
  }
- frame.addEventListener('load',()=>{syncToPlanner();openPendingLibrary();});
+ // Etap 4c: oczekujące otwarcie konkretnej trasy (z panelu „Moje trasy”). Wykonywane po załadowaniu planera.
+ function cancelPlannerOpen(){
+  pendingRoute=null;
+  try{frame.contentWindow?.NTPlannerCancelOpen?.();}catch(_){}
+ }
+ function openPendingRoute(){
+  if(!pendingRoute||overlay.hidden)return;
+  let open;
+  try{open=frame.contentWindow?.NTPlannerOpenRoute;}catch(_){pendingRoute=null;return;}
+  if(typeof open!=='function')return; // planer jeszcze się ładuje: czekamy na zdarzenie load
+  const request=pendingRoute;pendingRoute=null;
+  if(request.source==='account'&&request.owner!==(window.NTPrivateRouteLibrary?.account?.()||null))return;
+  try{open(request);}catch(_){}
+ }
+ frame.addEventListener('load',()=>{syncToPlanner();openPendingLibrary();openPendingRoute();});
  function showPlanner(library=false){
   if(!window.NTPlannerAccess?.request())return false;
   if(library==='local'||library==='account')pendingLibrary=library;
@@ -2335,6 +2350,7 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
   const view=pendingView?null:bridge?.read();
   if(bridge?.prepareClose&&!bridge.prepareClose())return;
   pendingView=null;pendingLibrary=false;
+  cancelPlannerOpen(); // zamknięcie planera unieważnia oczekujące otwarcie trasy
   overlay.hidden=true;open.setAttribute('aria-expanded','false');
   document.body.style.overflow=oldOverflow;
   if(view)window.NTMainViewport?.apply(view);
@@ -2345,14 +2361,27 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
  window.NTPlannerLibraryEntry=Object.freeze({
   open(section){
    if(section!=='local'&&section!=='account')return false;
+   cancelPlannerOpen();
    if(!showPlanner(section))return false;
    requestAnimationFrame(openPendingLibrary);return true;
   },
-  plan(){return showPlanner();}
+  // Etap 4c: otwarcie konkretnej trasy (źródło, ID, właściciel). Treść i revision pobiera planer.
+  openRoute(request){
+   const r=request&&typeof request==='object'?request:{};
+   if(!['account','device'].includes(r.source)||typeof r.routeId!=='string'||!r.routeId||r.routeId.length>100)return false;
+   const owner=window.NTPrivateRouteLibrary?.account?.()||null;
+   if(r.source==='account'&&(!owner||r.owner!==owner))return false;
+   cancelPlannerOpen();pendingLibrary=false;
+   if(!showPlanner())return false;
+   pendingRoute={source:r.source,routeId:r.routeId,owner:r.source==='account'?owner:null};
+   requestAnimationFrame(openPendingRoute);return true;
+  },
+  plan(){cancelPlannerOpen();return showPlanner();}
  });
  window.addEventListener('nt:planner-access-changed',()=>{
-  // Każda zmiana konta (A → B, A → B → A, wylogowanie) unieważnia oczekujące otwarcie biblioteki planera.
-  pendingLibrary=false;
+  // Każda zmiana konta (A → B, A → B → A, wylogowanie) unieważnia oczekujące otwarcie biblioteki planera
+  // i oczekujące otwarcie konkretnej trasy (etap 4c).
+  pendingLibrary=false;pendingRoute=null;
   if(window.NTPlannerAccess?.allowed())return;
   pendingView=null;pendingLibrary=false;
   if(!overlay.hidden){

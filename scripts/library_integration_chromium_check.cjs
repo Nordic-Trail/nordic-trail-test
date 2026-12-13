@@ -5,90 +5,12 @@
 // Wymaga:
 //   - pakietu playwright (np. `npm install --no-save playwright`); przeglądarkę można wskazać: CHROME_PATH=/usr/bin/google-chrome
 //   - lokalnej kopii Leaflet 1.9.4 (np. `npm install --no-save leaflet@1.9.4` albo LEAFLET_DIR=/ścieżka/do/leaflet/dist)
-// Bez sieci: strona jest serwowana z dysku pod adresem https://nordic.test, a Supabase zastępuje lokalna makieta
-// (tylko odczyt; każda próba zapisu jest odnotowana i test ją wykrywa). Zapytania do innych adresów są blokowane.
+// Środowisko (strona z dysku, makieta Supabase, blokada sieci): scripts/nt_app_harness.cjs.
+// Każda próba zapisu jest odnotowana i test ją wykrywa.
 // Repozytorium, GitHub i baza Supabase pozostają bez zmian.
 const path = require('node:path');
-const fs = require('node:fs');
 const assert = require('node:assert/strict');
-const { execSync } = require('node:child_process');
-
-let chromium;
-try { ({ chromium } = require('playwright')); }
-catch (_) {
-  try { ({ chromium } = require(path.join(execSync('npm root -g').toString().trim(), 'playwright'))); }
-  catch (__) { console.error('Brak pakietu playwright. Zainstaluj: npm install --no-save playwright'); process.exit(2); }
-}
-
-const ROOT = path.join(__dirname, '..');
-const APP = '/staging-account-edit-preview-20261204/index.html';
-const ORIGIN = 'https://nordic.test';
-
-function leafletDir() {
-  const tries = [];
-  if (process.env.LEAFLET_DIR) tries.push(process.env.LEAFLET_DIR);
-  for (const base of [ROOT, process.cwd()]) {
-    try { tries.push(path.join(path.dirname(require.resolve('leaflet/package.json', { paths: [base] })), 'dist')); } catch (_) {}
-  }
-  try { tries.push(path.join(execSync('npm root -g').toString().trim(), 'leaflet', 'dist')); } catch (_) {}
-  return tries.find((d) => fs.existsSync(path.join(d, 'leaflet.js')) && fs.existsSync(path.join(d, 'leaflet.css')));
-}
-const LEAFLET = leafletDir();
-if (!LEAFLET) { console.error('Brak lokalnej kopii Leaflet 1.9.4. Zainstaluj: npm install --no-save leaflet@1.9.4 lub ustaw LEAFLET_DIR.'); process.exit(2); }
-
-// Makieta klienta Supabase (zamiast pliku UMD z CDN). Tylko odczyt.
-const FAKE_SUPABASE = `(function(){
- 'use strict';
- const S=window.__ntFake={user:null,listeners:[],routes:{},holds:[],holdOwners:new Set(),writes:[],listCalls:[]};
- const session=()=>S.user?{user:S.user,access_token:'test'}:null;
- S.emit=(event,s)=>{for(const f of S.listeners)f(event,s===undefined?session():s);};
- S.signIn=(u)=>{S.user=u;S.emit('SIGNED_IN');};
- // Bezpośrednia zmiana konta A -> B (bez stanu „wylogowany” pomiędzy): aplikacja odczyta nowe konto przez getUser().
- S.switchDirect=(u)=>{const prev=S.user;S.user=u;S.emit('USER_UPDATED',prev?{user:prev}:null);};
- S.signOutRemote=()=>{S.user=null;S.emit('SIGNED_OUT',null);};
- S.release=(reverse)=>{const h=S.holds.splice(0);if(reverse)h.reverse();for(const r of h)r();};
- S.releaseAt=(i)=>{const r=S.holds.splice(i,1)[0];if(r)r();};
- function query(table){
-  const st={table,op:'select',f:{},single:false};
-  const p=new Proxy({},{get(_,prop){
-   if(prop==='then')return (res,rej)=>run(st).then(res,rej);
-   return (...args)=>{
-    if(prop==='eq')st.f[args[0]]=args[1];
-    else if(['insert','update','upsert','delete'].includes(prop)){st.op=prop;S.writes.push(table+':'+prop);}
-    else if(prop==='maybeSingle'||prop==='single')st.single=true;
-    return p;
-   };
-  }});
-  return p;
- }
- async function run(st){
-  if(st.table==='saved_routes'&&st.op==='select'){
-   const owner=st.f.user_id;S.listCalls.push(owner);
-   const rows=(S.routes[owner]||[]).map(item=>({route_id:item.id,item:JSON.parse(JSON.stringify(item))}));
-   if(S.holdOwners.has(owner))await new Promise(r=>S.holds.push(r));
-   return {data:rows,error:null};
-  }
-  if(st.op!=='select')return {data:null,error:{message:'test: tylko odczyt'}};
-  return {data:st.single?null:[],error:null};
- }
- window.supabase={createClient(){return {
-  auth:{
-   getUser:async()=>({data:{user:S.user},error:null}),
-   getSession:async()=>({data:{session:session()},error:null}),
-   onAuthStateChange(cb){S.listeners.push(cb);return {data:{subscription:{unsubscribe(){}}}};},
-   signInWithPassword:async()=>({data:null,error:{message:'test'}}),
-   signOut:async()=>{S.user=null;S.emit('SIGNED_OUT',null);return {error:null};},
-   resetPasswordForEmail:async()=>({data:null,error:null})
-  },
-  from:query,
-  rpc:async()=>({data:[],error:null})
- };}};
-})();`;
-
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
-  '.png': 'image/png', '.svg': 'image/svg+xml', '.json': 'application/json' };
-const A = { id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', email: 'anna@example.test' };
-const B = { id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', email: 'bartek@example.test' };
+const { chromium, createHarness, A, B } = require('./nt_app_harness.cjs');
 
 let passed = 0;
 async function check(name, fn) {
@@ -99,89 +21,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 (async () => {
   const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
-  const errors = [], foreign = [];
-  let plannerHold = null;
-
-  async function newApp(options) {
-    const context = await browser.newContext(Object.assign({ viewport: { width: 1280, height: 860 } }, options || {}));
-    await context.route('**/*', async (route) => {
-      const url = new URL(route.request().url());
-      if (url.origin === ORIGIN) {
-        const file = path.normalize(path.join(ROOT, decodeURIComponent(url.pathname)));
-        if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) return route.fulfill({ status: 404, body: '' });
-        if (plannerHold && url.pathname.endsWith('/planner.html')) await plannerHold.promise;
-        return route.fulfill({ status: 200, contentType: TYPES[path.extname(file)] || 'application/octet-stream', body: fs.readFileSync(file) });
-      }
-      if (url.hostname === 'cdn.jsdelivr.net') {
-        if (url.pathname.includes('@supabase/supabase-js')) return route.fulfill({ status: 200, contentType: TYPES['.js'], body: FAKE_SUPABASE });
-        const m = url.pathname.match(/leaflet@1\.9\.4\/dist\/(.+)$/);
-        if (m && fs.existsSync(path.join(LEAFLET, m[1]))) return route.fulfill({ status: 200, contentType: TYPES[path.extname(m[1])] || 'application/octet-stream', body: fs.readFileSync(path.join(LEAFLET, m[1])) });
-      }
-      if (url.hostname !== 'tile.openstreetmap.org') foreign.push(url.href);
-      return route.abort();
-    });
-    // Tylko do odczytu w teście: zapamiętujemy instancje panelu (bez zmiany kodu aplikacji).
-    await context.addInitScript(() => {
-      let Real;
-      Object.defineProperty(window, 'LibraryPanel', { configurable: true, get() { return Real; },
-        set(v) { Real = class extends v { constructor(o) { super(o); (window.__panels = window.__panels || []).push(this); } }; } });
-      window.NTLibraryIntegrationTest = { syncedAt: () => {
-        const p = (window.__panels || []).find((x) => document.getElementById('nt-library-layer')?.contains(x.root));
-        return p ? p.o.user.syncedAt : undefined;
-      } };
-    });
-    const page = await context.newPage();
-    page.on('pageerror', (e) => errors.push(e.message));
-    await page.goto(ORIGIN + APP);
-    await page.waitForFunction(() => !!(window.__ntFake && window.NTPrivateRouteLibrary && window.NTPlannerLibraryEntry && window.LibraryPanel));
-    // Dane testowe: prawdziwy model tras planera (ten sam co w aplikacji).
-    await page.evaluate(() => {
-      const M = window.NordicTripModel, R = window.NordicRoutingCore, I = window.NordicIntegratedTrip;
-      window.mkRoute = (id, name, lat) => {
-        let t = M.renameTrip(M.emptyTrip(), name);
-        t = M.add(t, { lat, lon: 17.50, name: 'Start', kind: 'start', mode: 'none' });
-        t = M.add(t, { lat: lat + 0.02, lon: 17.56, name: 'Cel', kind: 'parking', mode: 'drive' });
-        const routes = {};
-        for (const s of R.displaySegments(t, {})) routes[s.key] = { key: s.key, mode: s.mode, status: 'routed', legalAccess: 'unverified', points: [s.from, { lat: lat + 0.01, lon: 17.53 }, s.to], km: 4.2 };
-        return { id, name, versionBase: id, versionNumber: 1, createdAt: '2026-12-01T10:00:00.000Z', updatedAt: '2026-12-01T10:00:00.000Z', data: I.pack(t, routes), manualGaps: [] };
-      };
-      // Archiwum tej przeglądarki: jedna poprawna trasa i jeden nieczytelny wpis (nie może zniknąć).
-      localStorage.setItem(window.NTLibraryData.ARCHIVE_KEYS[0], JSON.stringify({ version: 1, activeId: null,
-        items: [window.mkRoute('dev-1', 'Gnesta pętla lokalna', 59.05), { broken: true }] }));
-      window.storageSnapshot = () => JSON.stringify(Object.entries(localStorage).sort());
-      window.storageCalls = [];
-      const orig = { set: Storage.prototype.setItem, remove: Storage.prototype.removeItem, clear: Storage.prototype.clear };
-      Storage.prototype.setItem = function (k) { window.storageCalls.push('set:' + k); return orig.set.apply(this, arguments); };
-      Storage.prototype.removeItem = function (k) { window.storageCalls.push('remove:' + k); return orig.remove.apply(this, arguments); };
-      Storage.prototype.clear = function () { window.storageCalls.push('clear'); return orig.clear.apply(this, arguments); };
-      window.otherEscape = 0;
-      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') window.otherEscape++; });
-    });
-    return { context, page };
-  }
-
-  const signIn = async (page, user) => {
-    await page.evaluate((u) => window.__ntFake.signIn(u), user);
-    await page.waitForFunction((id) => window.NTPrivateRouteLibrary.account() === id, user.id);
-  };
-  const switchDirect = async (page, user) => {
-    await page.evaluate((u) => window.__ntFake.switchDirect(u), user);
-    await page.waitForFunction((id) => window.NTPrivateRouteLibrary.account() === id, user.id);
-  };
-  const reveal = (page) => page.evaluate(() => {
-    document.getElementById('nt-library-details').open = true;
-    document.getElementById('nt-library-open-btn').scrollIntoView({ block: 'center' });
-  });
-  const openPanel = async (page) => { await reveal(page); await page.click('#nt-library-open-btn'); };
-  const names = (page) => page.locator('#nt-library-layer .lp__name').allTextContents();
-  const layerOpen = (page) => page.evaluate(() => !document.getElementById('nt-library-layer').hidden);
-  const settle = (page) => page.evaluate(() => new Promise((r) => setTimeout(r, 30)));
-  const background = (page) => page.evaluate(() => ({
-    inert: [...document.body.children].filter((n) => n.inert).map((n) => n.id || n.tagName),
-    overflow: document.body.style.overflow,
-    focus: document.activeElement && (document.activeElement.id || document.activeElement.tagName),
-    expanded: document.getElementById('nt-library-open-btn').getAttribute('aria-expanded')
-  }));
+  const h = createHarness(browser);
+  const { newApp, signIn, switchDirect, reveal, openPanel, names, layerOpen, settle, background, errors, foreign, plannerState } = h;
 
   const { context, page } = await newApp();
 
@@ -325,36 +166,41 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     assert.deepEqual(bg.inert, before.inert); assert.equal(bg.overflow, before.overflow);
   });
 
-  await check('9. trasa z sekcji „Na tym urządzeniu” otwiera listę tras przeglądarki w planerze', async () => {
+  await check('9. trasa z sekcji „Na tym urządzeniu” otwiera się bezpośrednio w planerze (4c: podgląd, bez właściciela)', async () => {
     await signIn(page, A);
     await openPanel(page);
     await page.waitForSelector('#nt-library-layer .lp__name');
     await page.locator('#nt-library-layer .lp__more[aria-label="Otwórz Gnesta pętla lokalna"]').click();
     assert.equal(await layerOpen(page), false, 'panel zamknięty przed planerem');
     await page.waitForFunction(() => !document.getElementById('nt-integrated-route-overlay').hidden);
-    await page.waitForFunction(() => { try { return document.getElementById('nt-integrated-route-iframe').contentDocument.getElementById('trips-dialog').open; } catch (_) { return false; } }, null, { timeout: 15000 });
+    let st = null;
+    for (let i = 0; i < 150 && !(st && st.routeId === 'dev-1'); i++) { await sleep(100); st = await plannerState(page); }
+    assert.ok(st && st.routeId === 'dev-1', 'trasa lokalna otwarta: ' + JSON.stringify(st));
+    assert.equal(st.source, 'device', 'trasa lokalna bez właściciela'); assert.equal(st.preview, true); assert.equal(st.tripsOpen, false);
     assert.deepEqual((await background(page)).inert, before.inert, 'panel nie zostawił inert');
     await page.evaluate(() => document.getElementById('nt-close-planner-btn').click());
     await page.waitForFunction(() => document.getElementById('nt-integrated-route-overlay').hidden);
   });
 
-  await check('10. zmiana konta (A → B oraz A → B → A) unieważnia oczekujące otwarcie listy w planerze', async () => {
+  await check('10. zmiana konta (A → B oraz A → B → A) unieważnia oczekujące otwarcie trasy w planerze', async () => {
     for (const path of [[B], [B, A]]) {
       // Ramka planera musi ładować się od nowa: wylogowanie ustawia about:blank.
       await page.evaluate(() => window.__ntFake.signOutRemote());
       await page.waitForFunction(() => window.NTPrivateRouteLibrary.account() === null);
       await signIn(page, A);
-      let release; plannerHold = { promise: new Promise((r) => { release = r; }) };
+      let release; h.setPlannerHold({ promise: new Promise((r) => { release = r; }) });
       await openPanel(page);
       await page.waitForSelector('#nt-library-layer .lp__name');
       await page.locator('#nt-library-layer .lp__more').first().click();
       await page.waitForFunction(() => !document.getElementById('nt-integrated-route-overlay').hidden);
       for (const u of path) await switchDirect(page, u);
-      release(); plannerHold = null;
+      release(); h.setPlannerHold(null);
       await page.waitForFunction(() => { try { return !!document.getElementById('nt-integrated-route-iframe').contentWindow.NTPlannerSearchBridge; } catch (_) { return false; } }, null, { timeout: 15000 });
       await sleep(600);
-      const opened = await page.evaluate(() => { try { return document.getElementById('nt-integrated-route-iframe').contentDocument.getElementById('trips-dialog').open; } catch (_) { return null; } });
-      assert.equal(opened, false, 'lista tras nie otworzyła się po zmianie konta (' + path.length + ')');
+      const st = await plannerState(page);
+      assert.ok(st, 'planer załadowany');
+      assert.equal(st.routeId, null, 'trasa nie otworzyła się po zmianie konta (' + path.length + ')');
+      assert.equal(st.points, 0); assert.equal(st.tripsOpen, false);
       await page.evaluate(() => document.getElementById('nt-close-planner-btn').click());
     }
   });
