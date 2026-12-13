@@ -750,9 +750,11 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
 <script src="../staging-trips/route-model.js"></script>
 <script src="../staging-trips/routing-core.js"></script>
 <script src="../staging-trips-integrated/integration-model.js"></script>
-<script src="./library-adapter.js?v=4a"></script>
-<script src="../library-b4.3/library-panel.js?v=4b"></script>
-<script src="./library-integration.js?v=4b"></script>
+<script src="./route-integrity.js?v=4d"></script>
+<script src="./account-route-save.js?v=4d"></script>
+<script src="./library-adapter.js?v=4d"></script>
+<script src="../library-b4.3/library-panel.js?v=4d"></script>
+<script src="./library-integration.js?v=4d"></script>
 <script>
 'use strict';
 (function(){
@@ -818,6 +820,26 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
   }
   // Panel „Moje trasy” (etap 4b). Generacja sesji rośnie przy każdej zmianie konta (także A → B → A).
   const librarySessionState=()=>({owner:activeUser?.id||null,generation:librarySession});
+  // Etap 4d: „Zapisz na koncie” dla trasy z tej przeglądarki. Rekord lokalny jest tylko czytany.
+  // Adapter konta dostaje kontekst, który znika przy zmianie konta lub generacji sesji (także A → B → A).
+  let routeSaver=null;
+  try{
+    if(window.NTAccountRouteSave&&window.NTCreateRouteLibrary&&window.NTRouteIntegrity&&window.NTLibraryData&&window.NordicIntegratedTrip&&window.NordicRoutingCore){
+      routeSaver=window.NTAccountRouteSave.create({
+        createLibrary:getContext=>window.NTCreateRouteLibrary(getContext),
+        context:()=>({db,userId:activeUser?.id||null}),
+        session:librarySessionState,
+        readArchive:()=>window.NTLibraryData.readLocalArchive(window.localStorage),
+        integrity:window.NTRouteIntegrity,
+        deps:{I:window.NordicIntegratedTrip,R:window.NordicRoutingCore},
+        confirm:text=>window.confirm(text)
+      });
+    }
+  }catch(_){routeSaver=null;}
+  // 4d v2: ten sam mechanizm zapisu dla starej listy tras w planerze (bez globalnego adaptera bez kontroli generacji).
+  window.NTLocalRouteAccountSave=Object.freeze({
+    save:(routeId,options)=>routeSaver?routeSaver.save(routeId,options):Promise.resolve({status:'error',message:'Nie potwierdzono zapisu na koncie. Trasa w tej przeglądarce pozostała bez zmian.',error:true})
+  });
   try{
     if(window.NTLibraryIntegration&&window.NTPrivateRouteLibrary){
       libraryUi=window.NTLibraryIntegration.create({
@@ -829,7 +851,8 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
         requestLogin:()=>window.NTPlannerAccess?.request(),
         openPlannerLibrary:section=>window.NTPlannerLibraryEntry?.open(section),
         openPlannerRoute:request=>window.NTPlannerLibraryEntry?.openRoute(request),
-        openPlanner:()=>window.NTPlannerLibraryEntry?.plan()
+        openPlanner:()=>window.NTPlannerLibraryEntry?.plan(),
+        saveRouteToAccount:routeSaver?(routeId=>routeSaver.save(routeId)):undefined
       });
     }
   }catch(_){libraryUi=null;}

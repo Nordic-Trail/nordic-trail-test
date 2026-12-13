@@ -2503,18 +2503,24 @@ openBtn.className='nt-route-open';openBtn.insertAdjacentHTML('afterbegin','<svg 
  }
 }
 async function copyRouteToAccount(id,btn,owner){
- const bridge=accountLibrary();
- if(!owner||accountLibraryId(bridge)!==owner){showToast('Konto się zmieniło. Otwórz ponownie bibliotekę.',true);return;}
- let item;
- try{item=readArchive().items.find(x=>x.id===id);if(!item)throw Error('Missing');I.unpack(item.data);}
- catch(_){showToast('Nie można odczytać lokalnego zapisu.',true);return;}
- if(!confirm('Zapisać kopię trasy „'+item.name+'” na aktualnie zalogowanym koncie? Lokalny zapis pozostanie bez zmian.'))return;
+ // 4d v2: zapis przez wspólny mechanizm aplikacji (account-route-save.js), a nie przez globalny adapter konta.
+ // Mechanizm sprawdza generację sesji (także A → B → A podczas weryfikacji konta przed INSERT), waliduje zapis
+ // (te same reguły co prepareRoute) i limity bazy, a po tym pytaniu sprawdza, czy rekord lokalny się nie zmienił.
+ let saver=null;
+ try{saver=window.parent!==window?window.parent.NTLocalRouteAccountSave:null;}catch(_){saver=null;}
+ if(!owner||accountLibraryId()!==owner){showToast('Konto się zmieniło. Otwórz ponownie bibliotekę.',true);return;}
+ if(!saver||typeof saver.save!=='function'){showToast('Nie potwierdzono zapisu na koncie. Lokalna trasa pozostała bez zmian.',true);return;}
  btn.disabled=true;
  try{
-  const result=await bridge.save(owner,item);
-  if(accountLibraryId()!==owner)return;
-  showToast(result.status==='already_saved'?'Ta trasa już jest na koncie.':'Zapisano kopię trasy na koncie.');
-  if(el('trips-dialog').open)void refreshAccountRoutes();
+  const r=await saver.save(id,{expectedOwner:owner,allowCopy:false,
+   confirmFirst:item=>confirm('Zapisać kopię trasy „'+item.name+'” na aktualnie zalogowanym koncie? Lokalny zapis pozostanie bez zmian.')});
+  if(!r||r.silent||r.status==='cancelled'||accountLibraryId()!==owner)return;
+  if(r.status==='saved'||r.status==='already_saved'){
+   showToast(r.status==='already_saved'?'Ta trasa już jest na koncie.':'Zapisano kopię trasy na koncie.');
+   if(el('trips-dialog').open)void refreshAccountRoutes();
+  }else if(r.status==='invalid'||r.status==='missing')showToast('Nie można odczytać lokalnego zapisu.',true);
+  else if(r.status==='error')showToast('Nie potwierdzono zapisu na koncie. Lokalna trasa pozostała bez zmian.',true);
+  else showToast(r.message||'Nie potwierdzono zapisu na koncie. Lokalna trasa pozostała bez zmian.',true);
  }catch(_){if(accountLibraryId()===owner)showToast('Nie potwierdzono zapisu na koncie. Lokalna trasa pozostała bez zmian.',true);}
  finally{btn.disabled=false;}
 }

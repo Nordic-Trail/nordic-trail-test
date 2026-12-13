@@ -69,6 +69,14 @@
 // - loader może zwrócić także syncedAt (czas pobrania). Panel ustawia go dopiero przy zatwierdzeniu
 //   odpowiedzi, po tej samej kontroli numeru zapytania i generacji co lista, więc spóźniona odpowiedź
 //   starszego zapytania (także w tej samej sesji) nie cofnie czasu synchronizacji.
+//
+// Etap 4d (opcja opcjonalna; bez niej panel działa jak wcześniej):
+// - routeAction: { label, busyLabel, doneLabel, state(item) => 'action' | 'done' | null, run(item) => Promise }
+//   dodaje na karcie trasy jeden przycisk akcji (np. „Zapisz na koncie”) albo tekst stanu (doneLabel).
+//   run() zwraca { message?, error?, refresh?, silent? }. W trakcie akcji przycisk jest zablokowany
+//   (drugie kliknięcie nic nie robi). Komunikat pojawia się pod nagłówkiem sekcji karty (role=status,
+//   przy błędzie role=alert). Odpowiedź po clear() (zmiana konta) jest ignorowana. Fokus wraca na przycisk
+//   akcji, a gdy go już nie ma (np. trasa jest już zapisana), na przycisk otwarcia tej samej karty.
 
 (function () {
   'use strict';
@@ -164,6 +172,10 @@
       this.requests = {};   // numer ostatniego zapytania dla każdej zakładki
       this.generation = 0;  // zwiększany przez clear(); unieważnia wszystkie trwające zapytania
       this.awaitingRefresh = false; // po clear(): nic nie pobieramy, dopóki nie zostanie wywołane refresh()
+      const ra = this.o.routeAction;
+      this.routeAction = ra && typeof ra === 'object' && typeof ra.run === 'function' && typeof ra.state === 'function' ? ra : null;
+      this.actionBusy = new Set(); // ID kart, na których trwa akcja
+      this.actionNotice = null;    // { section, text, error } – wynik ostatniej akcji
       this.root = el('section', {
         class: 'lp', hidden: '', role: 'dialog', 'aria-modal': 'true', 'aria-label': this.o.title || 'Moja biblioteka'
       });
@@ -213,6 +225,8 @@
       this.awaitingRefresh = true;
       const s = this.state;
       s.data = {}; s.notices = {}; s.loading = {}; s.errors = {}; s.query = ''; s.filter = 'all';
+      this.actionBusy = new Set();
+      this.actionNotice = null;
       // Dane poprzedniego użytkownika z nagłówka: inicjał i informacja o synchronizacji.
       this.o.user = {};
       this.o.syncLabel = undefined;
@@ -271,6 +285,7 @@
     close() {
       if (this.root.hidden) return;
       this.root.hidden = true;
+      this.actionNotice = null;
       document.removeEventListener('keydown', this.onKey, true);
       if (this.o.onClose) this.o.onClose();
       const r = this.returnFocus;
@@ -340,6 +355,31 @@
       return true;
     }
 
+    focusKeyExists(key) {
+      return [...this.root.querySelectorAll('[data-lp-focus]')].some((n) => n.dataset.lpFocus === key);
+    }
+
+    // Akcja na karcie (etap 4d). Jedna naraz na kartę; odpowiedź po clear() jest ignorowana.
+    async runAction(it) {
+      const ra = this.routeAction, id = String(it.id);
+      if (!ra || this.actionBusy.has(id)) return;
+      const generation = this.generation;
+      this.actionBusy.add(id);
+      this.actionNotice = null;
+      this.renderList();
+      let res, failed = false;
+      try { res = await ra.run(it); } catch (_) { failed = true; }
+      if (generation !== this.generation) return; // zmiana konta w trakcie: nic nie pokazujemy
+      this.actionBusy.delete(id);
+      if (failed) res = { message: 'Nie udało się wykonać akcji. Spróbuj ponownie.', error: true };
+      res = res && typeof res === 'object' ? res : {};
+      if (!res.silent && typeof res.message === 'string' && res.message.trim() && !this.root.hidden) {
+        this.actionNotice = { section: it.section, text: res.message, error: !!res.error };
+      }
+      if (res.refresh && !this.root.hidden) await this.refresh('routes');
+      else this.renderList();
+    }
+
     // Zapamiętuje, który element panelu ma fokus, zanim lista zostanie przerysowana.
     focusSnapshot() {
       const active = document.activeElement;
@@ -361,6 +401,9 @@
     // (Wyszukiwarki celowo nie wybieramy: na telefonie otwierałaby klawiaturę.)
     restoreFocus(snap) {
       if (!snap || !snap.inside) return;
+      // Przycisku akcji już nie ma (np. trasa została zapisana): fokus na przycisk otwarcia tej samej karty.
+      if (snap.key && snap.key.indexOf('action-') === 0 && !this.focusKeyExists(snap.key) && !this.state.loading[this.state.tab] &&
+          this.focusKey('open-' + snap.key.slice(7))) return;
       if (snap.key && this.focusKey(snap.key)) {
         const active = document.activeElement;
         if (snap.key === 'search' && active && active.setSelectionRange) {
@@ -370,7 +413,7 @@
       }
       const cards = [...this.root.querySelectorAll('[data-lp-focus]')].filter((n) => n.dataset.lpFocus.indexOf('open-') === 0);
       // Lista jest w trakcie ładowania: zapamiętaj kartę, aby po wczytaniu wrócić do niej po stabilnym ID.
-      const remember = snap.key && snap.key.indexOf('open-') === 0 && this.state.loading[this.state.tab];
+      const remember = snap.key && (snap.key.indexOf('open-') === 0 || snap.key.indexOf('action-') === 0) && this.state.loading[this.state.tab];
       const finish = () => { if (remember) this.pendingFocus = { snap, fallback: document.activeElement }; };
       if (snap.index >= 0 && cards.length) {
         cards[Math.min(snap.index, cards.length - 1)].focus({ preventScroll: true });
@@ -481,6 +524,8 @@
           el('p', { text: filtered ? 'Zmień filtr lub frazę wyszukiwania.' : tab.empty[1] })
         ]));
       } else {
+        const an = s.tab === 'routes' ? this.actionNoticeNode(undefined) : null;
+        if (an) out.push(an);
         items.forEach((it) => out.push(this.card(it)));
       }
       this.listEl.replaceChildren(...out);
@@ -495,9 +540,38 @@
       const headId = 'lp-section-' + sec.id;
       const body = [el('h3', { class: 'lp__section', id: headId, text: sec.title })];
       if (notice) body.push(el('p', { class: 'lp__notice', role: 'status', text: notice }));
+      const an = this.actionNoticeNode(sec.id);
+      if (an) body.push(an);
       if (own.length) own.forEach((it) => body.push(this.card(it)));
       else body.push(el('p', { class: 'lp__section-empty', text: s.query.trim() ? 'Brak wyników.' : sec.empty }));
       return el('div', { class: 'lp__group', role: 'group', 'aria-labelledby': headId }, body);
+    }
+
+    // Wynik ostatniej akcji pod nagłówkiem sekcji karty (bez sekcji: nad listą).
+    actionNoticeNode(sectionId) {
+      const an = this.actionNotice;
+      if (!an || an.section !== sectionId) return null;
+      return el('p', { class: an.error ? 'lp__notice lp__notice--action lp__notice--error' : 'lp__notice lp__notice--action',
+        role: an.error ? 'alert' : 'status', text: an.text });
+    }
+
+    // Przycisk akcji albo tekst stanu na karcie (etap 4d). Bez routeAction: nic.
+    actionNode(it) {
+      const ra = this.routeAction;
+      if (!ra) return '';
+      let state = null;
+      try { state = ra.state(it); } catch (_) { state = null; }
+      if (state === 'done') return ra.doneLabel ? el('p', { class: 'lp__done', text: String(ra.doneLabel) }) : '';
+      if (state !== 'action') return '';
+      const busy = this.actionBusy.has(String(it.id)), label = String(ra.label || 'Wykonaj');
+      return el('button', {
+        class: 'lp__action', type: 'button', focusKey: 'action-' + String(it.id),
+        // aria-disabled zamiast disabled: zablokowany przycisk zachowuje fokus (disabled by go zgubił).
+        'aria-label': label + ': ' + String(it.name || ''), 'aria-busy': busy ? 'true' : null,
+        'aria-disabled': busy ? 'true' : null,
+        text: busy ? String(ra.busyLabel || label) : label,
+        onclick: () => this.runAction(it)
+      });
     }
 
     card(it) {
@@ -511,7 +585,8 @@
         el('div', { class: 'lp__info' }, [
           el('p', { class: 'lp__name', text: String(it.name || '') }),
           el('p', { class: 'lp__meta', text: meta.join(' · ') }),
-          this.showBadges && BADGE[it.where] ? el('p', { class: 'lp__badge', text: BADGE[it.where] }) : ''
+          this.showBadges && BADGE[it.where] ? el('p', { class: 'lp__badge', text: BADGE[it.where] }) : '',
+          this.actionNode(it)
         ]),
         el('button', {
           class: 'lp__more', 'aria-label': 'Otwórz ' + String(it.name || ''), text: '›', focusKey: 'open-' + String(it.id),

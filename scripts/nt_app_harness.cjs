@@ -31,10 +31,15 @@ const LEAFLET = leafletDir();
 if (!LEAFLET) { console.error('Brak lokalnej kopii Leaflet 1.9.4. Zainstaluj: npm install --no-save leaflet@1.9.4 lub ustaw LEAFLET_DIR.'); process.exit(2); }
 
 // Makieta klienta Supabase (zamiast pliku UMD z CDN). Tylko odczyt; zapis warunkowy (update) tylko gdy test go włączy.
+// Etap 4d: INSERT do saved_routes tylko gdy test włączy S.allowInsert. Klucz (user_id, route_id) i błąd 23505
+// jak w PostgreSQL; S.holdInsert / S.holdUser wstrzymują odpowiedź, S.loseInsert gubi odpowiedź po udanym zapisie.
 const FAKE_SUPABASE = `(function(){
  'use strict';
  const S=window.__ntFake={user:null,listeners:[],routes:{},holds:[],holdOwners:new Set(),writes:[],listCalls:[],
-  getCalls:[],getHolds:[],holdGet:false,updates:[],allowUpdate:false,revs:{},revCounter:1};
+  getCalls:[],getHolds:[],holdGet:false,updates:[],allowUpdate:false,revs:{},revCounter:1,
+  allowInsert:false,inserts:[],holdInsert:false,insertHolds:[],loseInsert:0,holdUser:false,userHolds:[],userCalls:0};
+ S.releaseInsert=()=>{const h=S.insertHolds.splice(0);for(const r of h)r();};
+ S.releaseUser=()=>{const h=S.userHolds.splice(0);for(const r of h)r();};
  S.rev=(owner,id)=>S.revs[owner+'|'+id]||'00000000-0000-4000-8000-000000000001';
  S.bump=(owner,id)=>{S.revCounter++;const r='00000000-0000-4000-8000-'+String(S.revCounter).padStart(12,'0');S.revs[owner+'|'+id]=r;return r;};
  S.releaseGet=()=>{const h=S.getHolds.splice(0);for(const r of h)r();};
@@ -83,12 +88,21 @@ const FAKE_SUPABASE = `(function(){
    const revision=S.bump(owner,id);
    return {data:{route_id:id,item:JSON.parse(JSON.stringify(list[i])),revision},error:null};
   }
+  if(st.table==='saved_routes'&&st.op==='insert'&&S.allowInsert){
+   const p=JSON.parse(JSON.stringify(st.payload)),list=S.routes[p.user_id]=S.routes[p.user_id]||[];
+   S.inserts.push({owner:p.user_id,id:p.route_id,user:S.user&&S.user.id});
+   if(S.holdInsert)await new Promise(r=>S.insertHolds.push(r));
+   if(list.some(item=>item.id===p.route_id))return {data:null,error:{code:'23505',message:'duplicate key value violates unique constraint "saved_routes_pkey"'}};
+   list.push(p.item);
+   if(S.loseInsert>0){S.loseInsert--;return {data:null,error:{message:'test: utracona odpowiedź'}};}
+   return {data:null,error:null};
+  }
   if(st.op!=='select')return {data:null,error:{message:'test: tylko odczyt'}};
   return {data:st.single?null:[],error:null};
  }
  window.supabase={createClient(){return {
   auth:{
-   getUser:async()=>({data:{user:S.user},error:null}),
+   getUser:async()=>{S.userCalls++;if(S.holdUser){S.holdUser=false;await new Promise(r=>S.userHolds.push(r));}return {data:{user:S.user},error:null};},
    getSession:async()=>({data:{session:session()},error:null}),
    onAuthStateChange(cb){S.listeners.push(cb);return {data:{subscription:{unsubscribe(){}}}};},
    signInWithPassword:async()=>({data:null,error:{message:'test'}}),

@@ -146,3 +146,11 @@
   color: var(--lp-text); background: var(--lp-fill); border: 1px solid var(--lp-line);
 }
 .lp__actions--single { grid-template-columns: 1fr; }
+/* etap 4d: akcja na karcie trasy (np. „Zapisz na koncie”) i jej wynik; tylko istniejące kolory B4.3 */
+.lp__action {
+  margin: 6px 0 0; min-height: 36px; padding: 4px 12px; font-size: 12px; font-weight: 500;
+  border-radius: 10px; border: 1px solid var(--lp-accent); background: none; color: var(--lp-accent);
+}
+.lp__action[aria-disabled="true"] { opacity: .6; cursor: progress; }
+.lp__done { margin: 4px 0 0; font-size: 12px; color: var(--lp-accent); }
+.lp__notice--error { border-color: var(--lp-text); font-weight: 500; }

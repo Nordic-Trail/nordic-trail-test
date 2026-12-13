@@ -25,8 +25,12 @@
  * - sesja: session() zwraca { owner, generation }. Wynik jest odrzucany, gdy w trakcie zmieniło się
  *   konto LUB generacja sesji (także przy przełączeniu A → B → A).
  *
+ * Etap 4d: opcjonalna zależność deps.copyFor (NTRouteIntegrity.copyFor). Gdy jest podana, trasa lokalna,
+ * której kopia K2 (powtarzalne ID 'c-' + SHA-256 rekordu) jest na koncie z identyczną treścią, ma
+ * accountCopy: 'copy'. Moduł nadal niczego nie zapisuje.
+ *
  * Element panelu: { id, routeId, source: 'account'|'device', name, distanceKm?, path?, where,
- *                   accountCopy?: 'none'|'same'|'different', broken? }
+ *                   accountCopy?: 'none'|'same'|'different'|'copy', broken? }
  */
 (function (root, factory) {
   'use strict';
@@ -141,7 +145,7 @@
     return simplify(projected, THUMB_MAX_POINTS);
   }
 
-  // deps: { unpack: NordicIntegratedTrip.unpack, displaySegments: NordicRoutingCore.displaySegments }
+  // deps: { unpack: NordicIntegratedTrip.unpack, displaySegments: NordicRoutingCore.displaySegments, copyFor? }
   function createLibraryData(deps) {
     if (!deps || typeof deps.unpack !== 'function' || typeof deps.displaySegments !== 'function') fail('MISSING_DEPENDENCIES');
 
@@ -227,19 +231,32 @@
       const account = owner ? await accountRoutes(library, session) : [];
       sameSession(session, start);
       const byId = new Map(account.map((it) => [it.id, it]));
+      const deviceItems = device.items.map((it) => {
+        const out = toPanelItem(it, 'device');
+        if (owner) {
+          const remote = byId.get(it.id);
+          out.accountCopy = !remote ? 'none' : (canonical(remote) === canonical(it) ? 'same' : 'different');
+        }
+        return out;
+      });
+      // Etap 4d: kopia K2 (zapis „jako nowa trasa”) ma powtarzalne ID wyliczone z całego rekordu lokalnego.
+      // Rozpoznajemy ją wyłącznie po tym ID i identycznej treści, nigdy po samej geometrii.
+      if (owner && typeof deps.copyFor === 'function') {
+        for (let i = 0; i < deviceItems.length; i++) {
+          if (deviceItems[i].accountCopy === 'same') continue;
+          let copy = null;
+          try { copy = await deps.copyFor(device.items[i]); } catch (_) { copy = null; }
+          const remote = copy && byId.get(copy.id);
+          if (remote && canonical(remote) === canonical(copy.item)) deviceItems[i].accountCopy = 'copy';
+        }
+        sameSession(session, start);
+      }
       return {
         owner,
         generation: start.generation,
         deviceInvalid: device.invalid,
         account: account.map((it) => toPanelItem(it, 'account')),
-        device: device.items.map((it) => {
-          const out = toPanelItem(it, 'device');
-          if (owner) {
-            const remote = byId.get(it.id);
-            out.accountCopy = !remote ? 'none' : (canonical(remote) === canonical(it) ? 'same' : 'different');
-          }
-          return out;
-        })
+        device: deviceItems
       };
     }
 

@@ -14,6 +14,10 @@
  * - Etap 4c: kliknięcie trasy otwiera ją bezpośrednio w planerze, w trybie podglądu. Przekazujemy tylko
  *   źródło, ID trasy i (dla konta) właściciela; treść i revision planer pobiera świeżo w chwili otwarcia.
  *   Gdy aplikacja nie udostępnia otwierania trasy, otwiera się dotychczasowa lista tras w planerze.
+ * - Etap 4d: „Zapisz na koncie” na kartach sekcji „Na tym urządzeniu” (tylko zalogowane konto, tylko gdy
+ *   aplikacja podała saveRouteToAccount). Trasa już zapisana na koncie (to samo ID i treść albo kopia K2)
+ *   ma zamiast przycisku napis „Zapisana na koncie”. Zapis wykonuje aplikacja (account-route-save.js);
+ *   wynik jest pokazywany tylko wtedy, gdy konto i generacja sesji są te same co w chwili kliknięcia.
  */
 (function (root) {
   'use strict';
@@ -36,7 +40,10 @@
     if (!Data || !Panel || !Trip || !Routing || !o || !o.layer || !o.opener || typeof o.session !== 'function') {
       throw new Error('LIBRARY_DEPENDENCIES');
     }
-    const data = Data.createLibraryData({ unpack: Trip.unpack, displaySegments: Routing.displaySegments });
+    const Integrity = root.NTRouteIntegrity;
+    const data = Data.createLibraryData({ unpack: Trip.unpack, displaySegments: Routing.displaySegments,
+      copyFor: Integrity && typeof Integrity.copyFor === 'function' ? Integrity.copyFor : undefined });
+    const canSave = typeof o.saveRouteToAccount === 'function';
     const layer = o.layer, doc = layer.ownerDocument, body = doc.body;
     const backdrop = doc.createElement('div');
     backdrop.className = 'nt-library-backdrop';
@@ -56,6 +63,28 @@
       showBadges: false,
       sections: SECTIONS,
       loaders: { routes: loadRoutes },
+      routeAction: canSave ? {
+        label: 'Zapisz na koncie',
+        busyLabel: 'Zapisywanie…',
+        doneLabel: 'Zapisana na koncie',
+        state(item) {
+          const s = o.session();
+          if (!item || item.section !== 'device' || !s || !s.owner) return null;
+          return item.accountCopy === 'same' || item.accountCopy === 'copy' ? 'done' : 'action';
+        },
+        async run(item) {
+          const start = o.session();
+          if (!item || item.section !== 'device' || !start || !start.owner) return { silent: true };
+          let res;
+          try { res = await o.saveRouteToAccount(item.routeId); } catch (_) { res = null; }
+          const now = o.session();
+          // Zmiana konta (także A → B → A) w trakcie zapisu: bez komunikatu i bez odświeżania.
+          if (!now || now.owner !== start.owner || now.generation !== start.generation) return { silent: true };
+          if (!res || typeof res !== 'object') return { message: 'Nie potwierdzono zapisu na koncie. Trasa w tej przeglądarce pozostała bez zmian.', error: true };
+          if (res.silent) return { silent: true };
+          return { message: res.message, error: !!res.error, refresh: !res.error || res.status === 'copy_conflict' };
+        }
+      } : undefined,
       onOpenRoute(item) {
         const account = !!item && item.source === 'account';
         const s = o.session();
