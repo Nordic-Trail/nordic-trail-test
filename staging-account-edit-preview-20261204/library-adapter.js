@@ -227,7 +227,10 @@
     // Dwie osobne sekcje dla panelu. Brak konta: tylko sekcja urządzenia.
     async function load({ library, session, storage }) {
       const start = snapshot(session), owner = start.owner;
-      const device = deviceRoutes(storage);
+      let device, deviceError = false;
+      try { device = deviceRoutes(storage); } catch (_) {
+        device = { items: [], invalid: 0 }; deviceError = true;
+      }
       const account = owner ? await accountRoutes(library, session) : [];
       sameSession(session, start);
       const byId = new Map(account.map((it) => [it.id, it]));
@@ -255,6 +258,7 @@
         owner,
         generation: start.generation,
         deviceInvalid: device.invalid,
+        deviceError,
         account: account.map((it) => toPanelItem(it, 'account')),
         device: deviceItems
       };

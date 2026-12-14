@@ -132,7 +132,8 @@
         .concat(result.device.map((it) => Object.assign({}, it, { section: 'device' })));
       const notices = {};
       const warning = invalidNotice(result.deviceInvalid);
-      if (warning) notices.device = warning;
+      if (result.deviceError) notices.device = 'Nie można odczytać tras w tej przeglądarce. Niczego nie usunięto.';
+      else if (warning) notices.device = warning;
       // Czas synchronizacji ustawia panel dopiero po zatwierdzeniu tej odpowiedzi (numer zapytania i generacja).
       return { items, notices, syncedAt: Date.now() };
     }
