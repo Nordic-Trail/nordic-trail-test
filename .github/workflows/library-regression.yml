@@ -1,0 +1,60 @@
+name: NORDIC TRAIL - Library regression (claude-work)
+
+on:
+  push:
+    branches: [claude-work]
+    paths:
+      - 'staging-account-edit-preview-20261204/**'
+      - 'library-b4.3/**'
+      - 'staging-trips/**'
+      - 'staging-trips-integrated/**'
+      - 'staging-road-access-audit-20261124/**'
+      - 'scripts/**'
+      - '.github/workflows/library-regression.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: library-regression-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  node-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Node version
+        run: node --version
+      - name: Node regression tests (offline)
+        run: node --test scripts/*.test.mjs
+
+  chromium-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        script:
+          - account_edit_session_chromium_check.cjs
+          - account_remove_chromium_check.cjs
+          - account_save_chromium_check.cjs
+          - library_adapter_chromium_check.cjs
+          - library_integration_chromium_check.cjs
+          - library_panel_chromium_check.cjs
+          - route_open_chromium_check.cjs
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install pinned browser-test dependencies
+        run: npm install --no-save --no-package-lock --ignore-scripts playwright@1.58.2 leaflet@1.9.4
+      - name: Install Chromium and OS dependencies
+        run: ./node_modules/.bin/playwright install --with-deps chromium
+      - name: Chromium regression (local fixtures, no database secrets)
+        env:
+          TEST_SCRIPT: ${{ matrix.script }}
+        run: node "scripts/$TEST_SCRIPT"
