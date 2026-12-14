@@ -665,7 +665,7 @@ function accountReadOnly(){return !!accountRouteOwner&&!accountEditing;}
 function routeReadOnly(){return accountReadOnly()||localPreview;}
 function clearAccountState(){accountEpoch++;accountRouteOwner=null;accountEditing=false;accountRevision=null;accountOriginal=null;accountCopyAttempt=null;localPreview=false;}
 function accountContextValid(epoch,owner){return epoch===accountEpoch&&accountRouteOwner===owner&&accountLibraryId()===owner;}
-let overviewBounds=null,insertCandidate=null;
+let overviewBounds=null,insertCandidate=null,placementFocus=null;
 let exitAfterSave=false,exitApproved=false;
 let spiderOpen=false;
  let roadCheckKey=null,roadCheckReport=null;
@@ -933,6 +933,40 @@ function renderEndpointAudit(segs){
   list.appendChild(li);
  }
 }
+// Keep the most recently added waypoint visible, without changing zoom or route geometry.
+function placementPan(point,size,mapRect,panelRect,desktop,panelVisible){
+ const radius=24,clearance=48;
+ const clamp=(v,lo,hi)=>hi<lo?(lo+hi)/2:Math.max(lo,Math.min(hi,v));
+ let x=point.x,y=point.y;
+ const left=clamp(x,radius,size.x-radius),top=clamp(y,radius,size.y-radius);
+ x=left;y=top;
+ if(panelVisible&&panelRect){
+  const px=panelRect.left-mapRect.left,py=panelRect.top-mapRect.top;
+  const pr=panelRect.right-mapRect.left,pb=panelRect.bottom-mapRect.top;
+  const overlap=x+radius>px&&x-radius<pr&&y+radius>py&&y-radius<pb;
+  if(overlap){
+   if(desktop&&px>radius*2)x=clamp(px-clearance,radius,size.x-radius);
+   else if(!desktop&&py>0)y=clamp(py-clearance,Math.min(radius,py/2),Math.max(radius,py-radius));
+  }
+ }
+ return {x:Math.round(point.x-x),y:Math.round(point.y-y)};
+}
+function ensurePlacedPointVisible(focus){
+ if(!map||!focus||placementFocus!==focus||focus.epoch!==accountEpoch||focus.key!==routeGeometryKey())return;
+ const point=trip.waypoints.find(p=>p.id===focus.id);if(!point)return;
+ const sheet=el('planner-sheet'),desktop=window.matchMedia('(min-width:801px)').matches;
+ const visible=!desktop||sheet.parentElement.dataset.desktopCollapsed!=='true';
+ const offset=placementPan(map.latLngToContainerPoint([point.lat,point.lon]),map.getSize(),
+  map.getContainer().getBoundingClientRect(),sheet.getBoundingClientRect(),desktop,visible);
+ if(offset.x||offset.y)map.panBy([offset.x,offset.y],{animate:false});
+}
+function schedulePlacedPointVisibility(focus){
+ requestAnimationFrame(()=>requestAnimationFrame(()=>ensurePlacedPointVisible(focus)));
+}
+function rememberPlacedPoint(point){
+ placementFocus=point?{id:point.id,key:routeGeometryKey(),epoch:accountEpoch}:null;
+ if(placementFocus)schedulePlacedPointVisibility(placementFocus);
+}
 function routeOverviewBounds(segs=segments()){
  const coords=trip.waypoints.map(p=>[p.lat,p.lon]);
  for(const s of segs){
@@ -954,7 +988,8 @@ function updateFitVisibility(){
  if(!map||!overviewBounds||!overviewBounds.isValid()){action.hidden=true;return;}
  const size=map.getSize(),nw=map.latLngToContainerPoint(overviewBounds.getNorthWest()),se=map.latLngToContainerPoint(overviewBounds.getSouthEast());
  const right=size.x-overviewRightInset()-12;
- action.hidden=nw.x>=12&&nw.y>=12&&se.x<=right&&se.y<=size.y-12;
+ const bottom=window.matchMedia('(max-width:800px)').matches?Math.min(size.y,el('planner-sheet').getBoundingClientRect().top-map.getContainer().getBoundingClientRect().top):size.y;
+ action.hidden=nw.x>=12&&nw.y>=12&&se.x<=right&&se.y<=bottom-12;
 }
 function fit(){
  if(!map||!trip.waypoints.length)return false;
@@ -1683,9 +1718,10 @@ async function autoCalculate(){
  if(busy||activeGapDraft||!isCompleteRoute()||!segments().some(x=>x.status==='draft'))return;
  const key=routeGeometryKey();if(autoAttemptKey===key)return;
  if(!ensureRouteConsent()){routeStatus('Trasa pozostaje szkicem. Obliczenia online możesz włączyć w „O aplikacji”.',true);return;}
- autoAttemptKey=key;await calculate({automatic:true});
+ const focus=placementFocus?.key===key&&placementFocus.epoch===accountEpoch?placementFocus:null;
+ autoAttemptKey=key;await calculate({automatic:true,focus});
 }
-async function calculate({automatic=false}={}){
+async function calculate({automatic=false,focus=null}={}){
  if(routeReadOnly()||busy||activeGapDraft)return;
  const epoch=accountEpoch,owner=accountRouteOwner;
  const current=segments();
@@ -1722,7 +1758,9 @@ async function calculate({automatic=false}={}){
     if(reason.includes('429'))break;
    }
   }
- }finally{setBusy(false);refresh();if(epoch===accountEpoch)fit();}
+ }finally{setBusy(false);refresh();if(epoch===accountEpoch){
+  if(automatic&&focus)schedulePlacedPointVisibility(focus);else fit();
+ }}
  if(epoch!==accountEpoch)return;
  const remaining=segments().filter(s=>s.status==='draft').length;
  if(errors)routeStatus('Obliczono '+done+' odcinków. Pozostałe nieobliczone: '+remaining+'. '+reason,true);
@@ -1912,6 +1950,7 @@ function commitInsertedPoint(index){
  if(['start','end'].some(side=>manualGapDrafts[seg.key+'|'+side])&&!confirm('Wybrany odcinek ma ręczny szkic. Zmiana może go zastąpić. Kontynuować?'))return false;
  if(!modify(()=>next))return false;
  pick(false);redraw();setSheet('compact');el('notice').hidden=true;showToast('Dodano punkt pośredni. Start i Cel pozostały bez zmian.');
+ rememberPlacedPoint(trip.waypoints[index+1]);
  return true;
 }
 function insertPointLabel(p,i){
@@ -1944,11 +1983,11 @@ function addPickedWaypoint(lat,lon,name){
   kind:isStart?'start':isGoal?'finish':'stop',mode:isStart?'none':pendingMode}));
  if(!added)return false;
  el('notice').hidden=true;
- if(isGoal){pick(false);setSheet('compact');autoCalculate();}
+ if(isGoal){pick(false);setSheet('compact');}
  else if(isStart){if(!activeMode)activeMode=pendingMode==='walk'?'walk':'drive';pick(false);setSheet('compact');}
  else{pick(true);}
- // Preserve viewport while placing start/intermediate points; completed routes retain overview.
- if(isGoal)fit();updateQuick();
+ updateQuick();rememberPlacedPoint(trip.waypoints.at(-1));
+ if(isGoal)autoCalculate();
 
  return true;
 }
@@ -2940,6 +2979,7 @@ try{
   if(map){
     map.on('zoomend',renderOsmClusters);
     map.on('dragstart',closeOsmSpiderfy);
+ map.on('dragstart',()=>{placementFocus=null;});
   }
   function setOsmVisible(){
     if(!map||!osmLayers)return;
