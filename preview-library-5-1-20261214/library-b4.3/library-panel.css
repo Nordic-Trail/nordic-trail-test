@@ -154,3 +154,9 @@
 .lp__action[aria-disabled="true"] { opacity: .6; cursor: progress; }
 .lp__done { margin: 4px 0 0; font-size: 12.5px; color: var(--lp-accent); }
 .lp__notice--error { border-color: var(--lp-text); font-weight: 500; }
+
+/* UI typography: ordinary controls 500, titles 600, informational copy 400. */
+.lp button { font-weight: 500; }
+.lp__empty h3 { font-weight: 600; }
+.lp__search { font-weight: 400; letter-spacing: inherit; }
+.lp button { letter-spacing: inherit; }
