@@ -272,7 +272,7 @@ test('UI19 description stays visible directly after place name without accordion
  assert.ok(form.indexOf('id="nt-point-name"')<form.indexOf('id="point-note"'));
  assert.ok(form.indexOf('id="point-note"')<form.indexOf('id="nt-point-status-details"'));
  assert.doesNotMatch(login,/note-details/);
- assert.match(login,/#point-sheet label\[for="nt-point-name"\],#point-sheet label\[for="point-note"\]\{font-size:15px;font-weight:600/);
+ assert.match(login,/#point-sheet label\[for="nt-point-name"\],#point-sheet label\[for="point-note"\]\{font-size:15\.5px;font-weight:600/);
 });
 
 test('UI19 publication form requires a nonblank name and returns to optional on ordinary edit',()=>{
@@ -401,8 +401,8 @@ test('UI21 delete dialog is explicit, cancellable, owner-only and verifies delet
 test('UI22 hierarchy uses white titles, indentation and open backgrounds without added shadows',()=>{
  const css=login.match(/<style id="nt-ui22-panel-detailing">([\s\S]*?)<\/style>/)?.[1];
  assert.ok(css);
- assert.match(css,/font-size:19px;font-weight:600;color:#F7F9F6/);
- assert.match(css,/font-size:16px;font-weight:500/);
+ assert.match(css,/font-size:19\.5px;font-weight:600;color:#F7F9F6/);
+ assert.match(css,/font-size:16\.5px;font-weight:500/);
  assert.match(css,/details\[open\]>summary\.nt-workspace-summary\{background:/);
  assert.match(css,/margin-inline-start:12px;padding-inline-start:8px/);
  assert.match(css,/#draft-status:not\(\.error\)\{background:transparent;border:0/);
@@ -414,5 +414,12 @@ test('UI22 coordinates are directly visible and updated on selection and edit',(
  assert.doesNotMatch(login,/point-coords-details|Położenie punktu · szczegóły/);
  assert.equal([...login.matchAll(/textContent='Położenie: '\+lat\.toFixed\(6\)\+', '\+lon\.toFixed\(6\)/g)].length,2);
  assert.match(login,/textContent='Nie wybrano współrzędnych\.'/);
- assert.match(login,/#point-sheet #selected-coords\{font-size:13px;font-weight:400[^}]*background:transparent;border:0/);
+ assert.match(login,/#point-sheet #selected-coords\{font-size:13\.5px;font-weight:400[^}]*background:transparent;border:0/);
+});
+
+test('Subtle typography preserves system font, weights and map symbols',()=>{
+ assert.match(login,/font:15\.5px system-ui,-apple-system,Arial,sans-serif/);
+ assert.match(login,/letter-spacing:0\.2px/);
+ assert.match(login,/#point-sheet #selected-coords\{font-size:13\.5px;font-weight:400[^}]*text-shadow:none/);
+ assert.match(login,/\.leaflet-control-attribution\{font-size:10px!important/);
 });
