@@ -30,7 +30,7 @@ test('last point: no zoom, stale focus rejected and no pan for visible point',()
  const el=()=>({parentElement:{dataset:{}},getBoundingClientRect:()=>mobile});
  const window={matchMedia:()=>({matches:false})};
  const trip={waypoints:[{id:'p',lat:59,lon:18}]};
- const run=new Function('map','el','window','trip','placementFocus','accountEpoch','routeGeometryKey',take('placementPan')+'\n'+take('ensurePlacedPointVisible')+';return ensurePlacedPointVisible;')(map,el,window,trip,focus,0,()=>'key');
+ const run=new Function('map','el','window','trip','placementFocus','accountEpoch','routeGeometryKey',take('placementPan')+'\n'+ 'function visiblePlacementToolRects(){return [];}\n'+take('ensurePlacedPointVisible')+';return ensurePlacedPointVisible;')(map,el,window,trip,focus,0,()=>'key');
  run({...focus});assert.equal(offset.length,0);
  run(focus);assert.deepEqual(offset,[[[0,198],{animate:false}]]);
 });
@@ -40,4 +40,39 @@ test('last point: placement and automatic calculation use focus, not global fitt
  assert.match(take('commitInsertedPoint'),/rememberPlacedPoint\(trip\.waypoints\[index\+1\]\)/);
  assert.match(planner,/if\(automatic&&focus\)schedulePlacedPointVisibility\(focus\);else fit\(\);/);
  assert.match(planner,/map\.on\('dragstart',\(\)=>\{placementFocus=null;\}\)/);
+});
+
+test('last point: Mac dock clears marker overlapping a tool but not the panel',()=>{
+ const s={x:960,y:740},r={left:0,top:0,right:960,bottom:740};
+ const panel={left:640,top:12,right:948,bottom:620};
+ const tools=[{left:585,top:154,right:631,bottom:200},{left:585,top:210,right:631,bottom:256}];
+ assert.deepEqual(pan({x:578,y:182},s,r,panel,true,true,tools),{x:41,y:0});
+ assert.deepEqual(pan({x:670,y:182},s,r,panel,true,true,tools),{x:133,y:0});
+ assert.deepEqual(pan({x:520,y:182},s,r,panel,true,true,tools),{x:0,y:0});
+ assert.deepEqual(pan({x:578,y:350},s,r,panel,true,true,tools),{x:0,y:0});
+});
+test('last point: mobile tools and panel handled together',()=>{
+ const tools=[{left:344,top:130,right:390,bottom:176},{left:344,top:390,right:390,bottom:452}];
+ assert.deepEqual(pan({x:338,y:151},size,rect,mobile,false,true,tools),{x:42,y:0});
+ assert.deepEqual(pan({x:338,y:620},size,rect,mobile,false,true,tools),{x:42,y:198});
+ assert.deepEqual(pan({x:180,y:300},size,rect,mobile,false,true,tools),{x:0,y:0});
+});
+test('last point: dock rects respect map origin and collapsed panel',()=>{
+ const s={x:960,y:740},r={left:100,top:80,right:1060,bottom:820};
+ const dock=[{left:990,top:200,right:1036,bottom:246}];
+ assert.deepEqual(pan({x:880,y:140},s,r,null,true,false,dock),{x:38,y:0});
+});
+test('last point: tool rectangles measured dynamically and hidden controls excluded',()=>{
+ const make=(r,visibility='visible',display='block',hasRect=true)=>({getClientRects:()=>hasRect?[r]:[],getBoundingClientRect:()=>r,style:{visibility,display}});
+ const tile={left:10,top:20,right:56,bottom:66};
+ const zoom={left:300,top:500,right:346,bottom:592};
+ let selector='';
+ const document={querySelectorAll:s=>{selector=s;return [make(tile),make(zoom),make(tile,'hidden'),make(tile,'visible','none'),make(tile,'visible','block',false)];}};
+ const window={getComputedStyle:n=>n.style};
+ const get=new Function('document','window',take('visiblePlacementToolRects')+';return visiblePlacementToolRects;')(document,window);
+ assert.deepEqual(get(),[tile,zoom]);
+ assert.match(selector,/#nt-planner-map-tools \.nt-tool-tile/);
+ assert.match(selector,/#nt-desktop-panel-toggle/);
+ assert.match(selector,/\.leaflet-control-zoom/);
+ assert.match(take('ensurePlacedPointVisible'),/visiblePlacementToolRects\(\)/);
 });

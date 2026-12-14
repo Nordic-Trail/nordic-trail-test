@@ -934,7 +934,7 @@ function renderEndpointAudit(segs){
  }
 }
 // Keep the most recently added waypoint visible, without changing zoom or route geometry.
-function placementPan(point,size,mapRect,panelRect,desktop,panelVisible){
+function placementPan(point,size,mapRect,panelRect,desktop,panelVisible,toolRects=[]){
  const radius=24,clearance=48;
  const clamp=(v,lo,hi)=>hi<lo?(lo+hi)/2:Math.max(lo,Math.min(hi,v));
  let x=point.x,y=point.y;
@@ -949,7 +949,38 @@ function placementPan(point,size,mapRect,panelRect,desktop,panelVisible){
    else if(!desktop&&py>0)y=clamp(py-clearance,Math.min(radius,py/2),Math.max(radius,py-radius));
   }
  }
+ // Keep markers clear of the actual tool tiles, including the detached mobile legend,
+ // desktop panel toggle and zoom buttons. Prefer shifting left of the right-hand dock.
+ const relative=r=>({left:r.left-mapRect.left,right:r.right-mapRect.left,top:r.top-mapRect.top,bottom:r.bottom-mapRect.top});
+ const intersects=(cx,cy,r)=>cx+radius>r.left&&cx-radius<r.right&&cy+radius>r.top&&cy-radius<r.bottom;
+ const tools=toolRects.map(relative).filter(r=>r.right>0&&r.left<size.x&&r.bottom>0&&r.top<size.y&&r.right>r.left&&r.bottom>r.top);
+ if(tools.some(r=>intersects(x,y,r))){
+  const obstacles=panelVisible&&panelRect?[relative(panelRect),...tools]:tools;
+  const safe=(cx,cy)=>!obstacles.some(r=>intersects(cx,cy,r));
+  const cx=v=>clamp(v,radius,size.x-radius),cy=v=>clamp(v,radius,size.y-radius);
+  const leftCandidates=tools.map(r=>cx(r.left-clearance)).filter(v=>v<=x&&safe(v,y));
+  if(leftCandidates.length)x=Math.max(...leftCandidates);
+  else{
+   const xs=[x,...obstacles.flatMap(r=>[cx(r.left-clearance),cx(r.right+clearance)])];
+   const ys=[y,...obstacles.flatMap(r=>[cy(r.top-clearance),cy(r.bottom+clearance)])];
+   let best=null;
+   for(const nx of xs)for(const ny of ys){
+    if(!safe(nx,ny))continue;
+    const distance=(nx-x)**2+(ny-y)**2;
+    if(!best||distance<best.distance)best={x:nx,y:ny,distance};
+   }
+   if(best){x=best.x;y=best.y;}
+  }
+ }
  return {x:Math.round(point.x-x),y:Math.round(point.y-y)};
+}
+function visiblePlacementToolRects(){
+ const selector='#nt-planner-map-tools .nt-tool-tile,#nt-desktop-panel-toggle,#map .leaflet-control-zoom';
+ return Array.from(document.querySelectorAll(selector)).filter(node=>{
+  if(!node.getClientRects().length)return false;
+  const style=window.getComputedStyle(node);
+  return style.visibility!=='hidden'&&style.visibility!=='collapse'&&style.display!=='none';
+ }).map(node=>node.getBoundingClientRect());
 }
 function ensurePlacedPointVisible(focus){
  if(!map||!focus||placementFocus!==focus||focus.epoch!==accountEpoch||focus.key!==routeGeometryKey())return;
@@ -957,7 +988,7 @@ function ensurePlacedPointVisible(focus){
  const sheet=el('planner-sheet'),desktop=window.matchMedia('(min-width:801px)').matches;
  const visible=!desktop||sheet.parentElement.dataset.desktopCollapsed!=='true';
  const offset=placementPan(map.latLngToContainerPoint([point.lat,point.lon]),map.getSize(),
-  map.getContainer().getBoundingClientRect(),sheet.getBoundingClientRect(),desktop,visible);
+  map.getContainer().getBoundingClientRect(),sheet.getBoundingClientRect(),desktop,visible,visiblePlacementToolRects());
  if(offset.x||offset.y)map.panBy([offset.x,offset.y],{animate:false});
 }
 function schedulePlacedPointVisibility(focus){
