@@ -11,19 +11,19 @@ main{max-width:1300px;margin:auto;padding:12px;display:grid;grid-template-column
 #map{height:min(78dvh,820px);min-height:450px;border:1px solid var(--edge);border-radius:14px;background:#264431}
 .panel{display:grid;align-content:start;gap:12px;min-width:0}.card{padding:14px;border:1px solid var(--edge);border-radius:14px;background:var(--panel)}
 .nt-accordion.card{padding:0;overflow:hidden}
-.nt-accordion>summary{position:relative;display:grid;gap:3px;list-style:none;padding:12px 40px 12px 13px;min-height:48px;cursor:pointer;font-weight:700;font-size:15.5px;align-content:center}
+.nt-accordion>summary{position:relative;display:grid;gap:3px;list-style:none;padding:12px 40px 12px 13px;min-height:48px;cursor:pointer;font-weight:600;font-size:15.5px;align-content:center}
 .nt-accordion>summary::-webkit-details-marker{display:none}
 .nt-accordion>summary::after{content:'';position:absolute;right:17px;top:17px;width:10px;height:10px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg)}
 .nt-accordion[open]>summary::after{transform:rotate(225deg);top:22px}
 .nt-accordion>summary:focus-visible{outline:2px solid #e4efd7;outline-offset:-3px}
-.nt-accordion>summary small{font-size:12.5px;line-height:1.35;font-weight:500;color:#d0dfcb;overflow-wrap:anywhere}
+.nt-accordion>summary small{font-size:12.5px;line-height:1.35;font-weight:400;color:#d0dfcb;overflow-wrap:anywhere}
 .nt-accordion[open]>summary{border-bottom:1px solid var(--edge)}
 .nt-accordion-body{padding:10px 13px 13px}
 .nt-accordion-warning>summary small,.nt-accordion.has-warning>summary small{color:#ffdaa0}
 .nt-accordion.has-warning{border-color:#edc57b}
 h1,h2{margin:0 0 9px}h1{font-size:20.5px}h2{font-size:17.5px}.hint{font-size:13.5px;color:#c0cdc0;margin:7px 0}
-label{display:block;margin:9px 0 5px;font-size:13.5px;font-weight:700}input:not([type=checkbox]),select{display:block;width:100%;font:inherit;min-height:44px;padding:9px;background:#102219;color:white;border:1px solid #779179;border-radius:9px}
-button{font:inherit;min-height:44px;border:0;border-radius:9px;padding:9px 12px;background:var(--accent);color:#1b301f;font-weight:750;cursor:pointer}
+label{display:block;margin:9px 0 5px;font-size:13.5px;font-weight:600}input:not([type=checkbox]),select{display:block;width:100%;font:inherit;min-height:44px;padding:9px;background:#102219;color:white;border:1px solid #779179;border-radius:9px}
+button{font:inherit;min-height:44px;border:0;border-radius:9px;padding:9px 12px;background:var(--accent);color:#1b301f;font-weight:500;cursor:pointer}
 button.secondary{background:#2f4937;border:1px solid var(--edge);color:var(--ink)}button:disabled{opacity:.5;cursor:default}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid white;outline-offset:2px}
 .buttons{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}.buttons button{flex:1 1 125px}
@@ -95,7 +95,7 @@ h3{font-size:15.5px;margin:13px 0 6px}
  main>#planner-sheet{min-height:0;overflow-y:auto;overscroll-behavior:contain;display:block;padding-right:6px;scrollbar-width:thin}
  main>#planner-sheet .card{padding:10px}
  main>#planner-sheet .nt-accordion.card{padding:0}
- #save-toast{position:fixed;z-index:900;top:24px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);padding:13px 18px;border-radius:12px;background:#254934;color:white;border:1px solid #d7ead3;box-shadow:0 5px 22px #091e1288;text-align:center;font-weight:700;pointer-events:none}
+ #save-toast{position:fixed;z-index:900;top:24px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);padding:13px 18px;border-radius:12px;background:#254934;color:white;border:1px solid #d7ead3;box-shadow:0 5px 22px #091e1288;text-align:center;font-weight:400;pointer-events:none}
  #save-toast.error{background:#653a30;border-color:#e9b7a9}
  #planner-sheet .sheet-chrome{display:block;padding:12px;border:1px solid #78917f;border-radius:12px;background:rgba(28,51,37,.68);margin-bottom:10px}
  #planner-sheet .sheet-handle,#planner-sheet #sheet-close-all{display:none}
@@ -135,7 +135,7 @@ h3{font-size:15.5px;margin:13px 0 6px}
  .quick-history .ui-icon{width:21px;height:21px;margin:0}
  .quick-actions button{min-width:0;min-height:46px;font-size:12.5px;padding:6px 1px}
  .quick-actions button.active{outline:2px solid white}
-  #save-toast{position:fixed;z-index:900;top:calc(72px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);padding:13px 18px;border-radius:12px;background:#254934;color:white;border:1px solid #d7ead3;box-shadow:0 5px 22px #091e1288;text-align:center;font-weight:700;pointer-events:none}
+  #save-toast{position:fixed;z-index:900;top:calc(72px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);padding:13px 18px;border-radius:12px;background:#254934;color:white;border:1px solid #d7ead3;box-shadow:0 5px 22px #091e1288;text-align:center;font-weight:400;pointer-events:none}
   #save-toast.error{background:#653a30;border-color:#e9b7a9}
  #sheet-more{overflow-y:auto;overscroll-behavior:contain;min-height:0;padding:0 10px 14px;touch-action:pan-y}
  .panel#planner-sheet[data-sheet="compact"] #sheet-more,.panel#planner-sheet[data-sheet="closed"] #sheet-more{display:none}
@@ -155,7 +155,7 @@ h3{font-size:15.5px;margin:13px 0 6px}
 #radius-test-status{white-space:pre-line;padding:8px 10px;font-size:13.5px;background:#294533;border-radius:7px;line-height:1.5}
 #gap-sketch-tools{position:fixed;z-index:960;top:calc(78px + env(safe-area-inset-top));left:10px;right:10px;max-width:590px;margin:auto;padding:13px 15px;border-radius:13px;border:1px solid #d3e9bd;background:rgba(24,53,38,.94);box-shadow:0 6px 20px #05160a88;color:#eff7ed}
 #gap-sketch-tools p{font-size:13.5px;margin:6px 0 9px;line-height:1.5}
-#gap-sketch-tools #gap-sketch-status{margin:9px 0 0;padding:9px 11px;border:1px solid #a9c5ad;border-radius:8px;background:#254934;color:#fff;font-weight:600;overflow-wrap:anywhere}#gap-sketch-tools #gap-sketch-status.error{background:#653a30;border-color:#e9b7a9}
+#gap-sketch-tools #gap-sketch-status{margin:9px 0 0;padding:9px 11px;border:1px solid #a9c5ad;border-radius:8px;background:#254934;color:#fff;font-weight:400;overflow-wrap:anywhere}#gap-sketch-tools #gap-sketch-status.error{background:#653a30;border-color:#e9b7a9}
 #gap-sketch-tools .buttons{display:flex;flex-wrap:wrap;gap:6px}
 #gap-sketch-tools button{flex:1 1 85px;font-size:12.5px;min-height:40px}
 #gap-sketch-tools strong{font-size:15.5px}
@@ -236,7 +236,7 @@ html.nt-embedded .nt-map-tool-panel{top:calc(72px + env(safe-area-inset-top));ma
 .nt-danger:disabled{opacity:.45}
 #quick-delete-route,#delete-point{width:100%;margin-top:7px}
 #named-routes-list li{display:grid;gap:8px}
-#trips-dialog .nt-route-name{display:block;overflow-wrap:anywhere;font-weight:700;line-height:1.35;color:#f1f4e9;margin:0 0 3px}
+#trips-dialog .nt-route-name{display:block;overflow-wrap:anywhere;font-weight:600;line-height:1.35;color:#f1f4e9;margin:0 0 3px}
 #trips-dialog[open]{display:flex;flex-direction:column;overflow:hidden;gap:8px}
 #trips-dialog h2{flex:none;margin:0 0 4px}
 #nt-trips-scroll{min-height:0;display:flex;flex-direction:column;gap:8px;overflow:hidden}
@@ -277,7 +277,7 @@ html[data-nt-theme="graphite"] #nt-account-routes-list li{background:#354944}
 .nt-layer-option small{display:block;font-size:13.5px;font-weight:400;color:var(--muted);margin-top:3px}
 .nt-layer-option input{width:26px;min-width:26px;height:26px;min-height:26px;margin:0;accent-color:#afc987}
 .nt-osm-group{margin-top:14px;border-top:1px solid rgba(231,245,219,.56)}
-.nt-osm-area-btn{margin:12px 0 0;min-height:48px;background:rgba(18,42,29,.28);color:#fffef4;border:1px solid rgba(231,245,219,.82);border-radius:14px;font-weight:750;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+.nt-osm-area-btn{margin:12px 0 0;min-height:48px;background:rgba(18,42,29,.28);color:#fffef4;border:1px solid rgba(231,245,219,.82);border-radius:14px;font-weight:500;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
 .nt-osm-status{font-size:14.5px;line-height:1.55;color:#f1f6e9;margin:10px 0 0;text-shadow:none}
 .nt-osm-pin{position:relative;width:42px;height:44px;filter:drop-shadow(0 2px 3px #06130ebb);pointer-events:none}
 .nt-osm-pin::before{content:"";position:absolute;left:7px;top:3px;width:28px;height:28px;box-sizing:border-box;background:var(--nt-pin-color);border:2px solid #fff;border-radius:50% 50% 50% 0;transform:rotate(-45deg)}
@@ -309,7 +309,7 @@ html[data-nt-theme="graphite"] #nt-account-routes-list li{background:#354944}
 .nt-layer-option small{color:#dce8d8}
 /* Read-only legend: native NT circles and the actual static OSM SVG glyphs. */
 .nt-map-legend{margin:12px 0 14px;border:1px solid rgba(203,232,197,.72);border-radius:13px;background:rgba(18,42,29,.25)}
-.nt-map-legend>summary{min-height:48px;padding:12px 12px;cursor:pointer;font-size:16.5px;font-weight:700;color:#fffef4}
+.nt-map-legend>summary{min-height:48px;padding:12px 12px;cursor:pointer;font-size:16.5px;font-weight:600;color:#fffef4}
 .nt-map-legend>summary:focus-visible{outline:3px solid #efd78c;outline-offset:2px;border-radius:10px}
 .nt-legend-body{padding:0 12px 12px}
 .nt-legend-body h3{font-size:14.5px;letter-spacing:.02em;color:#f5f8e8;margin:10px 0 6px}
@@ -318,7 +318,7 @@ html[data-nt-theme="graphite"] #nt-account-routes-list li{background:#354944}
 .nt-legend-entry{display:flex;align-items:center;gap:11px;min-height:46px;padding:5px 0;border-bottom:1px solid rgba(213,237,207,.24)}
 .nt-legend-entry:last-child{border-bottom:0}
 .nt-legend-copy{flex:1;min-width:0}
-.nt-legend-copy strong{font-size:13.5px;display:block;line-height:1.3;font-weight:700}
+.nt-legend-copy strong{font-size:13.5px;display:block;line-height:1.3;font-weight:600}
 .nt-legend-copy small{font-size:11.5px;display:block;color:#e1ecd9;line-height:1.35;margin-top:2px}
 .nt-legend-pin{display:block;width:34px;height:34px;flex:0 0 34px;position:relative;overflow:visible}
 .nt-legend-pin .nt-osm-pin{transform:scale(.77);transform-origin:top left}
@@ -511,6 +511,14 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
 /* Trial: preserve system font, weights, colours and glass effects. */
 body button,body input,body select,body textarea{letter-spacing:inherit}
 #map{letter-spacing:normal}
+</style>
+
+<style id="nt-text-weight-trial">
+/* Keep the existing system font and spacing; use a clear 400/500/600 hierarchy. */
+body h1,body h2,body h3,body h4{font-weight:600}
+body strong,body b{font-weight:600}
+body button strong,body button b{font-weight:500}
+body input,body select,body textarea{font-weight:400}
 </style>
 </head>
 <body><svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true">
