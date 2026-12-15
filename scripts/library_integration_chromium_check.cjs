@@ -88,7 +88,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       return { headPos: cs('.lp__head').position, headPad: cs('.lp__head').paddingTop, closeW: close.width, closeH: close.height,
         closeMargin: cs('.lp__close').marginTop, moreWeight: cs('.lp__more').fontWeight, backdrop: cs('.nt-library-backdrop').backgroundColor,
         lpWidth: lp.width, lpLeft: lp.left, z: Number(layer.zIndex), tint: getComputedStyle(document.querySelector('#nt-library-layer .lp')).getPropertyValue('--lp-tint').trim(),
-        map: document.querySelector('#nt-library-layer .lp').dataset.map };
+        map: document.querySelector('#nt-library-layer .lp').dataset.map, panelBg: cs('.lp').backgroundColor, panelFilter: cs('.lp').backdropFilter, cardBg: cs('.lp__card').backgroundColor, cardBorder: cs('.lp__card').borderTopColor };
     });
     assert.equal(st.headPos, 'static'); assert.equal(st.headPad, '0px');
     assert.equal(Math.round(st.closeW), 44); assert.equal(Math.round(st.closeH), 44); assert.equal(st.closeMargin, '0px');
@@ -97,7 +97,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     assert.ok(alpha > 0 && alpha <= 0.2, 'przyciemnienie tła ' + st.backdrop);
     assert.ok(st.lpWidth <= 440 && st.lpLeft < 20, 'panel w kolumnie po lewej, mapa widoczna obok (' + st.lpWidth + ')');
     assert.ok(st.z > 2600, 'nad planerem i jego nagłówkiem');
-    assert.equal(st.map, 'light'); assert.equal(st.tint, '20, 42, 35', 'kolorystyka B4.3 bez zmian');
+    assert.equal(st.map, 'light'); assert.equal(st.tint, '9, 24, 17');
+    assert.equal(st.panelBg, 'rgba(9, 24, 17, 0.43)');
+    assert.match(st.panelFilter, /blur\(2\.5px\) saturate\(0\.9\)/);
+    assert.equal(st.cardBg, 'rgba(67, 91, 85, 0.3)');
+    assert.equal(st.cardBorder, 'rgba(195, 211, 200, 0.48)');
     await page.screenshot({ path: path.join(require('node:os').tmpdir(), 'nt-4b-desktop.png') });
   });
 

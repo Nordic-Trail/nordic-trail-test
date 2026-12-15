@@ -57,10 +57,11 @@ test('kod nie używa innerHTML ani eval',()=>{
  assert.doesNotMatch(SRC,/innerHTML|outerHTML|insertAdjacentHTML|eval\(|new Function/);
 });
 
-test('kolorystyka B4.3 bez zmian, panel nad kontrolkami Leaflet',()=>{
- for(const token of ['--lp-tint: 70, 105, 94;','--lp-alpha: .58;','--lp-blur: 16px;','--lp-fill: rgba(8, 24, 19, .38);',
-  '.lp[data-map="light"] { --lp-tint: 20, 42, 35; --lp-alpha: .66; }','border-radius: 24px;','saturate(150%)'])
+test('biblioteka zgodna z kolorystyką panelu głównego, nad kontrolkami Leaflet',()=>{
+ for(const token of ['--lp-tint: 9, 24, 17;','--lp-alpha: .43;','--lp-blur: 2.5px;','--lp-fill: rgba(67, 91, 85, .30);',
+  '--lp-card-line: rgba(195, 211, 200, .48);','border-radius: 24px;','saturate(90%)'])
   assert.ok(CSS.includes(token),token);
+ assert.doesNotMatch(CSS,/\.lp\[data-map="light"\]\s*\{/,'jednakowe ustawienia obu tonów mapy');
  const z=Number(CSS.match(/\.lp \{[\s\S]*?z-index:\s*(\d+)/)[1]);
  assert.ok(z>1000,'z-index '+z);
 });
