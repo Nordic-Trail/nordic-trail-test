@@ -92,6 +92,17 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     assert.equal(st.source, 'account'); assert.equal(st.preview, true); assert.equal(st.editing, false);
     assert.equal(st.name, 'Konto Kungsleden (nowsza wersja)', 'świeża treść, nie dane z listy panelu');
     assert.equal(st.editLabel, 'Edytuj'); assert.equal(st.sheetPreview, 'true'); assert.equal(st.tripsOpen, false);
+    const surfaces = await frame(page).evaluate(() => {
+      const cs = sel => getComputedStyle(document.querySelector(sel));
+      return { panel: cs('#planner-sheet').backgroundColor, card: cs('#trip-edit-section').backgroundColor,
+        edge: cs('#trip-edit-section').borderTopColor, shadow: cs('#trip-edit-section').boxShadow,
+        dialog: cs('#save-dialog').backgroundColor, search: cs('#nt-plan-search-box').backgroundColor };
+    });
+    assert.equal(surfaces.panel, 'rgba(9, 24, 17, 0.43)');
+    assert.equal(surfaces.card, 'rgba(67, 91, 85, 0.3)');
+    assert.equal(surfaces.edge, 'rgba(195, 211, 200, 0.48)');
+    assert.equal(surfaces.shadow, 'none'); assert.equal(surfaces.dialog, 'rgb(67, 91, 85)');
+    assert.equal(surfaces.search, surfaces.panel);
     assert.deepEqual(await page.evaluate(() => window.__ntFake.getCalls), [A.id + '|acc-1']);
     await trackPlannerStorage(page);
   });

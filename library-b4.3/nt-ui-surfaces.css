@@ -1,0 +1,89 @@
+/* UI23: shared UI22 workspace / approved library B surfaces.
+   Styles only; keep layout, interactions, semantic warning colours and focus states. */
+:root {
+  --nt-ui-bg: #25332f;
+  --nt-ui-panel-rgb: 9, 24, 17;
+  --nt-ui-panel-alpha: .43;
+  --nt-ui-panel: rgba(var(--nt-ui-panel-rgb), var(--nt-ui-panel-alpha));
+  --nt-ui-blur: 2.5px;
+  --nt-ui-glass-filter: blur(var(--nt-ui-blur)) saturate(.90);
+  --nt-ui-sage: #435b55;
+  --nt-ui-card: rgba(67, 91, 85, .30);
+  --nt-ui-card-edge: rgba(195, 211, 200, .48);
+  --nt-ui-panel-edge: rgba(195, 211, 200, .85);
+  --nt-ui-nav: rgba(67, 91, 85, .32);
+  --nt-ui-active: rgba(82, 104, 97, .78);
+  --nt-ui-active-secondary: rgba(82, 104, 97, .46);
+  --nt-ui-control: #354944;
+  --nt-ui-secondary: #526861;
+  --nt-ui-accent: #626d35;
+  --nt-ui-ink: #f7f9f6;
+  --nt-ui-muted: #d3ded8;
+  --nt-ui-opaque: #35524a;
+}
+html .lp {
+  --lp-tint: var(--nt-ui-panel-rgb);
+  --lp-alpha: var(--nt-ui-panel-alpha);
+  --lp-blur: var(--nt-ui-blur);
+  --lp-fill: var(--nt-ui-card);
+  --lp-card-line: var(--nt-ui-card-edge);
+  --lp-text: var(--nt-ui-ink);
+}
+html[data-nt-ui="workspace"] {
+  --bg: var(--nt-ui-bg); --card: var(--nt-ui-sage);
+  --ink: var(--nt-ui-ink); --muted: var(--nt-ui-muted); --accent: var(--nt-ui-accent);
+}
+html[data-nt-ui="workspace"] :is(.workspace,.point-sheet,.nt-layers-sheet,.nt-osm-detail-sheet,#nt-main-search-panel,.nt-legend-dialog),
+html[data-nt-ui="planner"][data-nt-theme="graphite"] :is(.panel#planner-sheet,.nt-map-tool-panel,#nt-plan-search-box,#gap-sketch-tools,.nt-osm-detail-sheet,.nt-legend-dialog) {
+  background: var(--nt-ui-panel);
+  border-color: var(--nt-ui-panel-edge);
+  color: var(--nt-ui-ink);
+  -webkit-backdrop-filter: var(--nt-ui-glass-filter);
+  backdrop-filter: var(--nt-ui-glass-filter);
+}
+html[data-nt-ui="workspace"] :is(.workspace .card,#nt-workspace-scroll>.card,#nt-workspace-scroll #my-points li,#admin-queue-list li,.nt-layer-option,.nt-osm-meta,.nt-osm-tags),
+html[data-nt-ui="planner"][data-nt-theme="graphite"] :is(main>#planner-sheet .card,#named-routes-list li,#nt-account-routes-list li,.nt-layer-option,.nt-osm-meta,.nt-osm-tags,#nt-library-dialog .nt-library-item) {
+  background: var(--nt-ui-card);
+  border-color: var(--nt-ui-card-edge);
+  box-shadow: none;
+}
+html[data-nt-ui="workspace"] .workspace-nav,
+html[data-nt-ui="planner"][data-nt-theme="graphite"] :is(#planner-sheet .sheet-chrome,#nt-sheet-gripbar) {
+  background: var(--nt-ui-nav);
+}
+html[data-nt-ui="workspace"] #nt-workspace-scroll>.card>details>summary.nt-workspace-summary { background: var(--nt-ui-card); }
+html[data-nt-ui="workspace"] #nt-workspace-scroll>.card>details[open]>summary.nt-workspace-summary,
+html[data-nt-ui="planner"][data-nt-theme="graphite"] #planner-sheet .nt-accordion[open]>summary { background: var(--nt-ui-active); }
+html[data-nt-ui="workspace"] #nt-workspace-scroll :is(#nt-library-open-btn[aria-expanded="true"],#nt-my-points-details[open]>summary,#nt-about-app details details[open]>summary,#public-list-details[open]>summary,#nt-admin-queue-details[open]>summary) { background: var(--nt-ui-active-secondary); }
+/* Text-heavy modal forms use opaque sage, not translucent map glass. */
+html[data-nt-ui="workspace"] :is(#nt-account-dialog,#nt-point-saved-dialog,#nt-delete-point-dialog),
+html[data-nt-ui="planner"][data-nt-theme="graphite"] .nt-dialog {
+  background: var(--nt-ui-sage); border-color: var(--nt-ui-panel-edge); color: var(--nt-ui-ink);
+}
+html[data-nt-ui="workspace"] #nt-account-dialog .card { background: transparent; border: 0; box-shadow: none; }
+html[data-nt-ui="workspace"] #nt-account-dialog input,
+html[data-nt-ui="planner"][data-nt-theme="graphite"] .nt-dialog input { background: var(--nt-ui-control); color: var(--nt-ui-ink); }
+html[data-nt-ui="workspace"] #nt-account-dialog button[type="submit"],
+html[data-nt-ui="planner"][data-nt-theme="graphite"] .nt-dialog .nt-route-open { background: var(--nt-ui-accent); color: var(--nt-ui-ink); }
+html[data-nt-ui="planner"][data-nt-theme="graphite"] #planner-sheet .nt-accordion.has-warning { border-color: #edc57b; }
+html[data-nt-ui="recovery"] { color-scheme: dark; background: var(--nt-ui-bg); color: var(--nt-ui-ink); }
+html[data-nt-ui="recovery"] main { background: var(--nt-ui-sage); border-color: var(--nt-ui-panel-edge); }
+html[data-nt-ui="recovery"] input { background: var(--nt-ui-control); color: var(--nt-ui-ink); border-color: var(--nt-ui-panel-edge); }
+html[data-nt-ui="recovery"] button { background: var(--nt-ui-accent); color: var(--nt-ui-ink); }
+html[data-nt-ui="recovery"] button.secondary { background: var(--nt-ui-secondary); color: var(--nt-ui-ink); }
+html[data-nt-ui="recovery"] a { color: var(--nt-ui-ink); }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  html .lp,
+  html[data-nt-ui="workspace"] :is(.workspace,.point-sheet,.nt-layers-sheet,.nt-osm-detail-sheet,#nt-main-search-panel,.nt-legend-dialog),
+  html[data-nt-ui="planner"][data-nt-theme="graphite"] :is(.panel#planner-sheet,.nt-map-tool-panel,#nt-plan-search-box,#gap-sketch-tools,.nt-osm-detail-sheet,.nt-legend-dialog) {
+    background: var(--nt-ui-opaque); backdrop-filter: none; -webkit-backdrop-filter: none;
+  }
+}
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  html .lp,
+  html[data-nt-ui="workspace"] :is(.workspace,.point-sheet,.nt-layers-sheet,.nt-osm-detail-sheet,#nt-main-search-panel,.nt-legend-dialog),
+  html[data-nt-ui="planner"][data-nt-theme="graphite"] :is(.panel#planner-sheet,.nt-map-tool-panel,#nt-plan-search-box,#gap-sketch-tools,.nt-osm-detail-sheet,.nt-legend-dialog) {
+    background: var(--nt-ui-opaque); backdrop-filter: none; -webkit-backdrop-filter: none;
+  }
+  html[data-nt-ui="workspace"] .workspace .card { backdrop-filter: none; -webkit-backdrop-filter: none; }
+}

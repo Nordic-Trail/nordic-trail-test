@@ -102,6 +102,17 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     assert.match(st.panelFilter, /blur\(2\.5px\) saturate\(0\.9\)/);
     assert.equal(st.cardBg, 'rgba(67, 91, 85, 0.3)');
     assert.equal(st.cardBorder, 'rgba(195, 211, 200, 0.48)');
+    const surfaces = await page.evaluate(() => {
+      const cs = sel => getComputedStyle(document.querySelector(sel));
+      return { workspace: cs('.workspace').backgroundColor, card: cs('#nt-library-panel').backgroundColor,
+        edge: cs('#nt-library-panel').borderTopColor, point: cs('.point-sheet').backgroundColor,
+        layers: cs('.nt-layers-sheet').backgroundColor, account: cs('#nt-account-dialog').backgroundColor,
+        search: cs('#nt-main-search-panel').backgroundColor, ink: cs('.workspace').color };
+    });
+    for (const key of ['workspace', 'point', 'layers', 'search']) assert.equal(surfaces[key], st.panelBg, key);
+    assert.equal(surfaces.card, st.cardBg); assert.equal(surfaces.edge, st.cardBorder);
+    assert.equal(surfaces.account, 'rgb(67, 91, 85)');
+    assert.equal(surfaces.ink, 'rgb(247, 249, 246)');
     await page.screenshot({ path: path.join(require('node:os').tmpdir(), 'nt-4b-desktop.png') });
   });
 
