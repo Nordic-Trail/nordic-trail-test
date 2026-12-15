@@ -87,3 +87,14 @@ html[data-nt-ui="recovery"] a { color: var(--nt-ui-ink); }
   }
   html[data-nt-ui="workspace"] .workspace .card { backdrop-filter: none; -webkit-backdrop-filter: none; }
 }
+/* UI23-2: „Moje trasy” (.lp) wyrównane do zatwierdzonych paneli.
+   Tylko obramowania, kolorystyka i przezroczystość: bez mięty i mlecznych odcieni. */
+html .lp {
+  --lp-accent: var(--nt-ui-ink);
+  --lp-accent-ink: var(--nt-ui-ink);
+  --lp-line: var(--nt-ui-card-edge);
+  border-color: var(--nt-ui-panel-edge);
+}
+html .lp :is(.lp__chip,.lp__btn,.lp__action) { border-color: var(--nt-ui-card-edge); }
+html .lp .lp__tab[aria-selected="true"] { background: var(--nt-ui-active); border-color: var(--nt-ui-card-edge); color: var(--nt-ui-ink); }
+html .lp :is(.lp__chip[aria-pressed="true"],.lp__btn--primary) { background: var(--nt-ui-accent); border-color: var(--nt-ui-card-edge); color: var(--nt-ui-ink) !important; }

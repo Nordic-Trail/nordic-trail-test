@@ -113,6 +113,17 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     assert.equal(surfaces.card, st.cardBg); assert.equal(surfaces.edge, st.cardBorder);
     assert.equal(surfaces.account, 'rgb(67, 91, 85)');
     assert.equal(surfaces.ink, 'rgb(247, 249, 246)');
+    const lpUi = await page.evaluate(() => {
+      const lp = document.querySelector('#nt-library-layer .lp');
+      const probe = (cls, attr) => { const b = document.createElement('button'); b.className = cls; if (attr) b.setAttribute(attr[0], attr[1]); lp.appendChild(b);
+        const c = getComputedStyle(b); const r = { bg: c.backgroundColor, edge: c.borderTopColor, ink: c.color }; b.remove(); return r; };
+      return { lpEdge: getComputedStyle(lp).borderTopColor, close: getComputedStyle(lp.querySelector('.lp__close')).borderTopColor,
+        primary: probe('lp__btn lp__btn--primary'), tab: probe('lp__tab', ['aria-selected', 'true']), chip: probe('lp__chip', ['aria-pressed', 'true']), action: probe('lp__action') };
+    });
+    assert.equal(lpUi.lpEdge, 'rgba(195, 211, 200, 0.85)'); assert.equal(lpUi.close, 'rgba(195, 211, 200, 0.48)');
+    for (const key of ['primary', 'chip']) { assert.equal(lpUi[key].bg, 'rgb(98, 109, 53)', key); assert.equal(lpUi[key].ink, 'rgb(247, 249, 246)', key); assert.equal(lpUi[key].edge, 'rgba(195, 211, 200, 0.48)', key); }
+    assert.equal(lpUi.tab.bg, 'rgba(82, 104, 97, 0.78)'); assert.equal(lpUi.tab.edge, 'rgba(195, 211, 200, 0.48)');
+    assert.equal(lpUi.action.ink, 'rgb(247, 249, 246)'); assert.equal(lpUi.action.edge, 'rgba(195, 211, 200, 0.48)');
     await page.screenshot({ path: path.join(require('node:os').tmpdir(), 'nt-4b-desktop.png') });
   });
 
