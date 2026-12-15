@@ -93,14 +93,13 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     assert.equal(st.headPos, 'static'); assert.equal(st.headPad, '0px');
     assert.equal(Math.round(st.closeW), 44); assert.equal(Math.round(st.closeH), 44); assert.equal(st.closeMargin, '0px');
     assert.notEqual(st.moreWeight, '750', 'globalne font-weight przycisków nie przecieka');
-    const alpha = Number((st.backdrop.match(/rgba\([^)]*,\s*([\d.]+)\)/) || [])[1]);
-    assert.ok(alpha > 0 && alpha <= 0.2, 'przyciemnienie tła ' + st.backdrop);
+    assert.equal(st.backdrop, 'rgba(0, 0, 0, 0)', 'UI23-3: bez przyciemnienia pod panelem (jak panel główny) ' + st.backdrop);
     assert.ok(st.lpWidth <= 440 && st.lpLeft < 20, 'panel w kolumnie po lewej, mapa widoczna obok (' + st.lpWidth + ')');
     assert.ok(st.z > 2600, 'nad planerem i jego nagłówkiem');
     assert.equal(st.map, 'light'); assert.equal(st.tint, '9, 24, 17');
     assert.equal(st.panelBg, 'rgba(9, 24, 17, 0.43)');
     assert.match(st.panelFilter, /blur\(2\.5px\) saturate\(0\.9\)/);
-    assert.equal(st.cardBg, 'rgba(67, 91, 85, 0.3)');
+    assert.equal(st.cardBg, 'rgba(38, 57, 51, 0.6)');
     assert.equal(st.cardBorder, 'rgba(195, 211, 200, 0.48)');
     const surfaces = await page.evaluate(() => {
       const cs = sel => getComputedStyle(document.querySelector(sel));
@@ -120,10 +119,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       return { lpEdge: getComputedStyle(lp).borderTopColor, close: getComputedStyle(lp.querySelector('.lp__close')).borderTopColor,
         primary: probe('lp__btn lp__btn--primary'), tab: probe('lp__tab', ['aria-selected', 'true']), chip: probe('lp__chip', ['aria-pressed', 'true']), action: probe('lp__action') };
     });
-    assert.equal(lpUi.lpEdge, 'rgba(195, 211, 200, 0.85)'); assert.equal(lpUi.close, 'rgba(195, 211, 200, 0.48)');
+    assert.equal(lpUi.lpEdge, 'rgba(195, 211, 200, 0.85)'); assert.equal(lpUi.close, 'rgba(194, 220, 185, 0.7)');
     for (const key of ['primary', 'chip']) { assert.equal(lpUi[key].bg, 'rgb(98, 109, 53)', key); assert.equal(lpUi[key].ink, 'rgb(247, 249, 246)', key); assert.equal(lpUi[key].edge, 'rgba(195, 211, 200, 0.48)', key); }
     assert.equal(lpUi.tab.bg, 'rgba(82, 104, 97, 0.78)'); assert.equal(lpUi.tab.edge, 'rgba(195, 211, 200, 0.48)');
-    assert.equal(lpUi.action.ink, 'rgb(247, 249, 246)'); assert.equal(lpUi.action.edge, 'rgba(195, 211, 200, 0.48)');
+    assert.equal(lpUi.action.ink, 'rgb(247, 249, 246)'); assert.equal(lpUi.action.edge, 'rgba(194, 220, 185, 0.7)'); assert.equal(lpUi.action.bg, 'rgba(67, 91, 85, 0.28)');
     await page.screenshot({ path: path.join(require('node:os').tmpdir(), 'nt-4b-desktop.png') });
   });
 
@@ -283,6 +282,32 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await p2.keyboard.press('Escape');
   });
 
+  await check('13b. UI23-3: renderowanie (piksele) — karty „Moich tras” = karty panelu głównego na jasnej i ciemnej mapie', async () => {
+    const { context: c2, page: p2 } = await newApp({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 1 });
+    try {
+      await signIn(p2, A);
+      // Piksel z dolnego marginesu wewnętrznego karty (bez treści), odczytany ze zrzutu ekranu.
+      const pixel = async (sel) => {
+        const pt = await p2.evaluate((s) => { const q = document.querySelector(s).getBoundingClientRect(); return { x: Math.round(q.x + q.width / 2), y: Math.round(q.bottom - 3) }; }, sel);
+        const png = await p2.screenshot({ clip: { x: pt.x, y: pt.y, width: 1, height: 1 } });
+        return p2.evaluate(async (b64) => { const i = new Image(); i.src = 'data:image/png;base64,' + b64; await i.decode();
+          const cv = document.createElement('canvas'); cv.width = cv.height = 1; const g = cv.getContext('2d'); g.drawImage(i, 0, 0); return [...g.getImageData(0, 0, 1, 1).data.slice(0, 3)]; }, png.toString('base64'));
+      };
+      // Oczekiwany kolor: mapa -> panel rgba(9,24,17,.43) -> karta rgba(38,57,51,.60).
+      const expect = (m) => m.map((v, i) => .6 * [38, 57, 51][i] + .4 * (.43 * [9, 24, 17][i] + .57 * v));
+      const near = (a, b, label) => a.forEach((v, i) => assert.ok(Math.abs(v - b[i]) <= 3, label + ': ' + a + ' vs ' + b.map(Math.round)));
+      for (const [hex, rgb] of [['#f2efe9', [242, 239, 233]], ['#24331f', [36, 51, 31]]]) {
+        await p2.evaluate((c) => { document.getElementById('map').style.background = c; }, hex);
+        await p2.click('#open-workspace-btn'); await sleep(400); await reveal(p2); await sleep(200);
+        const main = await pixel('#nt-library-panel');
+        await p2.click('#nt-library-open-btn'); await p2.waitForSelector('#nt-library-layer .lp__card'); await sleep(400);
+        const card = await pixel('#nt-library-layer .lp__card'), search = await pixel('#nt-library-layer .lp__search');
+        near(main, expect(rgb), 'panel główny ' + hex); near(card, main, 'karta Moje trasy ' + hex); near(search, main, 'wyszukiwarka ' + hex);
+        await p2.keyboard.press('Escape'); await sleep(300);
+      }
+    } finally { await c2.close(); }
+  });
+
   await check('14. bez błędów JavaScript, bez zapisów i bez połączeń poza makietą', async () => {
     assert.deepEqual(errors, [], 'błędy strony: ' + errors.join('; '));
     assert.deepEqual(await page.evaluate(() => window.__ntFake.writes), [], 'brak zapisów do Supabase');
@@ -296,5 +321,5 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await context.close();
   await browser.close();
   if (foreign.length) console.log('Zablokowane adresy (poza mapą OSM): ' + [...new Set(foreign)].join(', '));
-  console.log('Chromium (integracja 4b): ' + passed + '/14 PASS');
+  console.log('Chromium (integracja 4b): ' + passed + '/15 PASS');
 })().catch((e) => { console.error('FAIL:', e.message); process.exit(1); });

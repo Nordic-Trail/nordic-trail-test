@@ -99,7 +99,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
         dialog: cs('#save-dialog').backgroundColor, search: cs('#nt-plan-search-box').backgroundColor };
     });
     assert.equal(surfaces.panel, 'rgba(9, 24, 17, 0.43)');
-    assert.equal(surfaces.card, 'rgba(67, 91, 85, 0.3)');
+    assert.equal(surfaces.card, 'rgba(38, 57, 51, 0.6)');
     assert.equal(surfaces.edge, 'rgba(195, 211, 200, 0.48)');
     assert.equal(surfaces.shadow, 'none'); assert.equal(surfaces.dialog, 'rgb(67, 91, 85)');
     assert.equal(surfaces.search, surfaces.panel);
