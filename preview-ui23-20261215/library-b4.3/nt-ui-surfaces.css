@@ -10,6 +10,11 @@
   --nt-ui-sage: #435b55;
   --nt-ui-card: rgba(67, 91, 85, .30);
   --nt-ui-card-edge: rgba(195, 211, 200, .48);
+  /* UI23-3: wzorzec karty = dodatkowa warstwa panelu .43 + karta .30 złożone w jedną wartość
+     (1-(1-.43)*(1-.30) = .601). Tak renderowały się karty panelu głównego w UI22/UI23. */
+  --nt-ui-card-surface: rgba(38, 57, 51, .60);
+  --nt-ui-button: rgba(67, 91, 85, .28);
+  --nt-ui-button-edge: rgba(194, 220, 185, .70);
   --nt-ui-panel-edge: rgba(195, 211, 200, .85);
   --nt-ui-nav: rgba(67, 91, 85, .32);
   --nt-ui-active: rgba(82, 104, 97, .78);
@@ -25,9 +30,10 @@ html .lp {
   --lp-tint: var(--nt-ui-panel-rgb);
   --lp-alpha: var(--nt-ui-panel-alpha);
   --lp-blur: var(--nt-ui-blur);
-  --lp-fill: var(--nt-ui-card);
+  --lp-fill: var(--nt-ui-card-surface);
   --lp-card-line: var(--nt-ui-card-edge);
   --lp-text: var(--nt-ui-ink);
+  --lp-text-2: var(--nt-ui-muted);
 }
 html[data-nt-ui="workspace"] {
   --bg: var(--nt-ui-bg); --card: var(--nt-ui-sage);
@@ -43,9 +49,12 @@ html[data-nt-ui="planner"][data-nt-theme="graphite"] :is(.panel#planner-sheet,.n
 }
 html[data-nt-ui="workspace"] :is(.workspace .card,#nt-workspace-scroll>.card,#nt-workspace-scroll #my-points li,#admin-queue-list li,.nt-layer-option,.nt-osm-meta,.nt-osm-tags),
 html[data-nt-ui="planner"][data-nt-theme="graphite"] :is(main>#planner-sheet .card,#named-routes-list li,#nt-account-routes-list li,.nt-layer-option,.nt-osm-meta,.nt-osm-tags,#nt-library-dialog .nt-library-item) {
-  background: var(--nt-ui-card);
+  background: var(--nt-ui-card-surface);
   border-color: var(--nt-ui-card-edge);
   box-shadow: none;
+  /* Bez zagnieżdżonego rozmycia: wewnątrz szklanego panelu dublowało tło panelu (Blink). */
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 html[data-nt-ui="workspace"] .workspace-nav,
 html[data-nt-ui="planner"][data-nt-theme="graphite"] :is(#planner-sheet .sheet-chrome,#nt-sheet-gripbar) {
@@ -98,3 +107,10 @@ html .lp {
 html .lp :is(.lp__chip,.lp__btn,.lp__action) { border-color: var(--nt-ui-card-edge); }
 html .lp .lp__tab[aria-selected="true"] { background: var(--nt-ui-active); border-color: var(--nt-ui-card-edge); color: var(--nt-ui-ink); }
 html .lp :is(.lp__chip[aria-pressed="true"],.lp__btn--primary) { background: var(--nt-ui-accent); border-color: var(--nt-ui-card-edge); color: var(--nt-ui-ink) !important; }
+/* UI23-3: przyciski pomocnicze „Moich tras” jak w panelu głównym (wzorzec), bez przyciemnienia pod panelem. */
+html .lp :is(.lp__close,.lp__btn:not(.lp__btn--primary),.lp__chip:not([aria-pressed="true"]),.lp__action) { background: var(--nt-ui-button); border-color: var(--nt-ui-button-edge); color: var(--nt-ui-ink); }
+html[data-nt-ui="workspace"] .nt-library-backdrop { background: transparent; }
+/* Karta zagnieżdżona w karcie („Moje punkty” w „Mojej bibliotece”): zachowuje wygląd z b79fa07 (.30 na karcie). */
+html[data-nt-ui="workspace"] #nt-workspace-scroll #nt-library-details #draft-card { background: var(--nt-ui-card); }
+/* Listy w nieprzezroczystych oknach planera (szałwia #435b55): bez warstwy panelu, wygląd bez zmian (.30). */
+html[data-nt-ui="planner"][data-nt-theme="graphite"] .nt-dialog :is(#named-routes-list li,#nt-account-routes-list li,.nt-library-item) { background: var(--nt-ui-card); }
