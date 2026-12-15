@@ -522,6 +522,14 @@ body strong,body b{font-weight:600}
 body button strong,body button b{font-weight:500}
 body input,body select,body textarea{font-weight:400}
 </style>
+<style id="nt-workspace-grip-style">
+.workspace{border-radius:20px 20px 0 0;border-top:1px solid rgba(195,211,200,.65)}
+.workspace-nav #nt-workspace-grip{display:flex;flex:0 0 100%;width:100%;min-width:0;min-height:44px;height:44px;margin:0;padding:0;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:transparent;border:0;border-radius:12px;box-shadow:none;color:#e3f0dc;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+#nt-workspace-grip .nt-workspace-grip-line{width:49px;height:5px;border-radius:9px;background:#d3e2c9}
+#nt-workspace-grip .nt-workspace-grip-chevron{font-size:20px;line-height:18px}
+#nt-workspace-grip[data-dragging="true"]{cursor:grabbing}
+body:has(#nt-library-layer:not([hidden])) #workspace{visibility:hidden}
+</style>
 </head>
 <body>
 <header><strong>NORDIC TRAIL</strong><small>STAGING</small></header>
@@ -580,6 +588,7 @@ body input,body select,body textarea{font-weight:400}
 </section>
 <div class="workspace" id="workspace">
 <nav class="workspace-nav" aria-label="Nawigacja panelu">
+<button type="button" id="nt-workspace-grip" aria-controls="nt-workspace-scroll" aria-label="Przesuń panel narzędzi" aria-expanded="false"><span class="nt-workspace-grip-line" aria-hidden="true"></span><span class="nt-workspace-grip-chevron" aria-hidden="true">⌃</span></button>
 <button type="button" id="back-to-map-btn" class="secondary">← Mapa</button>
 </nav>
 <div id="nt-workspace-scroll" role="region" aria-label="Zawartość panelu narzędzi" tabindex="0">
@@ -755,7 +764,7 @@ body input,body select,body textarea{font-weight:400}
 <!-- Only for integration testing: original map/auth remain unchanged. -->
 <section id="nt-integrated-route-overlay" role="dialog" aria-modal="true" aria-label="Planowanie trasy NORDIC TRAIL" hidden>
 <div class="nt-integrated-route-head"><div><strong>Planowanie trasy</strong><small>Test integracyjny · zapis lokalny · dostępność niepotwierdzona</small></div><button type="button" id="nt-close-planner-btn" aria-label="Zamknij planer i wróć do mapy">✕ Zamknij planer</button></div>
-<iframe id="nt-integrated-route-iframe" title="Planer tras NORDIC TRAIL" data-src="./planner.html?theme=graphite&amp;v=20261214-typography-a60cbe4" referrerpolicy="same-origin"></iframe>
+<iframe id="nt-integrated-route-iframe" title="Planer tras NORDIC TRAIL" data-src="./planner.html?theme=graphite&amp;v=20261215-panels-20007e5" referrerpolicy="same-origin"></iframe>
 </section>
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script><script src="./place-search.js?v=7c999ca0"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.min.js"></script>
@@ -2286,7 +2295,75 @@ body input,body select,body textarea{font-weight:400}
     window.scrollTo(0,0);
     if(map)window.requestAnimationFrame(()=>map.invalidateSize({pan:false}));
   }
-  el('open-workspace-btn').addEventListener('click',()=>{el('workspace').scrollIntoView({behavior:'smooth',block:'start'});});
+  function workspaceScrollPosition(initial,delta,max){
+    return Math.max(0,Math.min(max,initial-delta));
+  }
+  function workspaceScrollMax(){
+    const root=document.scrollingElement,workspace=el('workspace');
+    if(!root)return 0;
+    return Math.max(0,Math.min(root.scrollHeight-root.clientHeight,root.scrollTop+workspace.getBoundingClientRect().top));
+  }
+  function scrollWorkspaceTo(top,animate=false){
+    window.scrollTo({top:Math.max(0,Math.min(workspaceScrollMax(),top)),left:0,behavior:animate&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches?'smooth':'instant'});
+  }
+  function openWorkspace(){
+    // Do not discard an active point edit to open a different panel.
+    if(!el('point-sheet').hidden){message('map-action-status','Najpierw zamknij edytor punktu.');return;}
+    closeLayers();closeOsmDetail();ntCloseSearch();
+    scrollWorkspaceTo(workspaceScrollMax(),true);
+  }
+  el('open-workspace-btn').addEventListener('click',openWorkspace);
+  (function initWorkspaceGrip(){
+    const grip=el('nt-workspace-grip'),chevron=grip.querySelector('.nt-workspace-grip-chevron');
+    let pointer=null,startY=0,startTop=0,dragged=false,suppressClick=false;
+    const current=()=>document.scrollingElement?.scrollTop||0;
+    function sync(){
+      const top=current(),full=top>=workspaceScrollMax()-2;
+      grip.setAttribute('aria-expanded',String(top>0));
+      grip.setAttribute('aria-label',full?'Schowaj panel narzędzi':'Rozwiń panel narzędzi');
+      chevron.textContent=full?'⌄':'⌃';
+    }
+    function move(event){
+      if(pointer!==event.pointerId)return;
+      const delta=event.clientY-startY;
+      if(!dragged&&Math.abs(delta)<6)return;
+      dragged=true;grip.dataset.dragging='true';
+      scrollWorkspaceTo(workspaceScrollPosition(startTop,delta,workspaceScrollMax()));
+    }
+    function finish(event){
+      if(pointer!==event.pointerId)return;
+      if(event.type==='pointerup')move(event);
+      const wasDragged=dragged;pointer=null;dragged=false;delete grip.dataset.dragging;
+      if(wasDragged){
+        suppressClick=true;
+        if(event.type!=='pointerup')scrollWorkspaceTo(startTop);
+        else if(current()<grip.getBoundingClientRect().height+12)revealMapViewport();
+      }
+      if(grip.hasPointerCapture(event.pointerId))grip.releasePointerCapture(event.pointerId);
+      sync();
+    }
+    grip.addEventListener('pointerdown',event=>{
+      if(event.button!==0||pointer!==null)return;
+      pointer=event.pointerId;startY=event.clientY;startTop=current();dragged=false;suppressClick=false;
+      try{grip.setPointerCapture(pointer);}catch(_){}
+    });
+    grip.addEventListener('pointermove',move);
+    for(const name of ['pointerup','pointercancel','lostpointercapture'])grip.addEventListener(name,finish);
+    grip.addEventListener('click',event=>{
+      if(suppressClick&&event.detail!==0){suppressClick=false;return;}
+      suppressClick=false;
+      if(current()>=workspaceScrollMax()-2){revealMapViewport();el('open-workspace-btn').focus({preventScroll:true});}
+      else scrollWorkspaceTo(workspaceScrollMax(),true);
+    });
+    grip.addEventListener('keydown',event=>{
+      if(!['ArrowUp','ArrowDown','Home','End','Escape'].includes(event.key))return;
+      event.preventDefault();
+      const next=event.key==='Home'?workspaceScrollMax():['End','Escape'].includes(event.key)?0:current()+(event.key==='ArrowUp'?64:-64);
+      if(next<=0){revealMapViewport();el('open-workspace-btn').focus({preventScroll:true});}
+      else scrollWorkspaceTo(next);
+    });
+    window.addEventListener('scroll',sync,{passive:true});window.addEventListener('resize',sync);sync();
+  })();
 
  // Local search among already-loaded public markers and coordinates; location only after user's click.
  const ntSearchBtn=el('nt-main-search-btn'),ntSearchPanel=el('nt-main-search-panel');

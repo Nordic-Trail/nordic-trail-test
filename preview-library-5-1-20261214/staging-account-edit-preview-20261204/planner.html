@@ -573,7 +573,7 @@ body input,body select,body textarea{font-weight:400}
 <p id="nt-osm-private-access" class="nt-osm-warning" hidden><strong>Uwaga — ograniczony dostęp według OSM (access=private).</strong> Ten tag nie przesądza sam o prawie przejścia pieszego w Szwecji (allemansrätten). Sprawdź oznakowanie, lokalne warunki i obowiązujące przepisy.</p>
 <p class="nt-osm-warning"><strong>Dostępność prawna: niezweryfikowana.</strong> Tagi OSM nie zastępują oznakowania ani obowiązujących przepisów. <span id="nt-osm-warning-context">Środki odcinków nie określają prawnego zasięgu ograniczenia.</span></p>
 </section>
-<div id="nt-plan-menu-box" class="nt-map-tool-panel" hidden><div class="nt-tool-panel-head"><strong>Narzędzia</strong><button id="nt-plan-menu-close" type="button" aria-label="Zamknij menu">×</button></div><button type="button" id="nt-plan-new-route" class="secondary nt-plan-submit">＋ Nowa trasa</button><button type="button" id="nt-plan-my-routes" class="secondary nt-plan-submit"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h4v14H4zM10 5h4v14h-4zM16 6l3-1 4 13-4 1z"/></svg>Moja biblioteka</button><button type="button" id="nt-plan-current-tools" class="secondary nt-plan-submit">Planowanie trasy</button><button type="button" id="nt-plan-about" class="secondary nt-plan-submit">O aplikacji</button></div>
+<div id="nt-plan-menu-box" class="nt-map-tool-panel" hidden><div class="nt-tool-panel-head"><strong>Narzędzia</strong><button id="nt-plan-menu-close" type="button" aria-label="Zamknij menu">×</button></div><button type="button" id="nt-plan-new-route" class="secondary nt-plan-submit">＋ Nowa trasa</button><button type="button" id="nt-plan-my-routes" class="secondary nt-plan-submit"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h4v14H4zM10 5h4v14h-4zM16 6l3-1 4 13-4 1z"/></svg>Moja biblioteka</button><button type="button" id="nt-plan-current-tools" class="secondary nt-plan-submit">Bieżąca trasa</button><button type="button" id="nt-plan-about" class="secondary nt-plan-submit">O aplikacji</button></div>
 <form id="nt-plan-search-box" class="nt-map-tool-panel" hidden>
 <div class="nt-tool-panel-head"><strong>Szukaj na mapie</strong><button id="nt-plan-search-close" type="button" aria-label="Zamknij wyszukiwanie">×</button></div>
 <label for="nt-plan-search-input">Nazwa miejsca, punkt lub współrzędne</label><input id="nt-plan-search-input" maxlength="120" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Np. Bruksvägen lub 59.31, 18.06" required autocomplete="off">
@@ -789,10 +789,10 @@ function syncModeTiles(){
  document.documentElement.style.setProperty('--nt-visible-sheet-height',sheet.getBoundingClientRect().height+'px');
  syncSheetHandle();updateFitVisibility();
 }
-function setDesktopPanel(collapsed){const root=el('planner-sheet').parentElement,button=el('nt-desktop-panel-toggle');root.dataset.desktopCollapsed=String(collapsed);button.setAttribute('aria-expanded',String(!collapsed));button.setAttribute('aria-label',collapsed?'Rozwiń panel planera':'Zwiń panel planera');button.title=button.getAttribute('aria-label');updateFitVisibility();}
+function setDesktopPanel(collapsed){if(!collapsed)window.NTPlannerSearchBridge?.hidePanels?.();const root=el('planner-sheet').parentElement,button=el('nt-desktop-panel-toggle');root.dataset.desktopCollapsed=String(collapsed);button.setAttribute('aria-expanded',String(!collapsed));button.setAttribute('aria-label',collapsed?'Rozwiń panel planera':'Zwiń panel planera');button.title=button.getAttribute('aria-label');updateFitVisibility();}
 el('nt-desktop-panel-toggle').addEventListener('click',()=>setDesktopPanel(el('planner-sheet').parentElement.dataset.desktopCollapsed!=='true'));
 function setSheet(level,preserveHeight=false){
- if(level==='expanded')window.NTPlannerSearchBridge?.hidePanels?.();
+ if(level!=='closed')window.NTPlannerSearchBridge?.hidePanels?.();
  if(level==='expanded'&&window.matchMedia('(min-width:801px)').matches)setDesktopPanel(false);
  const sheet=el('planner-sheet');
  if(!preserveHeight)sheet.style.removeProperty('--nt-sheet-height');
@@ -2836,7 +2836,7 @@ try{
  initMapTapGuard();
   L.control.zoom({position:'topright'}).addTo(map);
  let ntSearchHighlight=null;
- window.NTPlannerSearchBridge={centerSearch:(coords,p)=>{ntSearchHighlight??=window.NTPlaceSearch.makeHighlighter(map,L);ntSearchHighlight.show(coords,p);},getWaypoints:()=>trip.waypoints.map(p=>({name:p.name,lat:p.lat,lon:p.lon})),center:coords=>map.setView(coords,Math.max(14,map.getZoom()),{animate:false}),openTools:()=>{if(!activeMode&&trip.waypoints.length){activeMode=trip.waypoints.at(-1).mode==='walk'?'walk':'drive';pendingMode=activeMode;updateQuick();}setSheet('expanded');},openRoutes:showMyRoutes,newRoute:startNewTrip};
+ window.NTPlannerSearchBridge={centerSearch:(coords,p)=>{ntSearchHighlight??=window.NTPlaceSearch.makeHighlighter(map,L);ntSearchHighlight.show(coords,p);},getWaypoints:()=>trip.waypoints.map(p=>({name:p.name,lat:p.lat,lon:p.lon})),center:coords=>map.setView(coords,Math.max(14,map.getZoom()),{animate:false}),openTools:()=>{if(!activeMode&&trip.waypoints.length){activeMode=trip.waypoints.at(-1).mode==='walk'?'walk':'drive';pendingMode=activeMode;updateQuick();}setSheet('expanded');},openRoutes:showMyRoutes,newRoute:startNewTrip,closeTools:()=>{setSheet('closed');if(window.matchMedia('(min-width:801px)').matches)setDesktopPanel(true);}};
  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
   maxZoom:19,attribution:'© OpenStreetMap contributors'
  }).addTo(map);
@@ -3254,7 +3254,7 @@ const get=id=>document.getElementById(id);
 const layerBox=get('nt-plan-layers-box'),searchBox=get('nt-plan-search-box'),menuBox=get('nt-plan-menu-box'),layerBtn=get('nt-plan-layers-btn'),searchBtn=get('nt-plan-search-btn'),menuBtn=get('nt-plan-tools-btn');
 function hidePanels(){get('nt-plan-search-input').blur();for(const box of [layerBox,searchBox,menuBox])box.hidden=true;for(const btn of [layerBtn,searchBtn,menuBtn])btn.setAttribute('aria-expanded','false');}
 if(window.NTPlannerSearchBridge)window.NTPlannerSearchBridge.hidePanels=hidePanels;
-function toggle(box,button){const opening=box.hidden;hidePanels();box.hidden=!opening;button.setAttribute('aria-expanded',String(opening));}
+function toggle(box,button){const opening=box.hidden;hidePanels();if(opening)window.NTPlannerSearchBridge?.closeTools?.();box.hidden=!opening;button.setAttribute('aria-expanded',String(opening));}
 layerBtn.addEventListener('click',()=>toggle(layerBox,layerBtn));
 searchBtn.addEventListener('click',()=>toggle(searchBox,searchBtn));
 get('nt-plan-layers-close').addEventListener('click',hidePanels);
@@ -3266,11 +3266,11 @@ get('visible-walk').addEventListener('change',()=>{get('nt-plan-layer-walk').che
 menuBtn.addEventListener('click',()=>toggle(menuBox,menuBtn));
  get('nt-plan-menu-close').addEventListener('click',hidePanels);
  get('nt-plan-new-route').addEventListener('click',()=>{hidePanels();window.NTPlannerSearchBridge?.newRoute?.();});
- get('nt-plan-my-routes').addEventListener('click',()=>{hidePanels();get('nt-library-dialog').showModal();});
+ get('nt-plan-my-routes').addEventListener('click',()=>{hidePanels();window.NTPlannerSearchBridge?.closeTools?.();get('nt-library-dialog').showModal();});
  get('nt-library-routes').addEventListener('click',()=>{get('nt-library-dialog').close();window.NTPlannerSearchBridge?.openRoutes?.();});
  get('nt-library-close').addEventListener('click',()=>get('nt-library-dialog').close());
  get('nt-plan-current-tools').addEventListener('click',()=>{hidePanels();window.NTPlannerSearchBridge?.openTools?.();});
- get('nt-plan-about').addEventListener('click',()=>{hidePanels();get('nt-about-dialog').showModal();});
+ get('nt-plan-about').addEventListener('click',()=>{hidePanels();window.NTPlannerSearchBridge?.closeTools?.();get('nt-about-dialog').showModal();});
 if(window.NTPlaceSearch){
   window.NTPlaceSearch.bind({form:searchBox,input:get('nt-plan-search-input'),status:get('nt-plan-search-status'),results:get('nt-plan-search-results'),local:()=> (window.NTPlannerSearchBridge?.getWaypoints?.()||[]).map(p=>({...p,detail:'Punkt wyprawy'})),onSelect:(coords,p)=>{hidePanels();window.NTPlannerSearchBridge?.centerSearch?.(coords,p);}});
  }else{searchBox.addEventListener('submit',event=>{event.preventDefault();get('nt-plan-search-status').hidden=false;get('nt-plan-search-status').textContent='Moduł wyszukiwania niedostępny. Odśwież stronę.';});}
