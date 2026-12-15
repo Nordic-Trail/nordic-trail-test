@@ -3,11 +3,13 @@
    Ton mapy: panel.setMapTone('light' | 'dark'), czyli atrybut data-map na .lp. */
 
 .lp {
-  /* tokeny: ciemna mapa (domyślnie) */
-  --lp-tint: 70, 105, 94;
-  --lp-alpha: .58;
-  --lp-blur: 16px;
-  --lp-fill: rgba(8, 24, 19, .38);
+  /* Wspólny wzorzec panelu głównego NORDIC TRAIL, niezależnie od tonu mapy. */
+  --lp-tint: 9, 24, 17;
+  --lp-alpha: .43;
+  --lp-blur: 2.5px;
+  --lp-fill: rgba(67, 91, 85, .30);
+  --lp-card-line: rgba(195, 211, 200, .48);
+  --lp-control-fill: rgba(8, 24, 19, .38);
   --lp-line: rgba(255, 255, 255, .24);
   --lp-text: #f7f9f6;
   --lp-text-2: #d6e4de;
@@ -24,17 +26,14 @@
   border-radius: 24px;
   color: var(--lp-text);
   font: 400 14.5px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  background:
-    linear-gradient(180deg, rgba(8, 24, 19, .30), rgba(8, 24, 19, 0) 32%),
-    rgba(var(--lp-tint), var(--lp-alpha));
-  -webkit-backdrop-filter: blur(var(--lp-blur)) saturate(150%);
-  backdrop-filter: blur(var(--lp-blur)) saturate(150%);
-  border: 1px solid var(--lp-line);
+  background: rgba(var(--lp-tint), var(--lp-alpha));
+  -webkit-backdrop-filter: blur(var(--lp-blur)) saturate(90%);
+  backdrop-filter: blur(var(--lp-blur)) saturate(90%);
+  border: 1px solid rgba(195, 211, 200, .85);
   transform: translateY(0);
   transition: transform .28s cubic-bezier(.2, .8, .2, 1), opacity .2s;
 }
-/* jasna mapa: ciemniejszy, mniej przezroczysty tint (zmierzony kontrast >= 5,3:1) */
-.lp[data-map="light"] { --lp-tint: 20, 42, 35; --lp-alpha: .66; }
+/* Oba tony mapy zachowują ustawienia wspólnego wzorca; atrybut data-map pozostaje obsługiwany. */
 
 .lp[hidden] { display: none; }
 .lp.is-opening { transform: translateY(24px); opacity: 0; }
@@ -68,7 +67,7 @@
 .lp__sync { margin: 0; font-size: 12.5px; color: var(--lp-text-2); }
 .lp__close {
   width: 44px; height: 44px; border-radius: 50%; flex: none;
-  background: var(--lp-fill); border: 1px solid var(--lp-line);
+  background: var(--lp-control-fill); border: 1px solid var(--lp-line);
 }
 
 /* zakładki */
@@ -88,7 +87,7 @@
 /* wyszukiwarka */
 .lp__search {
   height: 44px; min-width: 0; padding: 0 12px; border-radius: 12px; width: 100%; box-sizing: border-box;
-  background: var(--lp-fill); border: 1px solid transparent; color: var(--lp-text); flex-shrink: 0;
+  background: var(--lp-fill); border: 1px solid var(--lp-card-line); color: var(--lp-text); flex-shrink: 0;
 }
 .lp__search::placeholder { color: var(--lp-text-2); opacity: 1; }
 
@@ -111,7 +110,7 @@
   -webkit-mask-image: linear-gradient(transparent 0, #000 12px, #000 calc(100% - 12px), transparent 100%);
   mask-image: linear-gradient(transparent 0, #000 12px, #000 calc(100% - 12px), transparent 100%);
 }
-.lp__card { display: flex; flex-shrink: 0; gap: 10px; padding: 10px; border-radius: 14px; background: var(--lp-fill); }
+.lp__card { display: flex; flex-shrink: 0; gap: 10px; padding: 10px; border-radius: 14px; background: var(--lp-fill); border: 1px solid var(--lp-card-line); }
 .lp__thumb { width: 56px; height: 56px; border-radius: 10px; flex: none; background: #244338; }
 .lp__info { flex: 1; min-width: 0; }
 .lp__name { margin: 0; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -127,7 +126,7 @@
 .lp__actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; flex-shrink: 0; }
 .lp__btn {
   min-height: 44px; padding: 7px; font-size: 13.5px; border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, .3); background: var(--lp-fill);
+  border: 1px solid rgba(255, 255, 255, .3); background: var(--lp-control-fill);
 }
 .lp__btn--primary {
   background: var(--lp-accent); color: var(--lp-accent-ink) !important;
