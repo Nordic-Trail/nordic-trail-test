@@ -780,7 +780,6 @@ function pick(yes){
  if(yes&&map)map.closePopup();
  if(!yes){insertCandidate=null;if(pendingKind==='insert')pendingKind='stop';const dialog=el('nt-insert-point-dialog');if(dialog.open)dialog.close();}
  picking=yes;el('start-pick').textContent=yes?'Wskaż miejsce na mapie':'+ Dodaj punkt początkowy';
- el('cancel-pick').hidden=!yes;
  if(map)map.getContainer().style.cursor=yes?'crosshair':'';
  updateQuick();
 }
@@ -814,6 +813,12 @@ function setSheet(level,preserveHeight=false){
  sheet.dataset.sheet=level;
  syncModeTiles();
  if(!preserveHeight){sheet.scrollTop=0;el('nt-sheet-scroll').scrollTop=0;}
+}
+function updatePlannerSections(count,complete,done,choosing,kind,selection){
+ el('cancel-pick').hidden=!(count>0&&choosing&&(kind==='stop'||kind==='insert'));
+ el('nt-context-cancel').hidden=choosing||(!selection&&!complete);
+ el('point-list-section').hidden=count<2;
+ el('summary-section').hidden=!(count>=2&&complete&&done);
 }
 function updateQuick(){
  for(const [id,mode] of [['add-drive-stage','drive'],['add-walk-stage','walk']]){
@@ -864,9 +869,7 @@ function updateQuick(){
  const removeAccount=el('quick-remove-account');
  removeAccount.hidden=!(preview&&accountRouteOwner&&currentRouteId&&accountRevision);
  removeAccount.disabled=removeAccount.hidden||busy||!!activeGapDraft;
- el('summary-section').hidden=!hasPoints;
- el('point-list-section').hidden=!hasPoints;
- el('nt-context-cancel').hidden=!hasPoints&&!picking&&!selected;
+ updatePlannerSections(trip.waypoints.length,complete,done,picking,pendingKind,selected);
  el('route-audit-card').hidden=!gaps&&!(complete&&remaining.length>0);
  el('advanced-route').hidden=!segs.some(x=>x.status==='routed');
  if(!segs.length)el('save-export-section').open=false;
@@ -2058,6 +2061,7 @@ function addPickedWaypoint(lat,lon,name){
 function beginWaypoint(kind){
  if(routeReadOnly()||busy||activeGapDraft||trip.waypoints.length>=M.MAX_POINTS)return;
  if(kind==='start'&&(!activeMode||trip.waypoints.length)||kind!=='start'&&!trip.waypoints.length)return;
+ if(picking&&pendingKind===kind&&(kind==='start'||kind==='finish')){pick(false);return;}
  // A completed route defaults to insertion, even without opening Edit first.
  // A different transport chosen outside Edit starts the next stage (e.g. walk from parking).
  if(kind==='stop'&&isCompleteRoute()&&(!el('trip-edit-section').hidden||!activeMode||activeMode===trip.waypoints.at(-1).mode)){
