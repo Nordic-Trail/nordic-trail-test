@@ -77,7 +77,7 @@
       return sameId ? { kind: 'different' } : { kind: 'none' };
     }
 
-    async function remove(routeId) {
+    async function remove(routeId, preview = null) {
       if (typeof routeId !== 'string' || !routeId || routeId.length > 100) return result('missing');
       const start = o.session();
       if (!start || typeof start.owner !== 'string' || !start.owner || !Number.isInteger(start.generation)) return result('not_signed_in');
@@ -101,7 +101,10 @@
         // 2. Kopia lokalna (porównanie treści) i potwierdzenie użytkownika.
         const local = await localCopy(saved.item);
         if (!live()) return result('stale');
-        const ok = o.confirm(question(saved.item.name, local));
+        if (preview && (!preview.valid() || saved.revision !== preview.revision)) return result('conflict');
+        const prompt = question(saved.item.name, local);
+        const ok = preview ? await preview.ask(prompt) : o.confirm(prompt);
+        if (preview && !preview.valid()) return result('stale');
         if (!live()) return result('stale');
         if (!ok) return result('cancelled');
 

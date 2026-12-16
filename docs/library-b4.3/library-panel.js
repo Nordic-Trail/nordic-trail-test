@@ -596,7 +596,7 @@
           this.actionNode(it)
         ]),
         el('button', {
-          class: 'lp__more', 'aria-label': 'Otwórz ' + String(it.name || ''), text: '›', focusKey: 'open-' + String(it.id),
+          class: 'lp__more', 'aria-label': 'Otwórz ' + String(it.name || ''), type: 'button', focusKey: 'open-' + String(it.id),
           onclick: () => this.o.onOpenRoute && this.o.onOpenRoute(it)
         })
       ]);

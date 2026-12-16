@@ -1,5 +1,5 @@
 'use strict';
-// Etap 5: „Usuń z konta” w PRAWDZIWYM index.html + planner.html + panelu B4.3 (Chromium).
+// UI24-2: „Usuń z konta” w PRAWDZIWYM index.html + planner.html + panelu B4.3 (Chromium).
 // Uruchomienie z katalogu repozytorium:
 //   node scripts/account_remove_chromium_check.cjs
 // Wymaga playwright i lokalnej kopii Leaflet 1.9.4 (LEAFLET_DIR). Środowisko: scripts/nt_app_harness.cjs.
@@ -22,30 +22,12 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const h = createHarness(browser);
   const { newApp, signIn, switchDirect, openPanel, plannerFrame, plannerState, errors, foreign } = h;
   const L = '#nt-library-layer ';
-  const removeBtn = (page, name) => page.locator(L + '.lp__action[aria-label="Usuń z konta: ' + name + '"]');
-  const notice = (page) => page.evaluate(() => { const n = document.querySelector('#nt-library-layer .lp__notice--action'); return n ? { text: n.textContent, role: n.getAttribute('role') } : null; });
-  const sectionNames = (page, id) => page.evaluate((sec) => [...document.querySelectorAll('#nt-library-layer [aria-labelledby="lp-section-' + sec + '"] .lp__name')].map((n) => n.textContent), id);
-  const accountIds = (page, owner) => page.evaluate((o) => (window.__ntFake.routes[o] || []).map((i) => i.id), owner);
-  const deletes = (page) => page.evaluate(() => window.__ntFake.deletes.length);
-  const waitNotice = (page, text) => page.waitForFunction((t) => { const n = document.querySelector('#nt-library-layer .lp__notice--action'); return !!n && n.textContent === t; }, text, { timeout: 10000 })
-    .catch(async () => { throw new Error('komunikat: ' + JSON.stringify(await notice(page))); });
-  // Odpowiedź na pytanie ustawia test; efekt uboczny to nazwana funkcja (CSP aplikacji blokuje eval – i dobrze).
-  const setConfirm = (page, answer, effect) => page.evaluate(({ answer, effect, a }) => {
-    const effects = {
-      bumpTyresta() { window.__ntFake.routes[a].find((i) => i.id === 'acc-2').name = 'Tyresta (inne urządzenie)'; window.__ntFake.bump(a, 'acc-2'); },
-      dropAbisko() { window.__ntFake.routes[a] = window.__ntFake.routes[a].filter((i) => i.id !== 'acc-6'); },
-      holdUser() { window.__ntFake.holdUser = true; }
-    };
-    window.__asked = window.__asked || [];
-    window.confirm = (m) => { window.__asked.push(m); if (effect) effects[effect](); return answer; };
-  }, { answer, effect: effect || null, a: A.id });
-  const lastAsked = (page) => page.evaluate(() => (window.__asked || []).at(-1));
-  async function reopen(page) {
-    await page.evaluate(() => { if (!document.getElementById('nt-library-layer').hidden) document.querySelector('#nt-library-layer .lp__close').click(); });
+  const deletes = page => page.evaluate(()=>window.__ntFake.deletes.length);
+  const accountIds = page => page.evaluate(a=>window.__ntFake.routes[a].map(r=>r.id),A.id);
+  async function reopen(page){
     await openPanel(page);
-    await page.waitForSelector(L + '[aria-labelledby="lp-section-account"] .lp__card');
+    await page.waitForSelector(L+'[aria-labelledby="lp-section-account"] .lp__card');
   }
-
   const { context, page } = await newApp();
   await signIn(page, A);
   await page.evaluate(async ({ a, key }) => {
@@ -63,115 +45,71 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const archiveBefore = await page.evaluate((k) => localStorage.getItem(k), ARCHIVE_KEY);
   await reopen(page);
 
-  await check('1. „Usuń z konta” tylko na kartach „Na koncie”; karty lokalne bez zmian (Zapisz na koncie / Zapisana na koncie)', async () => {
-    const acc = await sectionNames(page, 'account');
-    assert.equal(await page.locator(L + '[aria-labelledby="lp-section-account"] .lp__action').count(), acc.length);
-    assert.equal(await page.locator(L + '[aria-labelledby="lp-section-device"] .lp__action[aria-label^="Usuń z konta"]').count(), 0);
-    const dev = await page.evaluate(() => [...document.querySelectorAll('#nt-library-layer [aria-labelledby="lp-section-device"] .lp__card')].map((c) => (c.querySelector('.lp__action') || c.querySelector('.lp__done')).textContent));
-    assert.deepEqual(dev, ['Zapisana na koncie', 'Zapisz na koncie', 'Zapisana na koncie']);
+  const card=page.locator(L+'.lp__more[aria-label="Otwórz Kungsleden"]').first();
+  await check('1. Account cards only open, local save retained',async()=>{
+    assert.equal(await page.locator(L+'[aria-labelledby="lp-section-account"] .lp__action').count(),0);
+    assert.ok(await page.locator(L+'[aria-labelledby="lp-section-device"] .lp__action').count());
+    assert.equal(await card.textContent(),'');
+    assert.ok(await card.evaluate(b=>b.offsetWidth>=b.parentElement.clientWidth-2 && b.offsetHeight>=b.parentElement.clientHeight-2));
   });
-
-  await check('2. usunięcie trasy z identyczną kopią lokalną: pytanie, DELETE z revision, komunikat, karta lokalna wraca do „Zapisz na koncie”, localStorage bez zmian', async () => {
-    await setConfirm(page, true);
-    const rev = await page.evaluate((a) => window.__ntFake.rev(a, 'acc-1'), A.id);
-    await removeBtn(page, 'Kungsleden').click();
-    await waitNotice(page, 'Usunięto trasę z konta.');
-    assert.match(await lastAsked(page), /^Usunąć trasę „Kungsleden” z konta\?\n\nIdentyczna trasa jest zapisana w tej przeglądarce i pozostanie bez zmian\.$/);
-    const d = await page.evaluate(() => window.__ntFake.deletes.at(-1));
-    assert.equal(d.owner, A.id); assert.equal(d.id, 'acc-1'); assert.equal(d.revision, rev);
-    assert.ok(!(await accountIds(page, A.id)).includes('acc-1'));
-    await page.waitForFunction(() => ![...document.querySelectorAll('#nt-library-layer [aria-labelledby="lp-section-account"] .lp__name')].some((n) => n.textContent === 'Kungsleden'));
-    await page.waitForSelector(L + '.lp__action[aria-label="Zapisz na koncie: Kungsleden"]');
-    assert.equal(await page.evaluate((k) => localStorage.getItem(k), ARCHIVE_KEY), archiveBefore, 'archiwum (z activeId) bajt w bajt bez zmian');
-    assert.deepEqual(await page.evaluate(() => window.storageCalls.filter((c) => c.startsWith('set:') || c.startsWith('remove:') || c === 'clear')), []);
-    const focus = await page.evaluate(() => { const a = document.activeElement; return { inPanel: document.getElementById('nt-library-layer').contains(a), body: a === document.body }; });
-    assert.equal(focus.inPanel, true); assert.equal(focus.body, false);
+  let f;
+  await check('2. Open by tapping thumbnail',async()=>{
+    await card.click({position:{x:23,y:22}});
+    await page.waitForFunction(()=>!document.getElementById('nt-integrated-route-overlay').hidden);
+    f=plannerFrame(page);
+    await f.waitForSelector('#quick-remove-account:not([hidden]):not([disabled])',{state:'attached'});
+    await f.locator('#sheet-handle').click();
+    assert.equal(await deletes(page),0);
   });
-
-  await check('3. „Anuluj”: nic się nie zmienia; bez kopii lokalnej pytanie ostrzega o nieodwracalnym usunięciu', async () => {
-    await setConfirm(page, false);
-    const n = await deletes(page);
-    await removeBtn(page, 'Tyresta').click();
-    await waitNotice(page, 'Niczego nie usunięto.');
-    assert.match(await lastAsked(page), /Nie potwierdzono kopii tej trasy w tej przeglądarce\. Usunięcia nie można cofnąć\.$/);
-    assert.equal(await deletes(page), n);
-    assert.ok((await sectionNames(page, 'account')).includes('Tyresta'));
+  await check('3. Cancel map removal',async()=>{
+    await f.locator('#quick-delete-route').click();
+    assert.match(await f.locator('#removal-info').innerText(),/pozostanie zapisana/);
+    await f.locator('#route-removal [value="cancel"]').click();
+    assert.equal(await deletes(page),0);
   });
-
-  await check('4. pytanie rozróżnia inną wersję lokalną (ostrzeżenie) i kopię K2 (potwierdzona kopia „Öland”)', async () => {
-    await setConfirm(page, false);
-    await removeBtn(page, 'Gotland').click();
-    await waitNotice(page, 'Niczego nie usunięto.');
-    assert.match(await lastAsked(page), /W tej przeglądarce jest tylko inna wersja tej trasy\. Wersji z konta nie będzie można odzyskać\.$/);
-    await removeBtn(page, 'Öland (kopia)').click();
-    await page.waitForFunction(() => window.__asked.length >= 4);
-    assert.match(await lastAsked(page), /Ta wersja jest zapisana w tej przeglądarce jako „Öland” i pozostanie bez zmian\.$/);
+  await check('4. Cancel account removal',async()=>{
+    await f.locator('#quick-remove-account').click();
+    await f.waitForSelector('#route-removal[open]');
+    assert.match(await f.locator('#removal-info').innerText(),/wszystkich urządzeniach/);
+    await page.keyboard.press('Escape');
+    await f.waitForSelector('#route-removal',{state:'hidden'});
+    assert.equal(await deletes(page),0);
   });
-
-  await check('5. konflikt: trasa zmieniona lub usunięta na innym urządzeniu po odczycie – nic nie usunięte, komunikat, lista odświeżona', async () => {
-    await setConfirm(page, true, 'bumpTyresta');
-    await removeBtn(page, 'Tyresta').click();
-    await waitNotice(page, 'Trasa na koncie zmieniła się albo została już usunięta (np. na innym urządzeniu). Ta operacja niczego nie usunęła.');
-    assert.equal((await notice(page)).role, 'alert');
-    assert.ok((await accountIds(page, A.id)).includes('acc-2'));
-    await page.waitForFunction(() => [...document.querySelectorAll('#nt-library-layer .lp__name')].some((n) => n.textContent === 'Tyresta (inne urządzenie)'));
-    // Usunięta w innym miejscu w trakcie pytania.
-    await setConfirm(page, true, 'dropAbisko');
-    await removeBtn(page, 'Abisko').click();
-    await waitNotice(page, 'Trasa na koncie zmieniła się albo została już usunięta (np. na innym urządzeniu). Ta operacja niczego nie usunęła.');
-    await page.waitForFunction(() => ![...document.querySelectorAll('#nt-library-layer .lp__name')].some((n) => n.textContent === 'Abisko'));
+  await check('5. Clear map only',async()=>{
+    await f.locator('#quick-delete-route').click();
+    await f.locator('#removal-yes').click();
+    await f.waitForSelector('#quick-remove-account[hidden]',{state:'attached'});
+    assert.equal(await deletes(page),0);
+    assert.ok((await accountIds(page)).includes('acc-1'));
   });
-
-  await check('6. zmiana sesji PRZED DELETE: A → B → A przy getUser() tuż przed usunięciem – DELETE nie zostaje wysłany, brak komunikatu', async () => {
-    // Pytanie włącza wstrzymanie następnego getUser(), czyli weryfikacji konta przed DELETE.
-    await setConfirm(page, true, 'holdUser');
-    const n = await deletes(page);
-    await removeBtn(page, 'Kebnekaise').click();
-    await page.waitForFunction(() => window.__ntFake.userHolds.length === 1);
-    await switchDirect(page, B); await switchDirect(page, A);
-    await page.evaluate(() => window.__ntFake.releaseUser());
-    await sleep(700);
-    assert.equal(await deletes(page), n, 'bez DELETE');
-    assert.ok((await accountIds(page, A.id)).includes('acc-7'));
-    assert.equal(await notice(page), null);
-  });
-
-  await check('7. zmiana sesji PO wysłaniu DELETE (A → B): usunięte na koncie A, interfejs sesji B bez zmian i bez komunikatu', async () => {
+  await check('6. Reopen route and change revision during confirmation',async()=>{
+    await page.locator('#nt-close-planner-btn').click();
     await reopen(page);
-    await setConfirm(page, true);
-    await page.evaluate(() => { window.__ntFake.holdDelete = true; });
-    const n = await deletes(page);
-    await removeBtn(page, 'Kebnekaise').click();
-    await page.waitForFunction((x) => window.__ntFake.deletes.length === x + 1 && window.__ntFake.deleteHolds.length === 1, n);
-    await switchDirect(page, B);
-    await sleep(400);
-    const snap = () => page.evaluate(() => ({ layer: document.getElementById('nt-library-layer').innerHTML }));
-    const before = await snap();
-    await page.evaluate(() => { window.__ntFake.holdDelete = false; window.__ntFake.releaseDelete(); });
-    await sleep(700);
-    assert.deepEqual(await snap(), before, 'spóźniona odpowiedź nie zmienia panelu w sesji B');
-    assert.equal(await notice(page), null);
-    assert.ok(!(await accountIds(page, A.id)).includes('acc-7'), 'usunięcie dotyczy konta z chwili kliknięcia');
-    assert.deepEqual(await accountIds(page, B.id), []);
-    await switchDirect(page, A);
+    await card.click();
+    await f.waitForSelector('#quick-remove-account:not([hidden]):not([disabled])',{state:'attached'});
+    await f.locator('#sheet-handle').click();
+    await f.locator('#quick-remove-account').click();
+    await f.waitForSelector('#route-removal[open]');
+    await page.evaluate(a=>window.__ntFake.bump(a,'acc-1'),A.id);
+    await f.locator('#removal-yes').click();
+    await f.waitForSelector('#quick-remove-account:not([disabled])',{state:'attached'});
+    assert.ok((await accountIds(page)).includes('acc-1'));
   });
-
-  await check('8. trasa usunięta z konta, gdy jest otwarta w planerze do edycji (planer bez zmian): zapis kończy się oknem konfliktu, trasa nie wraca po cichu', async () => {
+  await check('7. Confirm deletion of another route',async()=>{
+    await page.locator('#nt-close-planner-btn').click();
     await reopen(page);
-    await page.locator(L + '.lp__more[aria-label="Otwórz Sarek"]').click();
-    let st = null; const end = Date.now() + 15000;
-    while (Date.now() < end) { st = await plannerState(page); if (st && st.routeId === 'acc-5' && st.preview) break; await sleep(100); }
-    const f = plannerFrame(page);
-    await f.locator('#toggle-trip-editor').click();
-    await page.waitForFunction(() => { try { return document.getElementById('nt-integrated-route-iframe').contentWindow.NTPlannerRouteState().editing === true; } catch (_) { return false; } });
-    // Usunięcie warunkowe z revision (jak w module etapu 5), wykonane w trakcie edycji – np. z innego urządzenia.
-    await page.evaluate((a) => { const S = window.__ntFake; S.routes[a] = S.routes[a].filter((i) => i.id !== 'acc-5'); }, A.id);
-    const ins = await page.evaluate(() => window.__ntFake.inserts.length);
-    await f.evaluate(() => { document.getElementById('save-route-name').value = 'Sarek po zmianach'; document.getElementById('save-route-form').requestSubmit(); });
-    await f.waitForFunction(() => document.getElementById('account-conflict-dialog').open);
-    assert.ok(!(await accountIds(page, A.id)).includes('acc-5'), 'trasa nie została odtworzona');
-    assert.equal(await page.evaluate(() => window.__ntFake.inserts.length), ins, 'bez INSERT bez wyboru „Zapisz jako kopię”');
-    await f.evaluate(() => document.getElementById('account-conflict-cancel').click());
+    await page.locator(L+'.lp__more[aria-label="Otwórz Tyresta"]').click();
+    await f.waitForSelector('#quick-remove-account:not([hidden]):not([disabled])',{state:'attached'});
+    await f.locator('#sheet-handle').click();
+    const before=await deletes(page);
+    await f.locator('#quick-remove-account').click();
+    await f.locator('#removal-yes').click();
+    await f.waitForSelector('#quick-remove-account[hidden]',{state:'attached'});
+    assert.equal(await deletes(page),before+1);
+    assert.ok(!(await accountIds(page)).includes('acc-2'));
+  });
+  await check('8. Local archive unchanged',async()=>{
+    assert.equal(await page.evaluate(k=>localStorage.getItem(k),ARCHIVE_KEY),archiveBefore);
   });
 
   await check('9. demo B4.3: „Usuń z konta” z etykietą zależną od karty działa z osadzonym kodem, bez błędów', async () => {
@@ -194,5 +132,5 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
   await context.close();
   await browser.close();
-  console.log('Chromium (etap 5): ' + passed + '/' + TOTAL + ' PASS');
+  console.log('Chromium (UI24-2): ' + passed + '/' + TOTAL + ' PASS');
 })().catch((e) => { console.error('FAIL:', e.message); process.exit(1); });

@@ -532,6 +532,18 @@ body input,body select,body textarea{font-weight:400}
 <symbol id="nt-download" viewBox="0 0 64 64"><path fill="currentColor" fill-rule="evenodd" d="M55.3,41.8 L54.4,54.9 L59.1,54.9 L59.1,43.7 Z M4.9,41.8 L4,54.9 L8.7,54.9 L8.7,43.7 Z M32,8.2 L29.2,9.1 L29.2,39 L28.3,39.9 L18.9,30.6 L15.2,33.4 L31.1,50.2 L46.9,34.3 L46.9,32.5 L44.1,30.6 L34.8,39.9 L33.9,39 L33.9,10.1 Z"/></symbol>
 <symbol id="nt-trash" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M5 6l1 14h12l1-14M10 10v6M14 10v6"/></g></symbol><symbol id="nt-folder" viewBox="0 0 24 24"><path d="M3 6h7l2 2h9v12H3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol></svg><header><div><strong>NORDIC TRAIL</strong><small>STAGING · planer + routing OSM</small></div><a id="nt-planner-return" href="./">Powrót do mapy</a></header>
 <dialog id="nt-about-dialog" class="nt-dialog" aria-labelledby="nt-about-title"><h2 id="nt-about-title">O aplikacji</h2><h3>Polityka prywatności — routing STAGING</h3><p>Obliczenia online przekazują współrzędne punktów trasy i rodzaj podróży do publicznego demonstracyjnego serwera Valhalla/FOSSGIS. Żądania kontroli drogi mogą też zawierać geometrię obliczonego odcinka. Nazwy punktów i dane konta nie są przesyłane do serwera routingu. Operator może otrzymać zwykłe dane połączenia, np. adres IP.</p><p>To wersja testowa. Używaj tylko publicznych punktów testowych. Twój wybór jest zapamiętywany w tej przeglądarce na tym urządzeniu, także po ponownym otwarciu planera. Możesz go wycofać tutaj w dowolnym momencie. Na współdzielonym urządzeniu wyłącz obliczenia online po zakończeniu pracy. Wyłączenie obliczeń nie usuwa zapisanych tras ani danych już przekazanych. Bez zgody trasa pozostaje szkicem.</p><label class="layer" style="display:flex;align-items:flex-start;gap:12px"><input id="route-consent" type="checkbox" autocomplete="off" style="width:22px;min-height:22px;height:22px;flex:none;margin-top:3px"> <span>Zgadzam się na obliczenia online i zapamiętanie tego wyboru w tej przeglądarce.</span></label><p class="hint">Po włączeniu możesz wybrać „Przelicz ponownie” w opcjach dodatkowych; kolejne etapy mogą być obliczane automatycznie.</p><h3>Ważne ograniczenia</h3><p class="warning">To testowy planer tras i szkiców, nie nawigacja. Planer nie sprawdza dróg, znaków, prawa przejazdu ani dostępności biwaku. Jazda poza drogami jest w Szwecji co do zasady zabroniona na gruncie bezśnieżnym. Weryfikuj warunki i ograniczenia na miejscu.</p><p class="hint">Mapa OpenStreetMap wymaga internetu. Brak funkcji offline w tym prototypie.</p><h3>Dystanse wyprawy</h3><p>OSM oznacza dystans obliczonego odcinka. Szkic odcinka to odległość w linii prostej, gdy odcinek nie został wyznaczony. Ręczne szkice brakujących połączeń mają osobny dystans, liczony po narysowanej linii, i nie są śladami GPX.</p><h3>Automatyczny zapis roboczy</h3><p>Kopia robocza wyprawy jest przechowywana lokalnie w tej przeglądarce. Nie pojawia się na liście „Moje trasy” i nie jest synchronizowana między urządzeniami. Przywracanie zachowuje zapisane obliczone odcinki bez konieczności ich ponownego obliczania. Właściwy zapis wyprawy lub świadome odrzucenie usuwa jej kopię roboczą. Wyczyszczenie danych przeglądarki może spowodować utratę lokalnych zapisów.</p><button type="button" id="nt-about-close" class="secondary" style="width:100%">Zamknij</button></dialog>
+<style>
+#quick-remove-account {width:100%;margin-top:8px;min-height:44px}
+#quick-remove-account[hidden]{display:none!important}
+#planner-sheet #quick-remove-account,#route-removal .danger{background:#713e40;color:#fff4f2;border:1px solid #d59891}
+#route-removal p{white-space:pre-line;overflow-wrap:anywhere}
+#route-removal .buttons{display:flex;flex-wrap:wrap;gap:8px}
+#route-removal button{flex:1 1 124px;min-height:44px}
+</style>
+<dialog id="route-removal" class="nt-dialog" aria-labelledby="removal-title" aria-describedby="removal-info">
+<h2 id="removal-title"></h2><p id="removal-info"></p>
+<form method="dialog" class="buttons"><button type="submit" class="secondary" value="cancel" autofocus>Anuluj</button>
+<button type="submit" value="yes" id="removal-yes"></button></form></dialog>
 <dialog id="save-dialog" class="nt-dialog" aria-labelledby="save-dialog-title"><form id="save-route-form"><h2 id="save-dialog-title">Zapisz trasę</h2><label for="save-route-name">Nazwa trasy</label><textarea id="save-route-name" class="nt-name-field" rows="1" maxlength="100" autocomplete="off" placeholder="Np. Wędrówka nad jeziorem" required enterkeyhint="go"></textarea><p id="save-route-scope">Trasa i ukończone ręczne szkice zostaną zapisane lokalnie w tej przeglądarce. Kolejny zapis tej samej nazwy otrzyma numer wersji; poprzednie zapisy pozostaną bez zmian.</p><p id="save-gap-summary" role="status"></p><p>Ręczne szkice nie są potwierdzonymi ścieżkami i nie są dodawane do GPX.</p><p id="save-route-error" role="alert" hidden></p><div class="buttons" id="save-normal-actions"><button type="button" id="save-route-back" class="secondary">Wróć</button><button type="submit">Zapisz trasę</button></div></form></dialog>
 <dialog id="account-conflict-dialog" class="nt-dialog" aria-labelledby="account-conflict-title"><h2 id="account-conflict-title">Trasa na koncie została zmieniona lub usunięta</h2><p id="account-conflict-note">Twoje zmiany pozostają w otwartym planerze. Możesz zapisać osobną trasę lub sprawdzić aktualną wersję.</p><div class="buttons"><button type="button" id="account-conflict-copy">Zapisz jako nową trasę</button><button type="button" id="account-conflict-reload" class="secondary">Wczytaj aktualną wersję</button><button type="button" id="account-conflict-cancel" class="secondary">Anuluj</button></div></dialog>
 <dialog id="gap-sketch-close-dialog" class="nt-dialog" aria-labelledby="gap-sketch-close-title"><h2 id="gap-sketch-close-title">Niezapisane zmiany szkicu</h2><p id="gap-sketch-close-note">Czy chcesz zapisać zmiany przed zamknięciem?</p><div class="buttons"><button type="button" id="gap-sketch-close-save">Zapisz szkic</button><button type="button" class="secondary" id="gap-sketch-close-discard">Odrzuć zmiany</button><button type="button" class="secondary" id="gap-sketch-close-continue" autofocus>Kontynuuj edycję</button></div></dialog>
@@ -603,6 +615,7 @@ body input,body select,body textarea{font-weight:400}
 <button id="quick-parking-action" type="button" class="secondary" hidden></button>
 <div id="quick-return-tools" hidden><label for="quick-return-target">Lub wybierz miejsce powrotu (od razu doda cel)</label><select id="quick-return-target" aria-label="Miejsce powrotu"></select></div>
 <button id="quick-delete-route" type="button" class="secondary" hidden disabled><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/></g></svg>Usuń z mapy</button>
+<button id="quick-remove-account" type="button" class="secondary" hidden disabled>Usuń z konta</button>
 <p id="auto-route-status" role="status" aria-live="polite" hidden></p>
 <div id="nt-detour-warnings" role="status" aria-live="polite" hidden></div>
 </div>
@@ -847,6 +860,9 @@ function updateQuick(){
  overviewBounds=map&&segs.length?routeOverviewBounds(segs):null;
  updateFitVisibility();
  el('quick-delete-route').hidden=!complete;
+ const removeAccount=el('quick-remove-account');
+ removeAccount.hidden=!(preview&&accountReadOnly()&&currentRouteId&&accountRevision);
+ removeAccount.disabled=removeAccount.hidden||busy||!!activeGapDraft;
  el('summary-section').hidden=!hasPoints;
  el('point-list-section').hidden=!hasPoints;
  el('nt-context-cancel').hidden=!hasPoints&&!picking&&!selected;
@@ -2336,7 +2352,7 @@ function prepareRoute(item,expectedId){
 function directOpenBlocked(){
  if(busy||accountSaving)return 'Poczekaj na zakończenie bieżącej operacji.';
  if(el('working-recovery-dialog').open)return 'Najpierw zdecyduj, co zrobić z niezapisaną wyprawą.';
- for(const id of ['save-dialog','account-conflict-dialog','unsaved-exit-dialog','nt-insert-point-dialog','gap-sketch-close-dialog'])if(el(id).open)return 'Najpierw zamknij otwarte okno planera.';
+ for(const id of ['route-removal','save-dialog','account-conflict-dialog','unsaved-exit-dialog','nt-insert-point-dialog','gap-sketch-close-dialog'])if(el(id).open)return 'Najpierw zamknij otwarte okno planera.';
  if(activeGapDraft)return 'Zakończ najpierw szkic.';
  if(picking)return 'Najpierw zakończ albo anuluj wybór punktu.';
  if(selected)return 'Najpierw zamknij edycję punktu.';
@@ -2398,9 +2414,41 @@ function resetCurrentRoute(){
  currentRouteId=null;editingRouteId=null;closeBaseline=null;activeMode=null;pendingKind='stop';closeEditor();pick(false);
  setSheet('closed');refresh();
 }
-function clearCurrentRoute(){
+function askRemoval(account,title,info){
+ const dialog=el('route-removal');
+ if(dialog.open)return Promise.resolve(false);
+ el('removal-title').textContent=title;
+ el('removal-info').textContent=info;
+ const yes=el('removal-yes');
+ yes.textContent=account?'Usuń z konta':'Usuń z mapy';
+ yes.classList.toggle('danger',account);
+ dialog.returnValue='cancel';
+ dialog.showModal();
+ return new Promise(resolve=>dialog.addEventListener('close',()=>resolve(dialog.returnValue==='yes'),{once:true}));
+}
+el('quick-remove-account').addEventListener('click',async()=>{
+ if(busy||!accountReadOnly()||!currentRouteId||!accountRevision||activeGapDraft)return;
+ const owner=accountRouteOwner,id=currentRouteId,epoch=accountEpoch,revision=accountRevision;
+ const valid=()=>accountContextValid(epoch,owner)&&accountReadOnly()&&currentRouteId===id&&revision===accountRevision;
+ if(!valid())return;
+ setBusy(true);
+ try{
+  const result=await window.parent.NTPreviewRemoval.remove(id,owner,revision,valid,prompt=>
+   askRemoval(true,'Czy chcesz trwale usunąć trasę z konta?',
+    '„'+trip.name+'”\n\nTrasa zostanie usunięta z biblioteki konta na wszystkich urządzeniach.\n\n'+prompt.slice(prompt.lastIndexOf('\n\n')+2)));
+  if(!valid()||result.status==='cancelled')return;
+  if(result.status==='deleted'){resetCurrentRoute();clearStatus();showToast('Usunięto trasę z konta.');}
+  else showToast(result.message||'Odśwież bibliotekę i sprawdź stan trasy.',true);
+ }catch(_){if(valid())showToast('Nie potwierdzono usunięcia. Sprawdź bibliotekę.',true);}
+ finally{setBusy(false);}
+});
+async function clearCurrentRoute(){
  if(busy||!isCompleteRoute()||activeGapDraft)return;
- if(!confirm('Usunąć bieżącą trasę z mapy? Niezapisane zmiany przepadną. Zapisane trasy pozostaną w folderze Moje trasy.'))return;
+ const id=currentRouteId,epoch=accountEpoch,before=planFingerprint();
+ let info=id?'Trasa pozostanie zapisana w Twojej bibliotece.':'Ta trasa nie została jeszcze zapisana.';
+ if(hasWorkingChanges())info+=' Niezapisane zmiany przepadną.';
+ if(!await askRemoval(false,'Czy chcesz usunąć trasę z mapy?',info))return;
+ if(busy||epoch!==accountEpoch||id!==currentRouteId||before!==planFingerprint()||activeGapDraft)return;
  try{if(!accountRouteOwner){const archive=readArchive();localStorage.setItem(ARCHIVE_KEY,JSON.stringify({...archive,activeId:null}));}}
  catch(e){showToast('Nie udało się zakończyć edycji: '+String(e.message||e),true);return;}
  resetCurrentRoute();clearStatus();showToast('Usunięto z mapy. Zapisane trasy pozostają w Moich trasach.');
@@ -3219,7 +3267,7 @@ try{
 
 function preparePlannerClose(){
  if(busy){showToast('Trwa obliczanie. Zakończ obliczenia przed zamknięciem planera.',true);return false;}
- if(el('nt-insert-point-dialog').open||el('working-recovery-dialog').open||el('unsaved-exit-dialog').open||el('save-dialog').open||el('gap-sketch-close-dialog').open||el('account-conflict-dialog').open)return false;
+ if(el('route-removal').open||el('nt-insert-point-dialog').open||el('working-recovery-dialog').open||el('unsaved-exit-dialog').open||el('save-dialog').open||el('gap-sketch-close-dialog').open||el('account-conflict-dialog').open)return false;
  let dirty=!!selected;
  try{dirty=dirty||hasWorkingChanges();}catch(_){dirty=true;}
  if(dirty&&!exitApproved){

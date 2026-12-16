@@ -169,17 +169,38 @@ test('5: inne konto przy bind() i brak konta – zero zapytań; podwójne klikni
  const [x,y]=await Promise.all([e.remover.remove('acc-1'),e.remover.remove('acc-1')]);
  assert.deepEqual([x.status,y.status].sort(),['busy','deleted']);assert.equal(deletes(e.fake.st),1);
 });
-test('5: pliki aplikacji – most bind() z remove, wersje modułów, akcja tylko w sekcji „Na koncie”',()=>{
+test('5: pliki aplikacji – most bind() z remove, wersje modułów, akcja w podglądzie',()=>{
  const html=read(DIR+'index.html');
- assert.ok(html.includes('<script src="./account-route-remove.js?v=5"></script>'));
+ assert.ok(html.includes('<script src="./account-route-remove.js?v=ui24-2"></script>'));
  assert.ok(html.includes('<script src="./library-integration.js?v=5"></script>'));
- assert.ok(html.includes('<script src="../library-b4.3/library-panel.js?v=5"></script>'));
- assert.ok(html.includes('library-panel.css?v=4b'),'CSS panelu bez zmian, więc bez nowej wersji');
+ assert.ok(html.includes('<script src="../library-b4.3/library-panel.js?v=ui24-2"></script>'));
+ assert.ok(html.includes('library-panel.css?v=ui24-2'),'CSS kart UI24-2');
  assert.ok(html.includes('bind:owner=>window.NTSessionRouteLibrary.bind(owner)'));
  assert.ok(html.indexOf('account-route-remove.js')<html.indexOf('library-integration.js'));
- const integ=read(DIR+'library-integration.js');
- assert.ok(integ.includes("if (item.section === 'account') return canRemove ? 'action' : null;"));
+ assert.ok(html.includes('window.NTPreviewRemoval'));
+ assert.ok(!html.includes('removeRouteFromAccount:'));
  const rm=read(DIR+'account-route-remove.js');
  assert.ok(rm.includes('await library.remove(owner, routeId, saved.revision);'),'revision ze świeżego odczytu');
  assert.ok(!/\.update\(|\.save\(|upsert/.test(rm),'moduł tylko usuwa');
 });
+
+for(const scenario of ['cancel','changedBefore','changedDuring','logout','success']){
+ test('UI24-2 preview '+scenario,async()=>{
+  const item=route('acc-1','Kungsleden'),e=env([item]),raw=e.archiveRaw;
+  e.fake.st.put(A,item,REV1);
+  let asked=0;
+  const r=await e.remover.remove(item.id,{
+   revision:scenario==='changedBefore'?'old':REV1,valid:()=>true,
+   ask:async text=>{
+    asked++;assert.match(text,/Kungsleden/);
+    if(scenario==='logout'){e.switch(B);e.switch(A);}
+    if(scenario==='changedDuring')e.fake.st.put(A,item,'00000000-0000-4000-8000-000000000002');
+    return scenario!=='cancel';
+   }
+  });
+  assert.equal(asked,scenario==='changedBefore'?0:1);
+  assert.equal(r.status,({cancel:'cancelled',changedBefore:'conflict',changedDuring:'conflict',logout:'stale',success:'deleted'})[scenario]);
+  assert.equal(!!e.fake.st.row(A,item.id),scenario!=='success');
+  assert.equal(e.archiveRaw,raw);
+ });
+}

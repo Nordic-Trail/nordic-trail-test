@@ -110,13 +110,23 @@
   -webkit-mask-image: linear-gradient(transparent 0, #000 12px, #000 calc(100% - 12px), transparent 100%);
   mask-image: linear-gradient(transparent 0, #000 12px, #000 calc(100% - 12px), transparent 100%);
 }
-.lp__card { display: flex; flex-shrink: 0; gap: 10px; padding: 10px; border-radius: 14px; background: var(--lp-fill); border: 1px solid var(--lp-card-line); }
+.lp__card { position: relative; isolation: isolate; display: flex; flex-shrink: 0; gap: 10px; padding: 10px; border-radius: 14px; background: var(--lp-fill); border: 1px solid var(--lp-card-line); }
 .lp__thumb { width: 56px; height: 56px; border-radius: 10px; flex: none; background: #244338; }
 .lp__info { flex: 1; min-width: 0; }
 .lp__name { margin: 0; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lp__meta { margin: 2px 0 0; font-size: 12.5px; color: var(--lp-text-2); }
 .lp__badge { margin: 4px 0 0; font-size: 12.5px; color: var(--lp-accent); }
-.lp__more { width: 44px; height: 44px; align-self: center; background: none; border: 0; color: var(--lp-text-2); }
+.lp .lp__card > .lp__more {
+  position:absolute; inset:0; width:100%; height:100%; padding:0; border:0;
+  background:transparent; border-radius:inherit; cursor:pointer; z-index:1;
+}
+.lp .lp__card > .lp__more:focus-visible { outline:2px solid currentColor; outline-offset:-3px; }
+.lp__card .lp__action { position:relative; z-index:2; }
+.lp__card .lp__info { align-self:center; }
+.lp__card .lp__name {
+  display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2;
+  overflow-wrap:anywhere; white-space:normal; line-height:1.3; max-height:2.6em;
+}
 
 .lp__empty { margin: auto; text-align: center; padding: 24px 8px; }
 .lp__empty h3 { margin: 0 0 4px; font-size: 16.5px; font-weight: 500; }
