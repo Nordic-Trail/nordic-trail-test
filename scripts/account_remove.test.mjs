@@ -172,8 +172,8 @@ test('5: inne konto przy bind() i brak konta – zero zapytań; podwójne klikni
 test('5: pliki aplikacji – most bind() z remove, wersje modułów, akcja w podglądzie',()=>{
  const html=read(DIR+'index.html');
  assert.ok(html.includes('<script src="./account-route-remove.js?v=ui24-2"></script>'));
- assert.ok(html.includes('<script src="./library-integration.js?v=5"></script>'));
- assert.ok(html.includes('<script src="../library-b4.3/library-panel.js?v=ui24-2"></script>'));
+ assert.ok(html.includes('<script src="./library-integration.js?v=ui24-3"></script>'));
+ assert.ok(html.includes('<script src="../library-b4.3/library-panel.js?v=ui24-3"></script>'));
  assert.ok(html.includes('library-panel.css?v=ui24-2'),'CSS kart UI24-2');
  assert.ok(html.includes('bind:owner=>window.NTSessionRouteLibrary.bind(owner)'));
  assert.ok(html.indexOf('account-route-remove.js')<html.indexOf('library-integration.js'));

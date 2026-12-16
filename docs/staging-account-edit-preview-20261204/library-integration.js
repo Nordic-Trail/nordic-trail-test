@@ -65,7 +65,7 @@
       mapTone: 'light',
       showFilters: false,
       showBadges: false,
-      sections: SECTIONS,
+      sections: SECTIONS, compactAccount: true,
       loaders: { routes: loadRoutes },
       routeAction: canSave || canRemove ? {
         label: (item) => item && item.section === 'account' ? 'Usuń z konta' : 'Zapisz na koncie',

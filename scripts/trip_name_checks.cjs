@@ -28,6 +28,7 @@ async function runTripNameChecks({ h, check, A, sleep }) {
     const app = await newApp({ viewport });
     const { page } = app;
     await signIn(page, A);
+    await page.evaluate(()=>{window.__ntFake.allowInsert=true;window.__ntFake.allowUpdate=true;});
     await page.evaluate((key) => localStorage.setItem(key, JSON.stringify({ version: 1, activeId: null,
       items: [window.mkRoute('dev-1', 'Gnesta pętla lokalna', 59.05)] })), ARCHIVE_KEY);
     await openRoute(page, 'Gnesta pętla lokalna');
@@ -201,7 +202,9 @@ async function runTripNameChecks({ h, check, A, sleep }) {
       // Shift+Enter nie wstawia nowego wiersza; Enter zapisuje jak dotąd.
       await f.locator('#save-route-name').press('End'); await page.keyboard.press('Shift+Enter');
       await f.waitForFunction(() => !document.getElementById('save-dialog').open, null, { timeout: 5000 });
-      const items = (await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), ARCHIVE_KEY)).items;
+      const items = await page.evaluate(a=>window.__ntFake.routes[a],A.id);
+      assert.equal(await f.locator('#quick-done').isDisabled(),true);
+      assert.equal(await page.evaluate(k=>localStorage.getItem(k),ARCHIVE_KEY),before);
       const item = items.find((i) => i.name === saved);
       assert.ok(item, 'zapisana trasa z pełną nazwą: ' + JSON.stringify(items.map((i) => i.name)));
       assert.ok(!/[\r\n]/.test(JSON.stringify(items)), 'brak znaków nowego wiersza w zapisie');
@@ -210,6 +213,18 @@ async function runTripNameChecks({ h, check, A, sleep }) {
       await openRoute(page, saved);
       g = await geom(page, 'trip-name');
       assert.equal(g.value, saved); assert.ok(g.lines >= 2); fullyVisible(g, 'po ponownym otwarciu');
+      const edit=plannerFrame(page);
+      assert.ok(await edit.locator('#quick-done').isDisabled());
+      await edit.locator('#trip-name').fill('Nazwa po zmianie');
+      await edit.locator('#trip-name').press('Enter');
+      await edit.locator('#quick-undo').click();
+      assert.ok(await edit.locator('#quick-done').isDisabled());
+      await edit.locator('#quick-redo').click();
+      await edit.locator('#quick-done').click();
+      await waitState(page,s=>s.name==='Nazwa po zmianie'&&!s.dirty,'aktualizacja bez modalu');
+      assert.ok(await edit.locator('#quick-done').isDisabled());
+      assert.equal(await edit.locator('#save-dialog').isVisible(),false);
+      assert.deepEqual(await page.evaluate(()=>[window.__ntFake.inserts.length,window.__ntFake.updates.length]),[1,1]);
     } finally { await context.close(); }
   });
 
@@ -252,7 +267,7 @@ async function runTripNameChecks({ h, check, A, sleep }) {
       assert.equal(await page.evaluate((k) => localStorage.getItem(k), ARCHIVE_KEY), before, 'brak zapisu podczas kompozycji');
       await page.keyboard.press('Enter');
       await f.waitForFunction(() => !document.getElementById('save-dialog').open, null, { timeout: 5000 });
-      assert.ok((await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), ARCHIVE_KEY)).items.some((i) => i.name === 'Åre fjällstuga'), 'Enter po kompozycji zapisuje');
+      assert.ok((await page.evaluate(a=>window.__ntFake.routes[a],A.id)).some((i) => i.name === 'Åre fjällstuga'), 'Enter po kompozycji zapisuje');
     } finally { await context.close(); }
   });
 }

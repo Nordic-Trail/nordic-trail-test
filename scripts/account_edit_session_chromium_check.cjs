@@ -75,7 +75,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const upd = await page.evaluate(() => window.__ntFake.updates.at(-1));
     assert.equal(upd.revision, rev); assert.equal(upd.owner, A.id);
     await sleep(200);
-    assert.match(await toast(), /Zapisano trasę na koncie: Konto 1 zapisane/);
+    assert.match(await toast(), /Zapisano trasę[.]/);
   });
 
   await check('2. regresja: konflikt revision otwiera okno konfliktu i nie nadpisuje; „Zapisz jako kopię” zapisuje jedną kopię', async () => {
@@ -89,7 +89,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await frame().evaluate(() => document.getElementById('account-conflict-copy').click());
     await page.waitForFunction((x) => window.__ntFake.inserts.length === x + 1, n);
     await waitState((s) => s.routeId && s.routeId.startsWith('t-'), 'kopia otwarta');
-    assert.match(await toast(), /Zapisano trasę na koncie: Konto 2 moje \(kopia\)/);
+    assert.match(await toast(), /Zapisano trasę[.]/);
   });
 
   await check('3. PRZED wysłaniem UPDATE: A → B → A przy wstrzymanym getUser() – UPDATE nie zostaje wysłany, brak sukcesu', async () => {
@@ -106,7 +106,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     assert.deepEqual(await counts(), c, 'bez UPDATE i INSERT');
     assert.deepEqual(await ui(), uiNew, 'interfejs nowej sesji bez zmian');
     assert.equal(JSON.stringify(await row(A.id, 'acc-3')), before, 'trasa na koncie bez zmian');
-    assert.doesNotMatch(await toast(), /Zapisano trasę na koncie/);
+    assert.doesNotMatch(await toast(), /Zapisano trasę[.]/);
   });
 
   await check('4. PRZED wysłaniem kopii: konflikt, „Zapisz jako kopię”, A → B → A przy getUser() – INSERT nie zostaje wysłany', async () => {
@@ -123,7 +123,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await sleep(800);
     assert.equal((await counts()).inserts, c.inserts, 'bez INSERT');
     assert.ok(!(await page.evaluate((a) => window.__ntFake.routes[a].some((i) => i.name === 'Konto 4 moje (kopia)'), A.id)));
-    assert.doesNotMatch(await toast(), /Zapisano trasę na koncie/);
+    assert.doesNotMatch(await toast(), /Zapisano trasę[.]/);
   });
 
   await check('5. PO wysłaniu UPDATE: zmiana konta A → B przed odpowiedzią – zapis na koncie A, ale stan i komunikat w sesji B bez zmian', async () => {
@@ -141,7 +141,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     assert.equal((await row(A.id, 'acc-5')).name, 'Konto 5 zmienione', 'operacja wysłana przed zmianą dotyczy konta A');
     assert.deepEqual(await page.evaluate((b) => window.__ntFake.routes[b] || [], B.id), [], 'nic na koncie B');
     const st = await plannerState(page);
-    assert.doesNotMatch(st.toast, /Zapisano trasę na koncie/, 'brak komunikatu o sukcesie w nowej sesji');
+    assert.doesNotMatch(st.toast, /Zapisano trasę[.]/, 'brak komunikatu o sukcesie w nowej sesji');
     await switchDirect(page, A);
   });
 
@@ -161,7 +161,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await sleep(800);
     assert.deepEqual(await ui(), uiAfter, 'spóźniona odpowiedź nie zmienia interfejsu w nowej sesji');
     const st = await plannerState(page);
-    assert.doesNotMatch(st.toast, /Zapisano trasę na koncie/, 'brak komunikatu o sukcesie');
+    assert.doesNotMatch(st.toast, /Zapisano trasę[.]/, 'brak komunikatu o sukcesie');
     assert.equal(st.routeId, stAfter.routeId, 'kopia nie została wczytana do planera'); assert.equal(st.editing, stAfter.editing);
     assert.ok(!(st.routeId || '').startsWith('t-'));
   });

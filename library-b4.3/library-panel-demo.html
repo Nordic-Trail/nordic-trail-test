@@ -708,7 +708,14 @@
         // Dane nie zostały jeszcze pobrane (np. po clear()). Nie pokazujemy fałszywego pustego stanu.
         out.push(el('div', { class: 'lp__empty', 'aria-hidden': 'true' }));
       } else if (s.tab === 'routes' && this.sections) {
-        this.sections.forEach((sec) => out.push(this.section(sec, items)));
+        const single = this.o.compactAccount && !s.data.routes.some(it=>it.section==='device')
+          && !s.notices.routes?.device && !this.actionNoticeNode('device');
+        this.sections.forEach(sec=>{
+          if(single && sec.id==='device')return;
+          const group=this.section(sec,items);
+          if(single && sec.id==='account')group.querySelector('.lp__section').hidden=true;
+          out.push(group);
+        });
       } else if (!items.length) {
         const filtered = (s.data[s.tab] || []).length > 0;
         out.push(el('div', { class: 'lp__empty' }, [

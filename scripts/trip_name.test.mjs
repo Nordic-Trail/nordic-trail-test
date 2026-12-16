@@ -33,7 +33,7 @@ test('UI24-1 nowy wiersz: blokada klawisza i klawiatury ekranowej, zamiana przy 
   assert.ok(html.includes("el('save-dialog').showModal();fitNameField(el('save-route-name'));"));
   assert.ok(html.includes('new ResizeObserver('), 'zmiana szerokości panelu');
   // Zatwierdzanie nazwy w trasie bez zmian: jedno zdarzenie change -> modify() -> jeden wpis historii.
-  assert.ok(html.includes("el('trip-name').addEventListener('change',()=>{\n if(!busy)modify(()=>M.renameTrip(trip,el('trip-name').value));"));
+  assert.ok(html.includes("if(name!==trip.name)modify(()=>M.renameTrip(trip,name));"));
 });
 
 test('UI24-1 model: nowy wiersz nigdy nie trafia do nazwy; 100 znaków z PL/SV/emoji bez zmian', () => {
@@ -46,7 +46,7 @@ test('UI24-1 model: nowy wiersz nigdy nie trafia do nazwy; 100 znaków z PL/SV/e
 
 test('UI24-1 planer w nowej wersji (pamięć podręczna)', () => {
   const index = fs.readFileSync('staging-account-edit-preview-20261204/index.html', 'utf8');
-  assert.ok(index.includes('planner.html?theme=graphite&amp;v=20261216-ui24-2'));
+  assert.ok(index.includes('planner.html?theme=graphite&amp;v=20261216-ui24-3'));
 });
 
 test('UI24-1.1/1.2 nagłówek: nazwa w jednym wierszu z wielokropkiem, title z pełną nazwą; hierarchia 600/500/400, odstęp 8 px', () => {
