@@ -411,6 +411,16 @@ html[data-nt-theme="graphite"] .nt-dialog{border-color:rgba(195,211,200,.90)}
 .nt-quick-files{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-top:6px}
 #planner-sheet .nt-quick-files button{display:flex;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:44px;width:100%;padding:5px 2px;font-size:12.5px}
 #planner-sheet .nt-quick-files .ui-icon{width:18px;height:18px;flex:none;margin:0}
+/* UI24-5: narrow rows (Mac panel with the scroll gutter, browser zoom, phones): icon above the label and
+   wrapping between words, so every label stays whole. Font size, colours and wide layout are unchanged.
+   Thresholds measured in Chromium (Inter and DejaVu Sans): before UI24-5 labels were clipped up to 234 px (files row) and 276 px (history row, phone). */
+#planner-sheet #nt-context-files,#planner-sheet #nt-context-history{container-type:inline-size}
+@container (max-width:259px){
+ #planner-sheet:not([data-account-preview="true"]) .nt-quick-files button{flex-direction:column;gap:2px;padding:5px 3px;line-height:1.15;text-align:center;overflow-wrap:normal;word-break:normal}
+}
+@media(max-width:800px){@container (max-width:289px){
+ #planner-sheet .quick-history #quick-undo,#planner-sheet .quick-history #quick-redo{flex-direction:column;gap:2px;padding:5px 2px;line-height:1.15}
+}}
 #planner-sheet #start-pick{display:none!important}
 #nt-planning-notices{padding:8px 10px}
 #nt-planning-notices .buttons:has(#cancel-pick[hidden]){display:none}
