@@ -7,10 +7,11 @@
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const { chromium, createHarness, A, B, ROOT } = require('./nt_app_harness.cjs');
+const { runTripNameChecks } = require('./trip_name_checks.cjs');
 
 const ARCHIVE_KEY = 'nt-account-edit-preview-20261204:nt-integrated-preview-named-trips-20261123-v1';
 let passed = 0;
-const TOTAL = 14;
+const TOTAL = 18;
 async function check(name, fn) {
   await Promise.race([fn(), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout: ' + name)), 45000))]);
   passed++; console.log('PASS: ' + name);
@@ -314,6 +315,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     assert.deepEqual(errs, []);
     await demo.close();
   });
+
+  // UI24-1: pełna nazwa trasy (osobne konteksty przeglądarki; błędy JS i połączenia sprawdza kontrola 12).
+  await runTripNameChecks({ h, check, A, sleep });
 
   await check('12. bez błędów JavaScript i bez połączeń z prawdziwym Supabase', async () => {
     assert.deepEqual(errors, [], 'błędy strony: ' + errors.join('; '));

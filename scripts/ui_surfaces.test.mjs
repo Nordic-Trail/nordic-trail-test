@@ -12,7 +12,7 @@ test('UI23 shared stylesheet after local styles',()=>{
  for(const [name,scope] of [['index.html','workspace'],['planner.html','planner'],['recovery.html','recovery']]){
   const source=fs.readFileSync('staging-account-edit-preview-20261204/'+name,'utf8');
   assert.ok(source.includes('data-nt-ui="'+scope+'"'));
-  const link=source.indexOf('href="../library-b4.3/nt-ui-surfaces.css?v=ui23-3"');
+  const link=source.indexOf('href="../library-b4.3/nt-ui-surfaces.css?v=ui24-1"');
   assert.ok(link>source.lastIndexOf('</style>',source.indexOf('</head>'))&&link<source.indexOf('</head>'));
  }
 });

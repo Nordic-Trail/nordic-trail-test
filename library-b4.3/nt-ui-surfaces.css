@@ -71,7 +71,8 @@ html[data-nt-ui="planner"][data-nt-theme="graphite"] .nt-dialog {
 }
 html[data-nt-ui="workspace"] #nt-account-dialog .card { background: transparent; border: 0; box-shadow: none; }
 html[data-nt-ui="workspace"] #nt-account-dialog input,
-html[data-nt-ui="planner"][data-nt-theme="graphite"] .nt-dialog input { background: var(--nt-ui-control); color: var(--nt-ui-ink); }
+html[data-nt-ui="planner"][data-nt-theme="graphite"] .nt-dialog input,
+html[data-nt-ui="planner"][data-nt-theme="graphite"] .nt-dialog textarea.nt-name-field { background: var(--nt-ui-control); color: var(--nt-ui-ink); }
 html[data-nt-ui="workspace"] #nt-account-dialog button[type="submit"],
 html[data-nt-ui="planner"][data-nt-theme="graphite"] .nt-dialog .nt-route-open { background: var(--nt-ui-accent); color: var(--nt-ui-ink); }
 html[data-nt-ui="planner"][data-nt-theme="graphite"] #planner-sheet .nt-accordion.has-warning { border-color: #edc57b; }

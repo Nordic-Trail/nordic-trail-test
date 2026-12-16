@@ -22,10 +22,10 @@ main{max-width:1300px;margin:auto;padding:12px;display:grid;grid-template-column
 .nt-accordion-warning>summary small,.nt-accordion.has-warning>summary small{color:#ffdaa0}
 .nt-accordion.has-warning{border-color:#edc57b}
 h1,h2{margin:0 0 9px}h1{font-size:20.5px}h2{font-size:17.5px}.hint{font-size:13.5px;color:#c0cdc0;margin:7px 0}
-label{display:block;margin:9px 0 5px;font-size:13.5px;font-weight:600}input:not([type=checkbox]),select{display:block;width:100%;font:inherit;min-height:44px;padding:9px;background:#102219;color:white;border:1px solid #779179;border-radius:9px}
+label{display:block;margin:9px 0 5px;font-size:13.5px;font-weight:600}input:not([type=checkbox]),select,textarea.nt-name-field{display:block;width:100%;font:inherit;min-height:44px;padding:9px;background:#102219;color:white;border:1px solid #779179;border-radius:9px}
 button{font:inherit;min-height:44px;border:0;border-radius:9px;padding:9px 12px;background:var(--accent);color:#1b301f;font-weight:500;cursor:pointer}
 button.secondary{background:#2f4937;border:1px solid var(--edge);color:var(--ink)}button:disabled{opacity:.5;cursor:default}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid white;outline-offset:2px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea.nt-name-field:focus-visible{outline:3px solid white;outline-offset:2px}
 .buttons{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}.buttons button{flex:1 1 125px}
 #notice,#action-status{padding:10px;background:#31523b;border-radius:9px}#notice.error,#action-status.error{background:#683b30}#action-status{margin:10px 0 0}
 .stat{display:flex;justify-content:space-between;gap:10px;margin-top:8px}
@@ -149,7 +149,7 @@ h3{font-size:15.5px;margin:13px 0 6px}
  /* Zoom is positioned under the four navigation tiles outside this media block. */
 }
 @media(prefers-reduced-motion:reduce){.panel#planner-sheet,#route-modes{transition:none!important}}
-.nt-dialog{color:#f1f4e9;background:#1b3224;border:1px solid #b5cba9;border-radius:16px;padding:20px;width:min(94vw,430px);max-height:80dvh;box-shadow:0 18px 55px #07150cbb}.nt-dialog::backdrop{background:#08160dc9}.nt-dialog h2{margin:0 0 12px}.nt-dialog label{font-size:14.5px}.nt-dialog input{width:100%;background:#0d2115;color:white;border:1px solid #b0c8ae;border-radius:9px;min-height:48px;font-size:16.5px;padding:9px}.nt-dialog .buttons{display:grid;grid-template-columns:1fr 1fr;gap:8px}.nt-dialog button{min-width:0}.nt-dialog .secondary{background:#2f4937;color:white;border:1px solid #78977a}#named-routes-list{list-style:none;padding:0;margin:10px 0;overflow-y:auto;max-height:55dvh;display:grid;gap:9px}#named-routes-list li{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#294633;padding:9px;border-radius:9px}#named-routes-list li div{min-width:0;overflow-wrap:anywhere}#named-routes-list li small{display:block;color:#c2d3c2}#named-routes-list li button{min-height:42px;flex:none}#compute-routes.gap-warning{background:#e5b978;color:#2d2516;border:1px solid #805a22}
+.nt-dialog{color:#f1f4e9;background:#1b3224;border:1px solid #b5cba9;border-radius:16px;padding:20px;width:min(94vw,430px);max-height:80dvh;box-shadow:0 18px 55px #07150cbb}.nt-dialog::backdrop{background:#08160dc9}.nt-dialog h2{margin:0 0 12px}.nt-dialog label{font-size:14.5px}textarea.nt-name-field{resize:none;overflow:hidden;margin:0}.nt-dialog input,.nt-dialog textarea.nt-name-field{width:100%;background:#0d2115;color:white;border:1px solid #b0c8ae;border-radius:9px;min-height:48px;font-size:16.5px;padding:9px}.nt-dialog .buttons{display:grid;grid-template-columns:1fr 1fr;gap:8px}.nt-dialog button{min-width:0}.nt-dialog .secondary{background:#2f4937;color:white;border:1px solid #78977a}#named-routes-list{list-style:none;padding:0;margin:10px 0;overflow-y:auto;max-height:55dvh;display:grid;gap:9px}#named-routes-list li{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#294633;padding:9px;border-radius:9px}#named-routes-list li div{min-width:0;overflow-wrap:anywhere}#named-routes-list li small{display:block;color:#c2d3c2}#named-routes-list li button{min-height:42px;flex:none}#compute-routes.gap-warning{background:#e5b978;color:#2d2516;border:1px solid #805a22}
 #route-audit-card.has-warning{border-color:#edc57b}
 #route-audit-list button{display:block;margin:6px 0;max-width:100%;min-height:40px;padding:6px 10px;font-size:12.5px;background:#c5d6a5;color:#243321}
 #radius-test-status{white-space:pre-line;padding:8px 10px;font-size:13.5px;background:#294533;border-radius:7px;line-height:1.5}
@@ -360,7 +360,7 @@ html[data-nt-theme="graphite"] .panel#planner-sheet .card{background:rgba(67,91,
 html[data-nt-theme="graphite"] .panel#planner-sheet .nt-accordion.has-warning{border-color:#edc57b}
 html[data-nt-theme="graphite"] #planner-sheet .hint,html[data-nt-theme="graphite"] #planner-sheet .point-meta,html[data-nt-theme="graphite"] #planner-sheet .nt-accordion>summary small{color:#f1f6e9}
 html[data-nt-theme="graphite"] #planner-sheet .nt-accordion-warning>summary small,html[data-nt-theme="graphite"] #planner-sheet .nt-accordion.has-warning>summary small{color:#ffdaa0}
-html[data-nt-theme="graphite"] #planner-sheet button,html[data-nt-theme="graphite"] #planner-sheet input,html[data-nt-theme="graphite"] #planner-sheet select{text-shadow:none}
+html[data-nt-theme="graphite"] #planner-sheet button,html[data-nt-theme="graphite"] #planner-sheet input,html[data-nt-theme="graphite"] #planner-sheet select,html[data-nt-theme="graphite"] #planner-sheet textarea.nt-name-field{text-shadow:none}
 }
 
 /* Graphite preview refinement after mobile comparison. */
@@ -427,8 +427,8 @@ html[data-nt-theme="graphite"] .nt-dialog{border-color:rgba(195,211,200,.90)}
 #nt-planning-notices:not(:has(#cancel-pick:not([hidden]),#notice:not([hidden]),#working-storage-error:not([hidden]))){display:none}
 #save-export-section:not([open]){display:none}
 #planner-sheet .sheet-heading{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
-#nt-current-route-name{font-size:13.5px;font-weight:600;color:#dce7d7;line-height:1.35;max-width:100%;overflow-wrap:anywhere}#nt-current-route-name[hidden]{display:none!important}
-#planner-sheet #sheet-prompt{max-width:none;text-align:left;font-size:13.5px;line-height:1.35;width:100%;margin:0}
+#nt-current-route-name{font-size:13.5px;font-weight:500;color:#dce7d7;line-height:1.35;max-width:100%;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#nt-current-route-name[hidden]{display:none!important}
+#planner-sheet #sheet-prompt{max-width:none;text-align:left;font-size:13.5px;line-height:1.35;width:100%;margin:4px 0 0;font-weight:400}
 @media(min-width:801px){main>#planner-sheet{bottom:auto;height:auto;max-height:calc(100% - 24px)}main>#planner-sheet .sheet-chrome{margin-bottom:0}main>#planner-sheet #sheet-more:not(:has(> .card:not([hidden]):not(#nt-planning-notices):not(#save-export-section), > #nt-planning-notices:has(#cancel-pick:not([hidden]),#notice:not([hidden]),#working-storage-error:not([hidden])), > #save-export-section[open])){display:none}main>#planner-sheet #sheet-more{padding-top:10px}main>#nt-desktop-panel-toggle{top:100px;transform:none}}
 /* Desktop map toolbar dock: follow the left edge of the planner or the right edge of the map. */
 @media(min-width:801px){
@@ -520,7 +520,7 @@ body strong,body b{font-weight:600}
 body button strong,body button b{font-weight:500}
 body input,body select,body textarea{font-weight:400}
 </style>
-<link rel="stylesheet" href="../library-b4.3/nt-ui-surfaces.css?v=ui23-3">
+<link rel="stylesheet" href="../library-b4.3/nt-ui-surfaces.css?v=ui24-1">
 </head>
 <body><svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true">
 <symbol id="nt-car" viewBox="0 0 64 64"><path fill="currentColor" fill-rule="evenodd" d="M4.9,18.9 L4.9,22.7 L9.7,23.2 L10.2,26.1 L9.2,28.4 L6.4,28.9 L4.5,30.3 L4.5,37.0 L14,37 L15.4,39.8 L18.2,39.8 L19.2,40.8 L18.7,43.2 L14.9,43.2 L13.5,41.7 L13,39.4 L4.5,39.4 L4,51.7 L4.5,54.5 L5.9,56 L12.1,56 L13.5,54.5 L14,47.4 L50,47.4 L50.5,54.5 L51.9,56 L57.6,56 L59.5,54.5 L59.5,39.4 L51,39.4 L50.5,42.2 L49.1,43.2 L45.8,43.2 L44.8,42.2 L44.8,40.8 L45.8,39.8 L48.6,39.8 L48.6,38.4 L50,37 L59.5,37 L59.5,30.3 L57.6,28.9 L54.8,28.4 L53.8,25.6 L54.3,23.2 L59.1,22.7 L59.1,18.9 L54.3,18.5 L53.4,21.3 L52.4,20.4 L50.5,10.4 L49.1,8.5 L46.7,7.6 L17.3,7.6 L14.9,8.5 L13.5,10.9 L11.6,19.9 L10.6,21.3 L9.7,20.8 L9.7,18.5 Z M47.7,26.5 L50,26.5 L51.5,27.5 L52.9,30.3 L52.4,32.2 L49.1,34.6 L46.2,33.7 L44.8,31.8 L45.3,28.4 Z M39.6,26.5 L41.5,27.5 L41.5,36.5 L40.5,37.5 L38.6,36.5 L38.6,27.5 Z M36.3,26.5 L38.2,27.5 L38.2,36.5 L37.2,37.5 L35.3,36.5 L35.3,28 Z M33.4,26.5 L34.8,27.5 L34.8,36.5 L33.9,37.5 L32.9,37.5 L32,36 L32.5,27.5 Z M30.1,26.5 L31.5,27.5 L31.5,36.5 L30.6,37.5 L28.7,36 L29.2,27.5 Z M27.3,26.5 L28.7,27.5 L28.7,36.5 L27.7,37.5 L25.8,36.5 L26.3,27.5 Z M23.5,26.5 L25.4,27.5 L25.4,36.5 L24.4,37.5 L22.5,36.5 L22.5,27.5 Z M14,26.5 L17.3,27 L19.2,29.4 L18.7,32.7 L16.3,34.6 L13.5,34.1 L11.1,30.8 L12.1,28 Z M13,20.8 L14.9,12.8 L16.3,10.9 L47.7,10.9 L49.1,12.8 L51,21.8 L13.5,22.3 Z"/></symbol>
@@ -532,7 +532,7 @@ body input,body select,body textarea{font-weight:400}
 <symbol id="nt-download" viewBox="0 0 64 64"><path fill="currentColor" fill-rule="evenodd" d="M55.3,41.8 L54.4,54.9 L59.1,54.9 L59.1,43.7 Z M4.9,41.8 L4,54.9 L8.7,54.9 L8.7,43.7 Z M32,8.2 L29.2,9.1 L29.2,39 L28.3,39.9 L18.9,30.6 L15.2,33.4 L31.1,50.2 L46.9,34.3 L46.9,32.5 L44.1,30.6 L34.8,39.9 L33.9,39 L33.9,10.1 Z"/></symbol>
 <symbol id="nt-trash" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M5 6l1 14h12l1-14M10 10v6M14 10v6"/></g></symbol><symbol id="nt-folder" viewBox="0 0 24 24"><path d="M3 6h7l2 2h9v12H3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol></svg><header><div><strong>NORDIC TRAIL</strong><small>STAGING · planer + routing OSM</small></div><a id="nt-planner-return" href="./">Powrót do mapy</a></header>
 <dialog id="nt-about-dialog" class="nt-dialog" aria-labelledby="nt-about-title"><h2 id="nt-about-title">O aplikacji</h2><h3>Polityka prywatności — routing STAGING</h3><p>Obliczenia online przekazują współrzędne punktów trasy i rodzaj podróży do publicznego demonstracyjnego serwera Valhalla/FOSSGIS. Żądania kontroli drogi mogą też zawierać geometrię obliczonego odcinka. Nazwy punktów i dane konta nie są przesyłane do serwera routingu. Operator może otrzymać zwykłe dane połączenia, np. adres IP.</p><p>To wersja testowa. Używaj tylko publicznych punktów testowych. Twój wybór jest zapamiętywany w tej przeglądarce na tym urządzeniu, także po ponownym otwarciu planera. Możesz go wycofać tutaj w dowolnym momencie. Na współdzielonym urządzeniu wyłącz obliczenia online po zakończeniu pracy. Wyłączenie obliczeń nie usuwa zapisanych tras ani danych już przekazanych. Bez zgody trasa pozostaje szkicem.</p><label class="layer" style="display:flex;align-items:flex-start;gap:12px"><input id="route-consent" type="checkbox" autocomplete="off" style="width:22px;min-height:22px;height:22px;flex:none;margin-top:3px"> <span>Zgadzam się na obliczenia online i zapamiętanie tego wyboru w tej przeglądarce.</span></label><p class="hint">Po włączeniu możesz wybrać „Przelicz ponownie” w opcjach dodatkowych; kolejne etapy mogą być obliczane automatycznie.</p><h3>Ważne ograniczenia</h3><p class="warning">To testowy planer tras i szkiców, nie nawigacja. Planer nie sprawdza dróg, znaków, prawa przejazdu ani dostępności biwaku. Jazda poza drogami jest w Szwecji co do zasady zabroniona na gruncie bezśnieżnym. Weryfikuj warunki i ograniczenia na miejscu.</p><p class="hint">Mapa OpenStreetMap wymaga internetu. Brak funkcji offline w tym prototypie.</p><h3>Dystanse wyprawy</h3><p>OSM oznacza dystans obliczonego odcinka. Szkic odcinka to odległość w linii prostej, gdy odcinek nie został wyznaczony. Ręczne szkice brakujących połączeń mają osobny dystans, liczony po narysowanej linii, i nie są śladami GPX.</p><h3>Automatyczny zapis roboczy</h3><p>Kopia robocza wyprawy jest przechowywana lokalnie w tej przeglądarce. Nie pojawia się na liście „Moje trasy” i nie jest synchronizowana między urządzeniami. Przywracanie zachowuje zapisane obliczone odcinki bez konieczności ich ponownego obliczania. Właściwy zapis wyprawy lub świadome odrzucenie usuwa jej kopię roboczą. Wyczyszczenie danych przeglądarki może spowodować utratę lokalnych zapisów.</p><button type="button" id="nt-about-close" class="secondary" style="width:100%">Zamknij</button></dialog>
-<dialog id="save-dialog" class="nt-dialog" aria-labelledby="save-dialog-title"><form id="save-route-form"><h2 id="save-dialog-title">Zapisz trasę</h2><label for="save-route-name">Nazwa trasy</label><input id="save-route-name" maxlength="100" autocomplete="off" placeholder="Np. Wędrówka nad jeziorem" required><p id="save-route-scope">Trasa i ukończone ręczne szkice zostaną zapisane lokalnie w tej przeglądarce. Kolejny zapis tej samej nazwy otrzyma numer wersji; poprzednie zapisy pozostaną bez zmian.</p><p id="save-gap-summary" role="status"></p><p>Ręczne szkice nie są potwierdzonymi ścieżkami i nie są dodawane do GPX.</p><p id="save-route-error" role="alert" hidden></p><div class="buttons" id="save-normal-actions"><button type="button" id="save-route-back" class="secondary">Wróć</button><button type="submit">Zapisz trasę</button></div></form></dialog>
+<dialog id="save-dialog" class="nt-dialog" aria-labelledby="save-dialog-title"><form id="save-route-form"><h2 id="save-dialog-title">Zapisz trasę</h2><label for="save-route-name">Nazwa trasy</label><textarea id="save-route-name" class="nt-name-field" rows="1" maxlength="100" autocomplete="off" placeholder="Np. Wędrówka nad jeziorem" required enterkeyhint="go"></textarea><p id="save-route-scope">Trasa i ukończone ręczne szkice zostaną zapisane lokalnie w tej przeglądarce. Kolejny zapis tej samej nazwy otrzyma numer wersji; poprzednie zapisy pozostaną bez zmian.</p><p id="save-gap-summary" role="status"></p><p>Ręczne szkice nie są potwierdzonymi ścieżkami i nie są dodawane do GPX.</p><p id="save-route-error" role="alert" hidden></p><div class="buttons" id="save-normal-actions"><button type="button" id="save-route-back" class="secondary">Wróć</button><button type="submit">Zapisz trasę</button></div></form></dialog>
 <dialog id="account-conflict-dialog" class="nt-dialog" aria-labelledby="account-conflict-title"><h2 id="account-conflict-title">Trasa na koncie została zmieniona lub usunięta</h2><p id="account-conflict-note">Twoje zmiany pozostają w otwartym planerze. Możesz zapisać osobną trasę lub sprawdzić aktualną wersję.</p><div class="buttons"><button type="button" id="account-conflict-copy">Zapisz jako nową trasę</button><button type="button" id="account-conflict-reload" class="secondary">Wczytaj aktualną wersję</button><button type="button" id="account-conflict-cancel" class="secondary">Anuluj</button></div></dialog>
 <dialog id="gap-sketch-close-dialog" class="nt-dialog" aria-labelledby="gap-sketch-close-title"><h2 id="gap-sketch-close-title">Niezapisane zmiany szkicu</h2><p id="gap-sketch-close-note">Czy chcesz zapisać zmiany przed zamknięciem?</p><div class="buttons"><button type="button" id="gap-sketch-close-save">Zapisz szkic</button><button type="button" class="secondary" id="gap-sketch-close-discard">Odrzuć zmiany</button><button type="button" class="secondary" id="gap-sketch-close-continue" autofocus>Kontynuuj edycję</button></div></dialog>
 <dialog id="unsaved-exit-dialog" class="nt-dialog" aria-labelledby="unsaved-exit-title"><div class="unsaved-exit-head"><h2 id="unsaved-exit-title"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="#e5b978" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 21h20L12 3zM12 9v5M12 17v.2"/></svg> Niezapisana wyprawa</h2><button type="button" class="secondary" id="unsaved-exit-cancel" aria-label="Kontynuuj edycję" autofocus>×</button></div><p>Czy chcesz zapisać wyprawę przed zamknięciem planera?</p><div class="buttons"><button type="button" id="unsaved-exit-save"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h14l4 4v14H3zM7 3v7h10V3M7 21v-7h10v7"/></svg> Zapisz</button><button type="button" class="secondary" id="unsaved-exit-discard">Wyjdź bez zapisania</button></div></dialog>
@@ -620,7 +620,7 @@ body input,body select,body textarea{font-weight:400}
 <div id="travel-row"><label for="point-mode">Rodzaj etapu od poprzedniego punktu</label><div class="point-mode-choice"><svg class="ui-icon" aria-hidden="true"><use id="point-mode-icon" href="#nt-walker"/></svg><select id="point-mode"><option value="drive">Samochód</option><option value="walk">Pieszo</option></select></div></div>
 <div class="buttons"><button id="save-point" type="button">Zapisz punkt</button><button id="close-editor" type="button" class="secondary">Zamknij</button></div><button id="delete-point" type="button" class="nt-danger"><svg class="ui-icon" aria-hidden="true"><use href="#nt-trash"/></svg>Usuń punkt</button></section>
 <div hidden><input id="visible-drive" type="checkbox" checked><input id="visible-walk" type="checkbox" checked></div>
-<section class="card" id="trip-edit-section" hidden><h2><svg class="ui-icon" aria-hidden="true"><use href="#nt-trail"/></svg> Edycja trasy</h2><label for="trip-name">Nazwa trasy</label><input id="trip-name" maxlength="100" value="Nowa trasa"><p class="hint">Wybierz Punkt pośredni, aby wstawić miejsce do wyznaczonej trasy. Możesz też przeciągać pojedyncze punkty bezpośrednio na mapie. Przeciągaj tylko pinezkę, nie linię. Zmienione odcinki zostaną automatycznie przeliczone, jeśli wyrażono zgodę. Możesz użyć Cofnij.</p></section>
+<section class="card" id="trip-edit-section" hidden><h2><svg class="ui-icon" aria-hidden="true"><use href="#nt-trail"/></svg> Edycja trasy</h2><label for="trip-name">Nazwa trasy</label><textarea id="trip-name" class="nt-name-field" rows="1" maxlength="100" enterkeyhint="done">Nowa trasa</textarea><p class="hint">Wybierz Punkt pośredni, aby wstawić miejsce do wyznaczonej trasy. Możesz też przeciągać pojedyncze punkty bezpośrednio na mapie. Przeciągaj tylko pinezkę, nie linię. Zmienione odcinki zostaną automatycznie przeliczone, jeśli wyrażono zgodę. Możesz użyć Cofnij.</p></section>
 <details class="card nt-accordion" id="summary-section" hidden><summary><span>Podsumowanie trasy</span></summary><div class="nt-accordion-body"><div class="stat"><span>Punkty trasy</span><b id="count">0</b></div><div id="route-results" hidden><div class="stat"><span>Samochodem</span><b id="drive-km">0 km</b></div><div class="stat"><span>Pieszo</span><b id="walk-km">0 km</b></div><div class="stat"><span>Ręczne szkice</span><b id="manual-km">0 m</b></div><p class="hint">Dostępność dróg i ścieżek niezweryfikowana.</p></div></div></details>
 <details class="card nt-accordion" id="point-list-section" hidden><summary><span>Kolejność punktów</span><small id="point-list-count"></small></summary><div class="nt-accordion-body"><ol id="points"></ol><p id="empty" class="hint">Brak punktów. Dodaj pierwszy na mapie.</p>
 </div></details>
@@ -842,7 +842,8 @@ function updateQuick(){
  el('nt-context-history').hidden=!hasPoints&&!history.length&&!redoHistory.length;
  const routeName=el('nt-current-route-name');
  routeName.hidden=!hasPoints;
- routeName.textContent='Trasa: '+(trip.name==='Nowa wyprawa'?'Nowa trasa':trip.name||'Nowa trasa');
+ const routeTitle=trip.name==='Nowa wyprawa'?'Nowa trasa':trip.name||'Nowa trasa';
+ routeName.textContent='Trasa: '+routeTitle;routeName.title=routeTitle;
  overviewBounds=map&&segs.length?routeOverviewBounds(segs):null;
  updateFitVisibility();
  el('quick-delete-route').hidden=!complete;
@@ -1342,7 +1343,7 @@ function updateEditButton(){
  b.querySelector('path').setAttribute('d',active?'M5 5l14 14M19 5 5 19':'m15 5 4 4M4 20l1-5L16 4l4 4L9 19Z');
 }
 function refresh(){
- el('trip-name').value=trip.name==='Nowa wyprawa'?'Nowa trasa':trip.name;
+ el('trip-name').value=trip.name==='Nowa wyprawa'?'Nowa trasa':trip.name;fitNameField(el('trip-name'));
  const all=segments();
  function stat(mode){
   const list=all.filter(s=>s.mode===mode);
@@ -2137,7 +2138,7 @@ function openNamedSaveForm(){
  const nDrafts=packManualGapDrafts().length;
  const uncomputed=segments().filter(x=>x.status==='draft').length;
  el('save-gap-summary').textContent='Do zapisu: '+trip.waypoints.length+' punktów, '+segments().length+' odcinków, '+nDrafts+' ręcznych szkiców.'+(uncomputed?' Uwaga: '+uncomputed+' nieobliczonych odcinków pozostanie szkicem, nie trasą po drogach.':'');
- el('save-dialog').showModal();
+ el('save-dialog').showModal();fitNameField(el('save-route-name'));
  el('save-route-name').focus();
 }
 function planFingerprint(){return JSON.stringify([I.pack(trip,routes),packManualGapDrafts()]);}
@@ -2691,6 +2692,28 @@ el('save-route-back').addEventListener('click',()=>{exitAfterSave=false;el('save
 el('save-dialog').addEventListener('cancel',()=>{exitAfterSave=false;});
 el('save-route-form').addEventListener('submit',e=>{e.preventDefault();commitNamedRoute();});
 el('save-route-name').addEventListener('input',()=>{el('save-route-error').hidden=true;});
+// UI24-1: nazwa trasy w polu wielowierszowym tylko wizualnie; znak nowego wiersza nigdy nie trafia do wartości.
+function fitNameField(n){
+ if(!n)return;
+ n.style.height='';
+ if(!n.getClientRects().length)return;
+ n.style.height=(n.scrollHeight+n.offsetHeight-n.clientHeight)+'px';
+}
+function bindNameField(n,onEnter){
+ const flat=v=>v.replace(/\r\n?|\n/g,' ');
+ n.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();onEnter();}});
+ n.addEventListener('beforeinput',e=>{if(e.inputType==='insertLineBreak'||e.inputType==='insertParagraph'){e.preventDefault();if(!e.isComposing)onEnter();}});
+ n.addEventListener('input',()=>{
+  if(/[\r\n]/.test(n.value)){const at=flat(n.value.slice(0,n.selectionStart)).length;n.value=flat(n.value);n.setSelectionRange(at,at);}
+  fitNameField(n);
+ });
+ let width=-1;
+ if(typeof ResizeObserver==='function')new ResizeObserver(()=>{if(n.clientWidth!==width){width=n.clientWidth;fitNameField(n);}}).observe(n);
+ else addEventListener('resize',()=>fitNameField(n));
+}
+// Edycja trasy: Enter kończy edycję pola (zdarzenie change jak dotąd). Okno zapisu: Enter = domyślny przycisk „Zapisz trasę” (jak niejawne wysłanie formularza; zablokowany przycisk nic nie robi).
+bindNameField(el('trip-name'),()=>el('trip-name').blur());
+bindNameField(el('save-route-name'),()=>el('save-route-form').querySelector('[type=submit]').click());
 el('open-my-trips').addEventListener('click',showMyRoutes);
 el('close-trips-dialog').addEventListener('click',()=>el('trips-dialog').close());
 
