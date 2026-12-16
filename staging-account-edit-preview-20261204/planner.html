@@ -861,7 +861,7 @@ function updateQuick(){
  updateFitVisibility();
  el('quick-delete-route').hidden=!complete;
  const removeAccount=el('quick-remove-account');
- removeAccount.hidden=!(preview&&accountReadOnly()&&currentRouteId&&accountRevision);
+ removeAccount.hidden=!(preview&&accountRouteOwner&&currentRouteId&&accountRevision);
  removeAccount.disabled=removeAccount.hidden||busy||!!activeGapDraft;
  el('summary-section').hidden=!hasPoints;
  el('point-list-section').hidden=!hasPoints;
@@ -2427,9 +2427,9 @@ function askRemoval(account,title,info){
  return new Promise(resolve=>dialog.addEventListener('close',()=>resolve(dialog.returnValue==='yes'),{once:true}));
 }
 el('quick-remove-account').addEventListener('click',async()=>{
- if(busy||!accountReadOnly()||!currentRouteId||!accountRevision||activeGapDraft)return;
+ if(busy||!routeReadOnly()||!accountRouteOwner||!currentRouteId||!accountRevision||activeGapDraft)return;
  const owner=accountRouteOwner,id=currentRouteId,epoch=accountEpoch,revision=accountRevision;
- const valid=()=>accountContextValid(epoch,owner)&&accountReadOnly()&&currentRouteId===id&&revision===accountRevision;
+ const valid=()=>accountContextValid(epoch,owner)&&routeReadOnly()&&currentRouteId===id&&revision===accountRevision;
  if(!valid())return;
  setBusy(true);
  try{
