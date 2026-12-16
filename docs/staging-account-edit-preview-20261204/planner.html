@@ -2401,7 +2401,6 @@ function applyLocalRoute(id,prepared,editMode,preview){
  setSheet('closed');refresh();fit();
  el('trips-dialog').close();
  if(editMode){activeMode=trip.waypoints.at(-1)?.mode==='walk'?'walk':'drive';el('trip-edit-section').hidden=false;updateEditButton();setSheet('expanded');refresh();}
- if(justSaved){el('routing-status').hidden=true;showToast(recoveryCleanupFailed?'Zapisano trasę. Pozostała lokalna kopia robocza.':'Zapisano trasę.',recoveryCleanupFailed);return;}
  showToast((editMode?'Edycja trasy: ':'Otwarta trasa: ')+prepared.item.name);
 }
 // Trasa lokalna (bez właściciela). token: polecenie z panelu (null = lista tras w planerze).
