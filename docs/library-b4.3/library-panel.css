@@ -1,0 +1,161 @@
+/* library-panel.css, wersja B4.3 (szkło adaptacyjne, jasna/ciemna mapa).
+   Kontener (mount) musi mieć position: relative.
+   Ton mapy: panel.setMapTone('light' | 'dark'), czyli atrybut data-map na .lp. */
+
+.lp {
+  /* Wspólny wzorzec panelu głównego NORDIC TRAIL, niezależnie od tonu mapy. */
+  --lp-tint: 9, 24, 17;
+  --lp-alpha: .43;
+  --lp-blur: 2.5px;
+  --lp-fill: rgba(67, 91, 85, .30);
+  --lp-card-line: rgba(195, 211, 200, .48);
+  --lp-control-fill: rgba(8, 24, 19, .38);
+  --lp-line: rgba(255, 255, 255, .24);
+  --lp-text: #f7f9f6;
+  --lp-text-2: #d6e4de;
+  --lp-accent: #b9f4e1;
+  --lp-accent-ink: #04342c;
+
+  position: absolute;
+  inset: max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom));
+  z-index: 1100; /* nad kontrolkami Leaflet (max 1000) */
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 24px;
+  color: var(--lp-text);
+  font: 400 14.5px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: rgba(var(--lp-tint), var(--lp-alpha));
+  -webkit-backdrop-filter: blur(var(--lp-blur)) saturate(90%);
+  backdrop-filter: blur(var(--lp-blur)) saturate(90%);
+  border: 1px solid rgba(195, 211, 200, .85);
+  transform: translateY(0);
+  transition: transform .28s cubic-bezier(.2, .8, .2, 1), opacity .2s;
+}
+/* Oba tony mapy zachowują ustawienia wspólnego wzorca; atrybut data-map pozostaje obsługiwany. */
+
+.lp[hidden] { display: none; }
+.lp.is-opening { transform: translateY(24px); opacity: 0; }
+.lp:focus { outline: none; }
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .lp { background: #35524a;letter-spacing:0.2px;text-shadow:none;}
+}
+@media (prefers-reduced-transparency: reduce) {
+  .lp { background: #35524a; -webkit-backdrop-filter: none; backdrop-filter: none;letter-spacing:0.2px;text-shadow:none;}
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp { transition: none;letter-spacing:0.2px;text-shadow:none;}
+}
+@media (max-width: 650px) {
+  .lp { padding: 12px; gap: 10px;letter-spacing:0.2px;text-shadow:none;}
+}
+
+:where(.lp) button { font: inherit; color: inherit; cursor: pointer; } /* :where = zerowa specyficzność, klasy komponentów wygrywają */
+.lp :focus-visible { outline: 2px solid var(--lp-accent); outline-offset: 2px; }
+
+/* nagłówek */
+.lp__head { display: flex; align-items: center; gap: 10px; flex-shrink: 0; background: transparent; }
+.lp__avatar {
+  width: 36px; height: 36px; border-radius: 50%; flex: none;
+  display: grid; place-items: center;
+  background: rgba(8, 24, 19, .38); color: var(--lp-accent); font-weight: 500;
+}
+.lp__who { flex: 1; min-width: 0; }
+.lp__title { margin: 0; font-size: 19.5px; font-weight: 600; }
+.lp__sync { margin: 0; font-size: 12.5px; color: var(--lp-text-2); }
+.lp__close {
+  width: 44px; height: 44px; border-radius: 50%; flex: none;
+  background: var(--lp-control-fill); border: 1px solid var(--lp-line);
+}
+
+/* zakładki */
+.lp__tabs {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px;
+  padding: 4px; border-radius: 14px; background: var(--lp-fill); flex-shrink: 0;
+}
+.lp__tab {
+  min-height: 44px; min-width: 0; padding: 8px 2px; font-size: 13.5px;
+  border: 1px solid transparent; border-radius: 10px; background: none; color: var(--lp-text-2);
+}
+.lp__tab[aria-selected="true"] {
+  background: rgba(255, 255, 255, .20); border-color: rgba(255, 255, 255, .40);
+  color: var(--lp-text); font-weight: 500;
+}
+
+/* wyszukiwarka */
+.lp__search {
+  height: 44px; min-width: 0; padding: 0 12px; border-radius: 12px; width: 100%; box-sizing: border-box;
+  background: var(--lp-fill); border: 1px solid var(--lp-card-line); color: var(--lp-text); flex-shrink: 0;
+}
+.lp__search::placeholder { color: var(--lp-text-2); opacity: 1; }
+
+/* filtry */
+.lp__chips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; flex-shrink: 0; }
+.lp__chip {
+  min-width: 0; min-height: 44px; padding: 4px 3px; border-radius: 999px;
+  white-space: normal; line-height: 1.15; font-size: 12.5px;
+  background: rgba(8, 24, 19, .30); border: 1px solid rgba(255, 255, 255, .25);
+}
+.lp__chip[aria-pressed="true"] {
+  background: var(--lp-accent); color: var(--lp-accent-ink); border-color: var(--lp-accent); font-weight: 500;
+}
+
+/* lista: maska zanika karty tylko przy krawędziach przewijania (12 px pustego marginesu chroni karty w stanie spoczynku) */
+.lp__list {
+  flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  display: flex; flex-direction: column; gap: 8px;
+  padding: 12px 0; margin: -12px 0;
+  -webkit-mask-image: linear-gradient(transparent 0, #000 12px, #000 calc(100% - 12px), transparent 100%);
+  mask-image: linear-gradient(transparent 0, #000 12px, #000 calc(100% - 12px), transparent 100%);
+}
+.lp__card { display: flex; flex-shrink: 0; gap: 10px; padding: 10px; border-radius: 14px; background: var(--lp-fill); border: 1px solid var(--lp-card-line); }
+.lp__thumb { width: 56px; height: 56px; border-radius: 10px; flex: none; background: #244338; }
+.lp__info { flex: 1; min-width: 0; }
+.lp__name { margin: 0; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lp__meta { margin: 2px 0 0; font-size: 12.5px; color: var(--lp-text-2); }
+.lp__badge { margin: 4px 0 0; font-size: 12.5px; color: var(--lp-accent); }
+.lp__more { width: 44px; height: 44px; align-self: center; background: none; border: 0; color: var(--lp-text-2); }
+
+.lp__empty { margin: auto; text-align: center; padding: 24px 8px; }
+.lp__empty h3 { margin: 0 0 4px; font-size: 16.5px; font-weight: 500; }
+.lp__empty p { margin: 0 0 12px; color: var(--lp-text-2); }
+
+/* akcje */
+.lp__actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; flex-shrink: 0; }
+.lp__btn {
+  min-height: 44px; padding: 7px; font-size: 13.5px; border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, .3); background: var(--lp-control-fill);
+}
+.lp__btn--primary {
+  background: var(--lp-accent); color: var(--lp-accent-ink) !important;
+  border-color: var(--lp-accent); font-weight: 500;
+}
+/* etap 4b: sekcje listy tras ("Na koncie", "Na tym urządzeniu"), komunikat sekcji, jeden przycisk akcji */
+.lp__group { display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; }
+.lp__group + .lp__group { margin-top: 6px; }
+.lp__section {
+  margin: 0; padding: 0 2px 4px; font-size: 13.5px; font-weight: 500; letter-spacing: .02em;
+  color: var(--lp-text-2); border-bottom: 1px solid var(--lp-line);
+}
+.lp__section-empty { margin: 0; padding: 4px 2px; font-size: 13.5px; color: var(--lp-text-2); }
+.lp__notice {
+  margin: 0; padding: 8px 10px; font-size: 12.5px; border-radius: 10px;
+  color: var(--lp-text); background: var(--lp-fill); border: 1px solid var(--lp-line);
+}
+.lp__actions--single { grid-template-columns: 1fr; }
+/* etap 4d: akcja na karcie trasy (np. „Zapisz na koncie”) i jej wynik; tylko istniejące kolory B4.3 */
+.lp__action {
+  margin: 6px 0 0; min-height: 36px; padding: 4px 12px; font-size: 12.5px; font-weight: 500;
+  border-radius: 10px; border: 1px solid var(--lp-accent); background: none; color: var(--lp-accent);
+}
+.lp__action[aria-disabled="true"] { opacity: .6; cursor: progress; }
+.lp__done { margin: 4px 0 0; font-size: 12.5px; color: var(--lp-accent); }
+.lp__notice--error { border-color: var(--lp-text); font-weight: 500; }
+
+/* UI typography: ordinary controls 500, titles 600, informational copy 400. */
+.lp button { font-weight: 500; }
+.lp__empty h3 { font-weight: 600; }
+.lp__search { font-weight: 400; letter-spacing: inherit; }
+.lp button { letter-spacing: inherit; }

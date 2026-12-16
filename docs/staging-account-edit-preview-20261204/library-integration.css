@@ -1,0 +1,27 @@
+/* NORDIC TRAIL — warstwa panelu „Moje trasy” (B4.3) w UI22 (etap 4b).
+   Ładowany PO stylach strony i po library-panel.css. Kolorystyka B4.3 bez zmian. */
+
+#nt-library-layer { position: fixed; inset: 0; z-index: 2700; }
+#nt-library-layer[hidden] { display: none; }
+
+/* Lekkie przyciemnienie: mapa pod panelem pozostaje czytelna. */
+.nt-library-backdrop { position: absolute; inset: 0; background: rgba(9, 24, 17, .18); }
+
+/* Kontener panelu (pozycjonowany, wymagany przez komponent). Na szerszym ekranie panel zajmuje
+   kolumnę po lewej, a mapa po prawej stronie pozostaje widoczna. */
+.nt-library-mount { position: absolute; inset: 0; pointer-events: none; }
+.nt-library-mount > .lp { pointer-events: auto; }
+@media (min-width: 700px) {
+  .nt-library-mount { right: auto; width: min(440px, 100%); }
+}
+
+/* Izolacja od globalnych stylów strony (header, p, button).
+   :where() ma zerową specyficzność identyfikatora, więc klasy komponentu (.lp__*) nadal wygrywają;
+   zerujemy tylko właściwości, których komponent sam nie ustawia. */
+:where(#nt-library-layer) header {
+  position: static; top: auto; left: auto; z-index: auto; pointer-events: auto; padding: 0;
+}
+:where(#nt-library-layer) p { line-height: inherit; }
+:where(#nt-library-layer) button {
+  width: auto; min-height: 0; margin: 0; padding: 1px 6px; border-radius: 0;
+}
