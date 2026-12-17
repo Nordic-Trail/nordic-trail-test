@@ -881,7 +881,8 @@ function updateQuick(){
  removeAccount.disabled=removeAccount.hidden||busy||!!activeGapDraft;
  updatePlannerSections(trip.waypoints.length,complete,done,picking,pendingKind,selected);
  el('route-audit-card').hidden=!gaps&&!(complete&&remaining.length>0);
- el('advanced-route').hidden=!segs.some(x=>x.status==='routed');
+ // UI24-6A: „Przywróć szkic trasy” ukryte w interfejsie do czasu map offline; mechanizm #clear-routes pozostaje w kodzie.
+ el('advanced-route').hidden=true;
  if(!segs.length)el('save-export-section').open=false;
  el('route-compute-options').hidden=!segs.length||(done&&!gaps);
  const available=Math.max(0,MAX_CALLS-calls),exhausted=available===0;
