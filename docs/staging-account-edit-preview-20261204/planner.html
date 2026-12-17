@@ -517,6 +517,25 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
 [data-nt-scroll-gutter="true"]{padding-inline-end:60px!important}
 .nt-scroll-edge svg{width:28px;height:28px;display:block}
 </style>
+<style id="nt-ui24-6b-remove-bar">
+/* UI24-6B: stały pasek usuwania pod przewijaną treścią panelu (nie nakłada się na treść ani strzałki). */
+#nt-route-remove-bar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;flex:none;padding:8px 10px;border-top:1px solid rgba(231,245,219,.28)}
+#nt-route-remove-bar.single{grid-template-columns:minmax(0,1fr)}
+#nt-route-remove-bar[hidden]{display:none!important}
+#nt-route-remove-bar #quick-delete-route,#nt-route-remove-bar #quick-remove-account{width:100%;min-width:0;min-height:44px;margin:0;padding:6px 8px;display:flex;align-items:center;justify-content:center;gap:5px;font-size:12.5px;line-height:1.15;white-space:normal;overflow-wrap:normal;text-align:center}
+#nt-route-remove-bar .ui-icon{flex:none;width:20px;height:20px;margin:0}
+html[data-nt-theme="graphite"] #nt-route-remove-bar{background:rgba(67,91,85,.32)}
+#edit-close-dialog .buttons{grid-template-columns:1fr}
+@media(max-width:800px){
+ .panel#planner-sheet[data-sheet="closed"] #nt-route-remove-bar{display:none!important}
+}
+@media(min-width:801px){
+ main>#planner-sheet{display:flex;flex-direction:column;overflow:hidden}
+ main>#planner-sheet>#nt-sheet-scroll{display:block;flex:0 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin}
+ main>#planner-sheet>#nt-route-remove-bar{margin:8px 4px 0 0;padding:8px 0 0}
+ html[data-nt-theme="graphite"] main>#planner-sheet>#nt-route-remove-bar{background:transparent}
+}
+</style>
 <style id="nt-subtle-typography">
 /* Trial: preserve system font, weights, colours and glass effects. */
 body button,body input,body select,body textarea{letter-spacing:inherit}
@@ -558,6 +577,7 @@ body input,body select,body textarea{font-weight:400}
 <dialog id="account-conflict-dialog" class="nt-dialog" aria-labelledby="account-conflict-title"><h2 id="account-conflict-title">Trasa na koncie została zmieniona lub usunięta</h2><p id="account-conflict-note">Twoje zmiany pozostają w otwartym planerze. Możesz zapisać osobną trasę lub sprawdzić aktualną wersję.</p><div class="buttons"><button type="button" id="account-conflict-copy">Zapisz jako nową trasę</button><button type="button" id="account-conflict-reload" class="secondary">Wczytaj aktualną wersję</button><button type="button" id="account-conflict-cancel" class="secondary">Anuluj</button></div></dialog>
 <dialog id="gap-sketch-close-dialog" class="nt-dialog" aria-labelledby="gap-sketch-close-title"><h2 id="gap-sketch-close-title">Niezapisane zmiany szkicu</h2><p id="gap-sketch-close-note">Czy chcesz zapisać zmiany przed zamknięciem?</p><div class="buttons"><button type="button" id="gap-sketch-close-save">Zapisz szkic</button><button type="button" class="secondary" id="gap-sketch-close-discard">Odrzuć zmiany</button><button type="button" class="secondary" id="gap-sketch-close-continue" autofocus>Kontynuuj edycję</button></div></dialog>
 <dialog id="unsaved-exit-dialog" class="nt-dialog" aria-labelledby="unsaved-exit-title"><div class="unsaved-exit-head"><h2 id="unsaved-exit-title"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="#e5b978" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 21h20L12 3zM12 9v5M12 17v.2"/></svg> Niezapisana wyprawa</h2><button type="button" class="secondary" id="unsaved-exit-cancel" aria-label="Kontynuuj edycję" autofocus>×</button></div><p>Czy chcesz zapisać wyprawę przed zamknięciem planera?</p><div class="buttons"><button type="button" id="unsaved-exit-save"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h14l4 4v14H3zM7 3v7h10V3M7 21v-7h10v7"/></svg> Zapisz</button><button type="button" class="secondary" id="unsaved-exit-discard">Wyjdź bez zapisania</button></div></dialog>
+<dialog id="edit-close-dialog" class="nt-dialog" aria-labelledby="edit-close-title" aria-describedby="edit-close-note"><h2 id="edit-close-title">Niezapisane zmiany</h2><p id="edit-close-note">Czy chcesz zapisać zmiany przed zamknięciem edycji?</p><div class="buttons"><button type="button" id="edit-close-save">Zapisz i zamknij</button><button type="button" class="secondary" id="edit-close-discard">Odrzuć zmiany</button><button type="button" class="secondary" id="edit-close-continue" autofocus>Kontynuuj edycję</button></div></dialog>
 <dialog id="working-recovery-dialog" class="nt-dialog" aria-labelledby="working-recovery-title"><h2 id="working-recovery-title">Niezapisana wyprawa</h2><p id="working-recovery-info"></p><div class="buttons"><button type="button" id="working-recover">Przywróć wyprawę</button><button type="button" class="secondary" id="working-discard">Odrzuć zapis roboczy</button></div></dialog>
 <dialog id="nt-insert-point-dialog" class="nt-dialog" aria-labelledby="nt-insert-point-title"><h2 id="nt-insert-point-title">Punkt pośredni</h2><p>Wskaż, pomiędzy które punkty trasy wstawić wybrane miejsce.</p><label for="nt-insert-between">Wstaw pomiędzy</label><select id="nt-insert-between" style="width:100%;margin-bottom:12px"></select><p id="nt-insert-note" class="hint" role="status" hidden></p><div class="buttons"><button type="button" id="nt-insert-confirm">Dodaj punkt</button><button type="button" id="nt-insert-cancel" class="secondary">Anuluj</button></div></dialog>
 <dialog id="nt-library-dialog" class="nt-dialog" aria-labelledby="nt-library-title"><h2 id="nt-library-title">Moja biblioteka</h2><button type="button" class="secondary nt-library-item" id="nt-library-routes"><svg class="ui-icon" aria-hidden="true"><use href="#nt-folder"/></svg><span><strong>Moje trasy</strong><small>Zapisane wyprawy</small></span><svg class="nt-disclosure-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button><button type="button" class="secondary nt-library-item" disabled><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><span><strong>Moje miejsca</strong><small>W przygotowaniu</small></span></button><button id="nt-library-close" type="button" class="secondary" style="width:100%">Zamknij</button></dialog>
@@ -624,8 +644,6 @@ body input,body select,body textarea{font-weight:400}
 <div class="quick-history" id="nt-context-history" hidden role="group" aria-label="Historia i nowa trasa"><button id="quick-undo" type="button" class="secondary" aria-label="Cofnij" title="Cofnij"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5 3 11l6 6M3 11h10a7 7 0 0 1 7 7"/></svg>Cofnij</button><button id="quick-redo" type="button" class="secondary" aria-label="Ponów" title="Ponów"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 6 6-6 6M21 11H11a7 7 0 0 0-7 7"/></svg>Ponów</button><button id="quick-new-trip" type="button" class="secondary">＋ Nowa trasa</button></div>
 <button id="quick-parking-action" type="button" class="secondary" hidden></button>
 <div id="quick-return-tools" hidden><label for="quick-return-target">Lub wybierz miejsce powrotu (od razu doda cel)</label><select id="quick-return-target" aria-label="Miejsce powrotu"></select></div>
-<button id="quick-delete-route" type="button" class="secondary" hidden disabled><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/></g></svg>Usuń z mapy</button>
-<button id="quick-remove-account" type="button" class="secondary" hidden disabled>Usuń z konta</button>
 <p id="auto-route-status" role="status" aria-live="polite" hidden></p>
 <div id="nt-detour-warnings" role="status" aria-live="polite" hidden></div>
 </div>
@@ -665,7 +683,7 @@ body input,body select,body textarea{font-weight:400}
 <p class="hint">Trasy są zapisywane lokalnie w tej przeglądarce.</p></div></details>
 
 
-</div></div></div></main>
+</div></div><div id="nt-route-remove-bar" role="group" aria-label="Usuwanie trasy" hidden><button id="quick-delete-route" type="button" class="secondary" hidden disabled><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/></g></svg>Usuń z mapy</button><button id="quick-remove-account" type="button" class="secondary" hidden disabled>Usuń z konta</button></div></div></main>
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script><script src="./place-search.js?v=7c999ca0"></script>
 <script src="../staging-trips/route-model.js"></script>
 <script src="../staging-trips/routing-core.js"></script>
@@ -853,7 +871,8 @@ function updateQuick(){
  updateSaveButton(complete);
  el('quick-export').disabled=busy||trip.waypoints.length<2;
  el('toggle-trip-editor').disabled=busy||!trip.waypoints.length;
- el('quick-delete-route').disabled=busy||!complete||!!activeGapDraft;
+ const mapRemovable=complete||!!currentRouteId;
+ el('quick-delete-route').disabled=busy||accountSaving||!mapRemovable||!!activeGapDraft;
  el('delete-point').disabled=busy||!selected;
  const segs=segments(),remaining=segs.filter(x=>x.status!=='routed'),done=segs.length>0&&!remaining.length;
  const routeBtn=el('compute-routes');
@@ -875,10 +894,14 @@ function updateQuick(){
  routeName.textContent='Trasa: '+routeTitle;routeName.title=routeTitle;
  overviewBounds=map&&segs.length?routeOverviewBounds(segs):null;
  updateFitVisibility();
- el('quick-delete-route').hidden=!complete;
+ // UI24-6B: zapisana trasa ma oba przyciski zawsze pod ręką (podgląd, edycja, po zamknięciu edycji).
+ el('quick-delete-route').hidden=!mapRemovable;
  const removeAccount=el('quick-remove-account');
- removeAccount.hidden=!(preview&&accountRouteOwner&&currentRouteId&&accountRevision);
- removeAccount.disabled=removeAccount.hidden||busy||!!activeGapDraft;
+ removeAccount.hidden=!(accountRouteOwner&&currentRouteId&&accountRevision);
+ removeAccount.disabled=removeAccount.hidden||busy||accountSaving||!!activeGapDraft;
+ const removeBar=el('nt-route-remove-bar');
+ removeBar.hidden=removeAccount.hidden&&!mapRemovable;
+ removeBar.classList.toggle('single',removeAccount.hidden!==!mapRemovable);
  updatePlannerSections(trip.waypoints.length,complete,done,picking,pendingKind,selected);
  el('route-audit-card').hidden=!gaps&&!(complete&&remaining.length>0);
  // UI24-6A: „Przywróć szkic trasy” ukryte w interfejsie do czasu map offline; mechanizm #clear-routes pozostaje w kodzie.
@@ -1638,7 +1661,7 @@ function gapSketchHasChanges(){
 function openGapAudit(){
  el('route-audit-card').hidden=false;el('route-audit-card').open=true;setSheet('expanded');
  requestAnimationFrame(()=>{
-  const area=window.matchMedia('(max-width:800px)').matches?el('nt-sheet-scroll'):el('planner-sheet'),target=el('route-audit-card');
+  const area=el('nt-sheet-scroll'),target=el('route-audit-card');
   const offset=area.scrollTop+target.getBoundingClientRect().top-area.getBoundingClientRect().top-12;
   area.scrollTo({top:Math.max(0,offset),behavior:'smooth'});
  });
@@ -1885,9 +1908,54 @@ function beginPreviewEdit(){
  setSheet('expanded');refresh();
  return true;
 }
+// UI24-6B: „Zamknij edycję” zapisanej trasy wraca do podglądu. Niezapisane zmiany: Zapisz / Odrzuć / Kontynuuj.
+let closeEditAfterSave=false;
+function canReturnToPreview(){
+ if(!currentRouteId||routeReadOnly())return false;
+ return accountRouteOwner?accountEditing&&!!accountRevision&&accountOriginal?.id===currentRouteId:true;
+}
+function enterRoutePreview(){
+ cancelMapTap();map?.closePopup();closeEditor();pick(false);
+ if(accountRouteOwner)accountEditing=false;else localPreview=true;
+ editingRouteId=null;activeMode=null;closeEditAfterSave=false;
+ el('trip-edit-section').hidden=true;updateEditButton();
+ // Krótszy podgląd: jednorazowo zwolnij margines strzałek; skrypt strzałek przywróci go, gdy treść znów się przewija.
+ el('nt-sheet-scroll').removeAttribute('data-nt-scroll-gutter');
+ setSheet('compact');refresh();setWorkingUnload(false);
+}
+function requestCloseEditing(){
+ if(busy||accountSaving||!canReturnToPreview())return;
+ if(activeGapDraft){showToast('Zakończ najpierw szkic.',true);return;}
+ if(picking)pick(false);
+ if(selected)closeEditor();
+ if(!hasWorkingChanges()){enterRoutePreview();return;}
+ const complete=isCompleteRoute(),save=el('edit-close-save');
+ save.textContent=accountRouteOwner?'Zapisz i zamknij':'Zapisz na koncie i zamknij';
+ save.disabled=!complete;
+ el('edit-close-note').textContent=complete?'Czy chcesz zapisać zmiany przed zamknięciem edycji?':'Trasa jest niekompletna. Dokończ ją albo odrzuć zmiany.';
+ el('edit-close-dialog').showModal();
+}
+el('edit-close-continue').addEventListener('click',()=>el('edit-close-dialog').close());
+el('edit-close-discard').addEventListener('click',()=>{
+ el('edit-close-dialog').close();
+ if(busy||accountSaving||!canReturnToPreview())return;
+ if(accountRouteOwner){restoreAccountOriginal();enterRoutePreview();return;}
+ const id=currentRouteId;let prepared;
+ try{const item=readArchive().items.find(x=>x&&x.id===id);if(!item)throw Error('missing');prepared=prepareRoute(item,id);}
+ catch(_){showToast('Nie udało się wczytać zapisanej trasy. Zmiany pozostają w planerze.',true);return;}
+ applyLocalRoute(id,prepared,false,true);setSheet('compact');showToast('Odrzucono zmiany.');
+});
+el('edit-close-save').addEventListener('click',async()=>{
+ el('edit-close-dialog').close();
+ if(busy||accountSaving||!canReturnToPreview())return;
+ closeEditAfterSave=true;
+ try{await showSaveDialog();}
+ finally{if(!accountSaving&&!el('save-dialog').open&&!el('account-conflict-dialog').open)closeEditAfterSave=false;}
+});
 el('toggle-trip-editor').addEventListener('click',()=>{
  if(routeReadOnly()){beginPreviewEdit();return;}
  if(busy||!trip.waypoints.length)return;
+ if(!el('trip-edit-section').hidden&&canReturnToPreview()){requestCloseEditing();return;}
  const panel=el('trip-edit-section');panel.hidden=!panel.hidden;
  if(panel.hidden&&picking&&pendingKind==='insert')pick(false);
  if(!panel.hidden&&!activeMode){activeMode=trip.waypoints.at(-1)?.mode==='walk'?'walk':'drive';pendingMode=activeMode;}
@@ -2161,7 +2229,7 @@ function updateSaveButton(complete=isCompleteRoute()){
  el('quick-done').disabled=blocked||(!pendingName&&!hasWorkingChanges());
 }
 function saveProblem(text){
- exitAfterSave=false;
+ exitAfterSave=false;closeEditAfterSave=false;
  const err=el('save-route-error');
  err.textContent=text;err.hidden=false;
  if(!el('save-dialog').open)showToast(text,true);
@@ -2333,6 +2401,7 @@ async function commitNamedRoute(){
   const leave=exitAfterSave;exitAfterSave=false;
   el('save-dialog').close();
   applyAccountRoute(owner,id,saved,prepared,true,true);
+  if(closeEditAfterSave&&!leave)enterRoutePreview();
   if(leave){accountSaving=false;setBusy(false);requestPlannerExit();}
  }catch(e){
   if(valid())saveProblem(e?.code==='ROUTE_ID_CONFLICT'?'Na koncie istnieje już inna wersja. Sprawdź Moje trasy.':'Nie potwierdzono zapisu. Sprawdź połączenie i spróbuj ponownie.');
@@ -2390,7 +2459,7 @@ function prepareRoute(item,expectedId){
 function directOpenBlocked(){
  if(busy||accountSaving)return 'Poczekaj na zakończenie bieżącej operacji.';
  if(el('working-recovery-dialog').open)return 'Najpierw zdecyduj, co zrobić z niezapisaną wyprawą.';
- for(const id of ['route-removal','save-dialog','account-conflict-dialog','unsaved-exit-dialog','nt-insert-point-dialog','gap-sketch-close-dialog'])if(el(id).open)return 'Najpierw zamknij otwarte okno planera.';
+ for(const id of ['route-removal','save-dialog','account-conflict-dialog','unsaved-exit-dialog','nt-insert-point-dialog','gap-sketch-close-dialog','edit-close-dialog'])if(el(id).open)return 'Najpierw zamknij otwarte okno planera.';
  if(activeGapDraft)return 'Zakończ najpierw szkic.';
  if(picking)return 'Najpierw zakończ albo anuluj wybór punktu.';
  if(selected)return 'Najpierw zamknij edycję punktu.';
@@ -2465,15 +2534,25 @@ function askRemoval(account,title,info){
  return new Promise(resolve=>dialog.addEventListener('close',()=>resolve(dialog.returnValue==='yes'),{once:true}));
 }
 el('quick-remove-account').addEventListener('click',async()=>{
- if(busy||!routeReadOnly()||!accountRouteOwner||!currentRouteId||!accountRevision||activeGapDraft)return;
+ if(busy||accountSaving||!accountRouteOwner||!currentRouteId||!accountRevision||activeGapDraft)return;
+ // UI24-6B: dostępne w podglądzie i w edycji. Usuwana jest wersja z konta o revision otwartej trasy
+ // (zmiana na innym urządzeniu = konflikt, nic nie zostaje usunięte). Anulowanie zachowuje wszystkie zmiany.
  const owner=accountRouteOwner,id=currentRouteId,epoch=accountEpoch,revision=accountRevision;
- const valid=()=>accountContextValid(epoch,owner)&&routeReadOnly()&&currentRouteId===id&&revision===accountRevision;
+ const editing=accountEditing,plan=planFingerprint(),dirty=hasWorkingChanges();
+ // UI24-6B.1: nazwa zapisana na koncie (accountOriginal ma tę samą revision co usuwana wersja; inna revision = konflikt
+ // przed pytaniem). Niezapisana zmiana nazwy jest pokazywana osobno jako nazwa robocza.
+ const savedName=typeof accountOriginal?.name==='string'&&accountOriginal.name?accountOriginal.name:trip.name;
+ const workingName=trip.name,renamed=workingName!==savedName;
+ const valid=()=>accountContextValid(epoch,owner)&&currentRouteId===id&&revision===accountRevision&&accountEditing===editing&&!accountSaving&&planFingerprint()===plan;
  if(!valid())return;
  setBusy(true);
  try{
   const result=await window.parent.NTPreviewRemoval.remove(id,owner,revision,valid,prompt=>
    askRemoval(true,'Czy chcesz trwale usunąć trasę z konta?',
-    '„'+trip.name+'”\n\nTrasa zostanie usunięta z biblioteki konta na wszystkich urządzeniach.\n\n'+prompt.slice(prompt.lastIndexOf('\n\n')+2)));
+    '„'+savedName+'”'+(renamed?'\nNazwa robocza (niezapisana): „'+workingName+'”':'')+
+    '\n\nTrasa zostanie usunięta z biblioteki konta na wszystkich urządzeniach.'+
+    (dirty||renamed?'\n\nMasz niezapisane zmiany tej trasy. Po usunięciu z konta przepadną.':'')+
+    '\n\n'+prompt.slice(prompt.lastIndexOf('\n\n')+2)));
   if(!valid()||result.status==='cancelled')return;
   if(result.status==='deleted'){resetCurrentRoute();clearStatus();showToast('Usunięto trasę z konta.');}
   else showToast(result.message||'Odśwież bibliotekę i sprawdź stan trasy.',true);
@@ -2481,9 +2560,9 @@ el('quick-remove-account').addEventListener('click',async()=>{
  finally{setBusy(false);}
 });
 async function clearCurrentRoute(){
- if(busy||!isCompleteRoute()||activeGapDraft)return;
+ if(busy||accountSaving||!(isCompleteRoute()||currentRouteId)||activeGapDraft)return;
  const id=currentRouteId,epoch=accountEpoch,before=planFingerprint();
- let info=id?'Trasa pozostanie zapisana w Twojej bibliotece.':'Ta trasa nie została jeszcze zapisana.';
+ let info=id?'„'+trip.name+'”\n\nTrasa pozostanie zapisana w Twojej bibliotece.':'Ta trasa nie została jeszcze zapisana.';
  if(hasWorkingChanges())info+=' Niezapisane zmiany przepadną.';
  if(!await askRemoval(false,'Czy chcesz usunąć trasę z mapy?',info))return;
  if(busy||epoch!==accountEpoch||id!==currentRouteId||before!==planFingerprint()||activeGapDraft)return;
@@ -2605,16 +2684,18 @@ async function commitAccountRoute(copy){
   const shouldExit=exitAfterSave;exitAfterSave=false;
   showToast('Zapisano trasę.');
   if(shouldExit){setBusy(false);requestPlannerExit();}
+  else if(closeEditAfterSave)enterRoutePreview();
  }catch(e){
   if(!accountContextValid(epoch,owner))return;
+  if(e.code!=='ROUTE_VERSION_CONFLICT')closeEditAfterSave=false;
   if(e.code==='ROUTE_VERSION_CONFLICT'){
    showAccountConflict();
   }else{el('account-conflict-dialog').close();keepFailedEdit(owner);}
  }finally{accountSaving=false;setBusy(false);submit.disabled=false;el('save-route-back').disabled=false;}
 }
 el('account-conflict-copy').addEventListener('click',()=>{void commitAccountRoute(true);});
-el('account-conflict-cancel').addEventListener('click',()=>{if(!accountSaving){exitAfterSave=false;el('account-conflict-dialog').close();}});
-el('account-conflict-dialog').addEventListener('cancel',e=>{if(accountSaving)e.preventDefault();else exitAfterSave=false;});
+el('account-conflict-cancel').addEventListener('click',()=>{if(!accountSaving){exitAfterSave=false;closeEditAfterSave=false;el('account-conflict-dialog').close();}});
+el('account-conflict-dialog').addEventListener('cancel',e=>{if(accountSaving)e.preventDefault();else{exitAfterSave=false;closeEditAfterSave=false;}});
 el('save-dialog').addEventListener('cancel',e=>{if(accountSaving)e.preventDefault();});
 el('account-conflict-reload').addEventListener('click',async()=>{
  if(accountSaving||busy||!accountEditing)return;
@@ -2622,7 +2703,7 @@ el('account-conflict-reload').addEventListener('click',async()=>{
  const owner=accountRouteOwner,epoch=accountEpoch,id=currentRouteId,bridge=accountLibrary();
  accountSaving=true;setBusy(true);
  try{const saved=await bridge.getVersioned(owner,id);if(!accountContextValid(epoch,owner))return;
-  forgetFailedEdit(owner,currentRouteId);applyAccountSaved(saved);el('account-conflict-dialog').close();el('save-dialog').close();exitAfterSave=false;showToast('Wczytano aktualną wersję trasy.');
+  forgetFailedEdit(owner,currentRouteId);applyAccountSaved(saved);el('account-conflict-dialog').close();el('save-dialog').close();exitAfterSave=false;closeEditAfterSave=false;showToast('Wczytano aktualną wersję trasy.');
  }catch(e){if(accountContextValid(epoch,owner)){
   if(e&&e.code==='ROUTE_NOT_FOUND')showAccountConflict(true);
   else showToast('Nie udało się wczytać wersji. Zmiany pozostają w planerze.',true);
@@ -2802,8 +2883,8 @@ function showMyRoutes(section=null){
  if(section==='local'||section==='account')setTripsSection(section);
 }
 el('quick-done').addEventListener('click',showSaveDialog);
-el('save-route-back').addEventListener('click',()=>{exitAfterSave=false;el('save-dialog').close();});
-el('save-dialog').addEventListener('cancel',()=>{exitAfterSave=false;});
+el('save-route-back').addEventListener('click',()=>{exitAfterSave=false;closeEditAfterSave=false;el('save-dialog').close();});
+el('save-dialog').addEventListener('cancel',()=>{exitAfterSave=false;closeEditAfterSave=false;});
 el('save-route-form').addEventListener('submit',e=>{e.preventDefault();commitNamedRoute();});
 el('save-route-name').addEventListener('input',()=>{el('save-route-error').hidden=true;});
 // UI24-1: nazwa trasy w polu wielowierszowym tylko wizualnie; znak nowego wiersza nigdy nie trafia do wartości.
@@ -3338,7 +3419,7 @@ try{
 
 function preparePlannerClose(){
  if(busy){showToast('Trwa obliczanie. Zakończ obliczenia przed zamknięciem planera.',true);return false;}
- if(el('route-removal').open||el('nt-insert-point-dialog').open||el('working-recovery-dialog').open||el('unsaved-exit-dialog').open||el('save-dialog').open||el('gap-sketch-close-dialog').open||el('account-conflict-dialog').open)return false;
+ if(el('route-removal').open||el('nt-insert-point-dialog').open||el('working-recovery-dialog').open||el('unsaved-exit-dialog').open||el('save-dialog').open||el('gap-sketch-close-dialog').open||el('account-conflict-dialog').open||el('edit-close-dialog').open)return false;
  let dirty=!!selected;
  try{dirty=dirty||hasWorkingChanges();}catch(_){dirty=true;}
  if(dirty&&!exitApproved){
