@@ -10,6 +10,9 @@
  *    clearWatch → zatrzymanie timera → zwolnienie Wake Lock → dispose() → usunięcie warstwy pozycji → nowy token;
  *  - brak Wake Lock nigdy nie blokuje nawigacji.
  * Widok (panel, znacznik, mapa) podłącza E2.2 przez hooks: render(view), position(p|null), ended(reason, ref).
+ * E2.2.2: po utracie sygnału (snapshot.signal === 'lost', ta sama reguła co „Brak sygnału GPS” w panelu) ostatnia
+ *  znana pozycja jest przekazywana raz jako {stale:true} (bez dokładności i bez centrowania); pierwszy pomiar przyjęty
+ *  przez silnik po odzyskaniu sygnału przywraca zwykły znacznik. Ostatnia pozycja tylko w pamięci sesji.
  */
 (function(root,factory){
  'use strict';
@@ -76,7 +79,8 @@
 
  /* createController({core, texts, env, hooks, config})
   * hooks.render(view)        — zamrożony obiekt tekstów panelu (bez współrzędnych);
-  * hooks.position(p|null)    — {lat, lon, accuracy, follow} dla znacznika (tylko pamięć) albo null = usuń warstwę;
+  * hooks.position(p|null)    — {lat, lon, accuracy, follow, stale} dla znacznika (tylko pamięć) albo null = usuń warstwę;
+  *                             stale:true = ostatnia znana pozycja po utracie sygnału (accuracy null, follow false);
   * hooks.ended(reason, ref)  — sesja zamknięta; ref = nieprzezroczysty opis trasy do powrotu do podglądu.
   */
  function createController(opts){
@@ -91,7 +95,7 @@
   let token=0;                  // rośnie przy każdym starcie i zakończeniu → unieważnia spóźnione zdarzenia
   let s=null;                   // bieżąca sesja albo null
   let lastKey='';
-  const stats={sessions:0,readings:0,ignoredLate:0,epochCorrected:0,renders:0}; // tylko liczniki, bez współrzędnych
+  const stats={sessions:0,readings:0,ignoredLate:0,epochCorrected:0,renders:0,staleMarks:0}; // tylko liczniki, bez współrzędnych
   let unVis=null,unHide=null;
 
   function call(name,...args){const f=hooks[name];if(typeof f==='function'){try{f(...args);}catch(_){}}}
@@ -102,8 +106,15 @@
   }
   function ctx(){return {phase:s.deviceIssue&&s.lastSnap&&s.lastSnap.lastFixTimestamp==null?s.deviceIssue:s.phase==='active'?'active':s.phase,
    now:env.now(),recenter:s.recenter};}
+  // E2.2.2: znacznik ostatniej znanej pozycji po utracie sygnału — jednorazowo przy przejściu do stanu utraty.
+  function syncStale(){
+   if(!s||s.phase!=='active'||!s.pos||s.posStale||!s.lastSnap||s.lastSnap.signal!=='lost')return;
+   s.posStale=true;stats.staleMarks++;
+   call('position',{lat:s.pos.lat,lon:s.pos.lon,accuracy:null,follow:false,stale:true});
+  }
   function render(){
    if(!s)return;
+   syncStale();
    if(s.phase==='arrived'||s.phase==='denied'||s.phase==='unavailable'){emitView(s.frozenView);return;}
    emitView(texts.panel(s.lastSnap,ctx()));
   }
@@ -136,6 +147,7 @@
    if(sess.timer!==null){env.clearInterval(sess.timer);sess.timer=null;}
    wakeRelease(sess);
    if(sess.tracker){try{sess.tracker.dispose();}catch(_){}sess.tracker=null;}
+   sess.pos=null;sess.posStale=false;
    call('position',null); // usunięcie warstwy lokalizacji
   }
   // Odczyt → silnik. Zachowany timestamp rzeczywistego pomiaru.
@@ -156,7 +168,8 @@
    // Odczyt przyjęty przez silnik: brak powodu odrzucenia i czas pomiaru = czas ostatniego zaakceptowanego pomiaru.
    if(snap.lastRejected===null&&snap.lastFixTimestamp===ts&&snap.status!=='arrived'){
     s.deviceIssue=null;
-    call('position',{lat:reading.lat,lon:reading.lon,accuracy:reading.accuracy,follow:!s.recenter});
+    s.pos={lat:reading.lat,lon:reading.lon};s.posStale=false;
+    call('position',{lat:reading.lat,lon:reading.lon,accuracy:reading.accuracy,follow:!s.recenter,stale:false});
    }
    if(snap.status==='arrived'){arrive();return;}
    render();
@@ -201,7 +214,7 @@
    token++;stats.sessions++;lastKey='';
    const my=token;
    s={phase:'active',ref:ref===undefined?null:ref,tracker:null,watchId:null,timer:null,sentinel:null,wake:'off',
-    recenter:false,lastSnap:null,deviceIssue:null,frozenView:null};
+    recenter:false,lastSnap:null,deviceIssue:null,frozenView:null,pos:null,posStale:false};
    if(!unVis)unVis=env.onVisibility(onVisible);
    if(!unHide)unHide=env.onPageHide(()=>stop(END.PAGEHIDE));
    s.tracker=core.createTracker(path);
@@ -234,8 +247,10 @@
    isActive:()=>!!s,
    following:()=>!!s&&s.phase==='active'&&!s.recenter,
    // Stan techniczny bez współrzędnych (testy, E2.2): faza, obserwator, timer, Wake Lock.
-   info:()=>Object.freeze(s?{phase:s.phase,watching:s.watchId!==null,ticking:s.timer!==null,wake:s.wake,recenter:s.recenter,hasRef:s.ref!==null}:
-    {phase:'idle',watching:false,ticking:false,wake:'off',recenter:false,hasRef:false}),
+   // E2.2.2: position = 'none' | 'live' | 'stale' (bez współrzędnych).
+   info:()=>Object.freeze(s?{phase:s.phase,watching:s.watchId!==null,ticking:s.timer!==null,wake:s.wake,recenter:s.recenter,hasRef:s.ref!==null,
+     position:!s.pos?'none':s.posStale?'stale':'live'}:
+    {phase:'idle',watching:false,ticking:false,wake:'off',recenter:false,hasRef:false,position:'none'}),
    stats:()=>Object.freeze({...stats}),
    config:cfg
   });

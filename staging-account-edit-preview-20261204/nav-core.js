@@ -208,7 +208,7 @@
   let st,disposed=false;
   function fresh(){
    return {status:STATUS.NO_SIGNAL,signal:'waiting',s:null,lastFix:null,lastAcceptedAt:null,
-    exceed:0,offRoute:false,inGap:false,arrived:false,lastRejected:null,distance:null,matched:null,pieceIndex:null,accuracy:null,direct:null,gapDist:null,fixes:0,anchor:null,excursion:false};
+    exceed:0,offRoute:false,inGap:false,arrived:false,lastRejected:null,distance:null,matched:null,pieceIndex:null,accuracy:null,direct:null,gapDist:null,fixes:0,anchor:null,excursion:false,confirmed:false};
   }
   st=fresh();
   const threshold=(mode,acc)=>Math.max(mode==='drive'?cfg.offRouteDriveMeters:cfg.offRouteWalkMeters,cfg.offRouteAccuracyFactor*acc);
@@ -310,6 +310,9 @@
    if(timestamp-now>cfg.maxFutureSeconds*1000)return reject('future');
    if(st.lastFix&&timestamp<=st.lastFix.timestamp)return reject('outOfOrder');
    const p={lat,lon};
+   // E2.2.2: po utracie sygnału (wykrytej przez tick albo przerwie między pomiarami > signalLostSeconds)
+   // dawne potwierdzenie pozycji wygasa — „Na trasie” wymaga ponownego sprawdzenia bieżącego pomiaru.
+   if(st.signal==='lost'||st.lastFix&&timestamp-st.lastFix.timestamp>cfg.signalLostSeconds*1000)st.confirmed=false;
    const dt=st.lastFix?Math.max(1,(timestamp-st.lastFix.timestamp)/1000):1;
    st.lastFix={timestamp};st.lastAcceptedAt=now;st.fixes++;st.signal='ok';st.lastRejected=null;st.accuracy=accuracy;
    step(p,accuracy,dt);
@@ -328,15 +331,16 @@
    if(st.s===null){
     const c=choose(candidatesNear(p,Math.max(threshold('drive',acc),threshold('walk',acc))),null,threshold(modeAt(0),acc));
     if(c){setMatch(c,p);return;}
-    if(path.pieces[0].kind==='gap'){st.s=gapProgress(0,p);st.inGap=true;st.pieceIndex=0;st.distance=null;st.matched=null;return;}
-    st.s=0;st.pieceIndex=0;st.distance=nearestAny(p)?.dist??null;st.exceed++;st.offRoute=st.exceed>=cfg.offRouteConfirmReadings;return;
+    if(path.pieces[0].kind==='gap'){st.s=gapProgress(0,p);st.inGap=true;st.pieceIndex=0;st.distance=null;st.matched=null;st.confirmed=true;return;}
+    st.s=0;st.pieceIndex=0;st.distance=nearestAny(p)?.dist??null;st.exceed++;st.offRoute=st.exceed>=cfg.offRouteConfirmReadings;
+    if(st.offRoute)st.confirmed=true;return;
    }
    // 2. Potwierdzone zejście: powrót tylko poniżej rejoinMeters, w dowolnym miejscu przebiegu (z preferencją do przodu).
    if(st.offRoute){
     continuityBack=cfg.windowBackMeters+acc;
     const c=choose(candidatesNear(p,cfg.rejoinMeters),st.s,cfg.rejoinMeters,undefined,evidenceFrom(p,acc));
     if(c){setMatch(c,p);st.offRoute=false;st.exceed=0;return;}
-    st.distance=nearestAny(p)?.dist??null;return;
+    st.distance=nearestAny(p)?.dist??null;st.confirmed=true;return; // bieżący pomiar sprawdzony: nadal poza trasą
    }
    // 3. Luka: wyjście na kolejny znany fragment albo powrót na poprzedni; bez liczenia zejścia.
    if(st.inGap){
@@ -345,7 +349,7 @@
     const lo=path.pieces[gi-1]?path.pieces[gi-1].end-cfg.windowBackMeters-acc:g.start;
     const c=choose(candidates(p,lo,g.end+span),st.s,threshold(g.mode,acc));
     if(c){setMatch(c,p);st.inGap=false;st.exceed=0;return;}
-    st.s=gapProgress(gi,p);st.distance=null;st.matched=null;return;
+    st.s=gapProgress(gi,p);st.distance=null;st.matched=null;st.confirmed=true;return;
    }
    // 4. Na trasie: dopasowanie w oknie wokół bieżącego postępu (ochrona przed przeskokiem na sąsiednie fragmenty).
    const mode=modeAt(st.s);
@@ -355,14 +359,14 @@
    const c=choose(candidates(p,lo,hi),st.s,limit,maxSpeed(mode)*dt+acc+cfg.tieMeters,evidenceFrom(p,acc));
    if(c){setMatch(c,p);st.exceed=0;return;}
    const gi=nextGapAfter(st.s);
-   if(gi>=0){st.inGap=true;st.exceed=0;st.pieceIndex=gi;st.s=Math.max(path.pieces[gi].start,gapProgress(gi,p));st.distance=null;st.matched=null;return;}
+   if(gi>=0){st.inGap=true;st.exceed=0;st.pieceIndex=gi;st.s=Math.max(path.pieces[gi].start,gapProgress(gi,p));st.distance=null;st.matched=null;st.confirmed=true;return;}
    const near=candidates(p,lo,hi);
    st.distance=near.length?Math.min(...near.map(x=>x.dist)):(nearestAny(p)?.dist??null);
    st.exceed++;
-   if(st.exceed>=cfg.offRouteConfirmReadings)st.offRoute=true;
+   if(st.exceed>=cfg.offRouteConfirmReadings){st.offRoute=true;st.confirmed=true;}
   }
   function modeAt(s){return path.pieces[pieceAt(path,s)].mode;}
-  function setMatch(c,p){st.s=c.s;st.pieceIndex=c.piece;st.distance=c.dist;st.matched={lat:c.at.lat,lon:c.at.lon};st.anchor={p:{lat:p.lat,lon:p.lon},acc:st.accuracy};}
+  function setMatch(c,p){st.s=c.s;st.pieceIndex=c.piece;st.distance=c.dist;st.matched={lat:c.at.lat,lon:c.at.lon};st.anchor={p:{lat:p.lat,lon:p.lon},acc:st.accuracy};st.confirmed=true;}
 
   function statusOf(){
    if(st.arrived)return STATUS.ARRIVED;
@@ -376,7 +380,7 @@
    if(disposed)fail('tracker zamknięty');
    now=now===undefined?Date.now():now;
    // E1.2: aktualność liczona od chwili pomiaru GPS (timestamp odczytu), nie od chwili jego odebrania.
-   if(!st.arrived&&st.lastFix!==null&&now-st.lastFix.timestamp>cfg.signalLostSeconds*1000)st.signal='lost';
+   if(!st.arrived&&st.lastFix!==null&&now-st.lastFix.timestamp>cfg.signalLostSeconds*1000){st.signal='lost';st.confirmed=false;}
    st.status=statusOf();
    return snapshot();
   }
@@ -421,6 +425,10 @@
     // NAV-01 E2.1: czas pomiaru (timestamp GPS, ms) ostatniego ZAAKCEPTOWANEGO odczytu; null przed pierwszym.
     // Tylko do odczytu, bez wpływu na dopasowanie. Służy do licznika „Brak sygnału GPS · 40 s”.
     lastFixTimestamp:st.lastFix?st.lastFix.timestamp:null,
+    // NAV-01 E2.2.2: true dopiero, gdy aktualny zaakceptowany pomiar ma jednoznaczny wynik względem trasy
+    // (dopasowanie do trasy/szkicu, luka albo potwierdzone zejście). Przed pierwszym pomiarem, w trakcie potwierdzania
+    // zejścia bez wcześniejszego dopasowania oraz po utracie sygnału — false. Bez wpływu na dopasowanie.
+    positionConfirmed:st.arrived||st.signal==='ok'&&st.confirmed,
     matched:st.matched?{...st.matched}:null
    });
   }

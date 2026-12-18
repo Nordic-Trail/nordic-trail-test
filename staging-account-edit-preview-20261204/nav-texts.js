@@ -83,9 +83,10 @@
   * Panel ma dwa wiersze: [dystans  czas] oraz [status]. Bez dodatkowych wartości.
   * Decyzje właściciela (18.12): czas „~18 min”; luka „12,4 km + luka 340 m”; cel „Dotarłeś do celu · Nawigacja zakończona”;
   * licznik braku sygnału z czasu ostatniego zaakceptowanego pomiaru (snapshot.lastFixTimestamp).
+  * E2.2.2: stan „checking” („Sprawdzam pozycję”), gdy snapshot.positionConfirmed === false (D1 wariant a, D2).
   */
  const PANEL=Object.freeze({
-  onRoute:'Na trasie',offRoute:'Poza trasą',noSignal:'Brak sygnału GPS',waiting:'Czekam na pierwszą pozycję',
+  onRoute:'Na trasie',offRoute:'Poza trasą',checking:'Sprawdzam pozycję',noSignal:'Brak sygnału GPS',waiting:'Czekam na pierwszą pozycję',
   denied:'Brak dostępu do lokalizacji',unavailable:'Lokalizacja niedostępna',
   gap:'Luka na trasie',incomplete:'dystans niepełny',sketch:'Szkic ręczny',approx:'orientacyjnie',
   arrivedTitle:'Dotarłeś do celu',arrivedStatus:'Nawigacja zakończona',
@@ -164,6 +165,9 @@
    case 'gap':out.state='gap';out.status=PANEL.gap+' · '+PANEL.incomplete;break;
    case 'sketch':out.state='sketch';out.status=PANEL.sketch+' · '+PANEL.approx;break;
    default:
+    // E2.2.2: „Na trasie” wyłącznie po sprawdzeniu aktualnego pomiaru względem trasy. Do tego czasu (pierwszy pomiar
+    // poza progiem bez wcześniejszego dopasowania, pierwszy pomiar po odzyskaniu sygnału) — neutralny stan bez kropki.
+    if(snap.positionConfirmed===false){out.state='checking';out.status=PANEL.checking;break;}
     out.state='onRoute';
     if(complete){out.status=PANEL.onRoute;out.dot=true;}
     else out.status=PANEL.onRoute+' · '+PANEL.incomplete;

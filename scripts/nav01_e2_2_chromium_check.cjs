@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-// NAV-01 E2.2 (+E2.2.1): nawigacja w planerze — PRAWDZIWY index.html + planner.html (Chromium), Supabase zastąpiony makietą.
+// NAV-01 E2.2 (+E2.2.1, E2.2.2): nawigacja w planerze — PRAWDZIWY index.html + planner.html (Chromium), Supabase zastąpiony makietą.
 // GPS: symulowany (podmieniony navigator.geolocation w ramce planera) oraz jeden przebieg z geolokalizacją Chromium.
 // Współrzędne testowe są fikcyjne (okolice Gnesty z makiety tras). Raport nie zawiera pozycji GPS.
 // Uruchomienie z katalogu repozytorium:  node scripts/nav01_e2_2_chromium_check.cjs
-// Wymaga playwright i Leaflet (LEAFLET_DIR). Opcjonalnie CHROME_PATH, SHOTS_DIR (zrzuty do audytu), ONLY (filtr nazw).
+// E2.2.2: weryfikacja pozycji przed „Na trasie”, szara pozycja po utracie GPS (rzeczywiste 31+ s), pozycja nad znacznikiem startu (piksel).
+// Wymaga playwright i Leaflet (LEAFLET_DIR); E2.2.2 dodatkowo pngjs (odczyt piksela ze zrzutu). Opcjonalnie CHROME_PATH, SHOTS_DIR (zrzuty do audytu), ONLY (filtr nazw).
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -554,9 +555,85 @@ const VIEWS = [
     await t.context.close();
   });
 
+  // ===================== E2.2.2 =====================
+  let PNG = null; try { ({ PNG } = require('pngjs')); } catch (_) {}
+  // Kolor piksela w środku znacznika punktu startowego (współrzędne strony głównej).
+  const startMarkerPixel = async (t) => {
+    const box = await t.page.locator('#nt-integrated-route-iframe').boundingBox();
+    const c = await t.f().evaluate(() => { const n = document.querySelector('.leaflet-marker-pane .number.start'); if (!n) return null; const r = n.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+    assert.ok(c, 'znacznik punktu startowego na mapie');
+    const x = Math.round(box.x + c.x), y = Math.round(box.y + c.y);
+    const png = PNG.sync.read(await t.page.screenshot({ clip: { x: x - 1, y: y - 1, width: 3, height: 3 } }));
+    const i = (1 * png.width + 1) * 4; return [png.data[i], png.data[i + 1], png.data[i + 2]];
+  };
+  const near = (rgb, ref, tol = 30) => rgb.every((v, k) => Math.abs(v - ref[k]) <= tol);
+  const BLUE = [47, 128, 237], GREY = [138, 148, 143];
+  const posInfo = (t) => t.f().evaluate(() => {
+    const pane = document.querySelector('.leaflet-ntNavPosition-pane'), mp = document.querySelector('.leaflet-marker-pane');
+    const paths = [...document.querySelectorAll('.nt-nav-position')];
+    return { pane: !!pane, paneZ: pane ? getComputedStyle(pane).zIndex : null, paneEvents: pane ? getComputedStyle(pane).pointerEvents : null, markerZ: getComputedStyle(mp).zIndex,
+      inPane: paths.length > 0 && paths.every((e) => pane && pane.contains(e)), live: document.querySelectorAll('.nt-nav-position-live').length,
+      accuracy: document.querySelectorAll('.nt-nav-position-accuracy').length, stale: document.querySelectorAll('.nt-nav-position-stale').length,
+      staleFill: document.querySelector('.nt-nav-position-stale')?.getAttribute('fill') || '', position: window.NTPlannerNavState().position };
+  });
+  for (const view of [VIEWS[0], VIEWS[2]]) {
+    await check('E2.2.2 ' + view.name + ': pierwszy pomiar poza trasą, utrata i odzyskanie GPS, pozycja nad punktem startowym', async () => {
+      assert.ok(PNG, 'brak pakietu pngjs (npm install --no-save pngjs)');
+      const t = await setup(view);
+      await t.open('Konto Gnesta', 'acc-1');
+      await t.start();
+      let m = await t.measure(); assert.equal(m.state, 'waiting'); assert.equal(m.dot, false);
+      // 1. Pierwszy przyjęty pomiar 300 m od trasy: „Sprawdzam pozycję”, nie „Na trasie”.
+      const far = walkLine(R1, 80, 300);
+      await t.emit(far[2]);
+      m = await t.measure(); assertPanel(m, view, 'sprawdzanie');
+      assert.equal(m.state, 'checking'); assert.equal(m.status, 'Sprawdzam pozycję'); assert.equal(m.dot, false);
+      await t.shot('E222-01-sprawdzam-pozycje');
+      await t.emit(far[3]);
+      m = await t.measure(); assert.equal(m.state, 'checking', '2. odczyt: nadal sprawdzanie');
+      await t.emit(far[4]);
+      m = await t.measure(); assert.equal(m.state, 'offRoute', '3. odczyt: potwierdzone zejście');
+      // 2. Pozycja dokładnie w punkcie startowym (te same współrzędne): niebieska kropka NAD znacznikiem startu.
+      await t.emit(R1[0]);
+      m = await t.measure(); assert.equal(m.state, 'onRoute'); assert.equal(m.dot, true);
+      let p = await posInfo(t);
+      assert.deepEqual([p.pane, p.paneZ, p.paneEvents, p.markerZ, p.inPane, p.live, p.accuracy, p.stale, p.position], [true, '640', 'none', '600', true, 1, 1, 0, 'live']);
+      await sleep(300);
+      let px = await startMarkerPixel(t);
+      assert.ok(near(px, BLUE), 'środek znacznika startu zakryty niebieską kropką: ' + px);
+      await t.shot('E222-02-pozycja-nad-startem');
+      // 3. Utrata GPS: > 30 s bez pomiaru (rzeczywisty czas) → „Brak sygnału GPS” i szara kropka bez koła dokładności.
+      await sleep(29_000);
+      m = await t.measure(); assert.equal(m.state, 'onRoute', '< 30 s: bez utraty');
+      await sleep(3_000);
+      m = await t.measure(); assertPanel(m, view, 'utrata');
+      assert.equal(m.state, 'noSignal'); assert.match(m.status, /^Brak sygnału GPS · 3\d s$/);
+      p = await posInfo(t);
+      assert.deepEqual([p.inPane, p.live, p.accuracy, p.stale, p.staleFill, p.position], [true, 0, 0, 1, '#8a948f', 'stale']);
+      px = await startMarkerPixel(t);
+      assert.ok(near(px, GREY), 'szara kropka nad znacznikiem startu: ' + px);
+      await t.shot('E222-03-utrata-gps-szara');
+      // 4. Odzyskanie poza trasą: stare potwierdzenie nie daje „Na trasie”.
+      await t.emit(far[6]);
+      m = await t.measure(); assert.equal(m.state, 'checking', 'po odzyskaniu: sprawdzanie'); assert.equal(m.dot, false);
+      p = await posInfo(t); assert.deepEqual([p.live, p.accuracy, p.stale, p.position], [1, 1, 0, 'live']);
+      await t.shot('E222-04-odzyskanie-poza-trasa');
+      await t.emit(far[7]); await t.emit(far[8]);
+      m = await t.measure(); assert.equal(m.state, 'offRoute');
+      // 5. Powrót na trasę → „Na trasie”.
+      await t.emit(R1[0]);
+      m = await t.measure(); assert.equal(m.state, 'onRoute'); assert.equal(m.dot, true);
+      await t.end();
+      m = await t.measure(); assert.equal(m.visible, false);
+      assert.equal(await t.f().evaluate(() => document.querySelectorAll('.nt-nav-position').length), 0, 'warstwa pozycji usunięta');
+      assert.equal((await t.nav()).routeUnchanged, true);
+      await t.context.close();
+    });
+  }
+
   assert.deepEqual(h.errors, [], 'błędy JavaScript: ' + JSON.stringify(h.errors));
   console.log('PASS: bez błędów JavaScript i bez połączeń z prawdziwym Supabase'); passed++; total++;
-  console.log('NAV-01 E2.2 + E2.2.1: ' + passed + '/' + total + (passed === total ? ' PASS' : ' FAIL'));
+  console.log('NAV-01 E2.2 + E2.2.1 + E2.2.2: ' + passed + '/' + total + (passed === total ? ' PASS' : ' FAIL'));
   if (passed !== total) process.exitCode = 1;
   await browser.close();
 })();
