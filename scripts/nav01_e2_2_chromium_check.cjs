@@ -1,0 +1,562 @@
+#!/usr/bin/env node
+// NAV-01 E2.2 (+E2.2.1): nawigacja w planerze — PRAWDZIWY index.html + planner.html (Chromium), Supabase zastąpiony makietą.
+// GPS: symulowany (podmieniony navigator.geolocation w ramce planera) oraz jeden przebieg z geolokalizacją Chromium.
+// Współrzędne testowe są fikcyjne (okolice Gnesty z makiety tras). Raport nie zawiera pozycji GPS.
+// Uruchomienie z katalogu repozytorium:  node scripts/nav01_e2_2_chromium_check.cjs
+// Wymaga playwright i Leaflet (LEAFLET_DIR). Opcjonalnie CHROME_PATH, SHOTS_DIR (zrzuty do audytu), ONLY (filtr nazw).
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { chromium, createHarness, A, B } = require('./nt_app_harness.cjs');
+
+const SHOTS = process.env.SHOTS_DIR || '';
+if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
+const ONLY = process.env.ONLY || '';
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let passed = 0, total = 0;
+async function check(name, fn) {
+  if (ONLY && !name.includes(ONLY)) return;
+  total++;
+  try { await Promise.race([fn(), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 180000))]); passed++; console.log('PASS: ' + name); }
+  catch (e) { console.log('FAIL: ' + name + '\n  ' + (e && e.stack || e)); process.exitCode = 1; }
+}
+
+// ---------- symulowany GPS i Wake Lock w ramce planera (bez zmian w kodzie aplikacji) ----------
+const FAKE_DEVICE = (force) => {
+  if (!force && !/planner\.html/.test(location.pathname)) return;
+  const watchers = new Map(); let id = 0, last = 0;
+  const G = window.__geo = { watchers, calls: { watch: 0, clear: 0, get: 0 }, mode: 'ok', deferGet: false, pending: [] };
+  const geo = {
+    watchPosition(ok, err, opt) { G.calls.watch++; const i = ++id; watchers.set(i, { ok, err, opt }); if (G.mode === 'deny') setTimeout(() => err({ code: 1, message: 'denied' }), 0); return i; },
+    clearWatch(i) { G.calls.clear++; watchers.delete(i); },
+    getCurrentPosition(ok, err) { G.calls.get++; if (G.deferGet) { G.pending.push({ ok, err }); return; } err({ code: 1 }); }
+  };
+  Object.defineProperty(Navigator.prototype, 'geolocation', { configurable: true, get() { return geo; } });
+  window.__geoReset = () => { last = 0; };
+  // E2.2.1: odpowiedź jednorazowej lokalizacji (getCurrentPosition) wysyłana z opóźnieniem, na żądanie testu.
+  window.__geoResolve = (kind, lat, lon) => { const p = G.pending.splice(0); for (const x of p) { if (kind === 'ok') x.ok({ coords: { latitude: lat, longitude: lon, accuracy: 20 }, timestamp: Date.now() }); else x.err({ code: 2 }); } return p.length; };
+  window.__geoEmit = (lat, lon, acc = 8, age = 0) => {
+    const ts = Math.max(Date.now() - age, last + 1); last = ts;
+    const pos = { coords: { latitude: lat, longitude: lon, accuracy: acc }, timestamp: ts };
+    for (const w of [...watchers.values()]) w.ok(pos);
+  };
+  const W = window.__wake = { requests: 0, sentinels: [] };
+  Object.defineProperty(Navigator.prototype, 'wakeLock', { configurable: true, get() { return { request() {
+    W.requests++; const s = { released: false, l: [], addEventListener(t, f) { this.l.push(f); }, release() { this.released = true; return Promise.resolve(); } };
+    W.sentinels.push(s); return Promise.resolve(s);
+  } }; } });
+};
+
+// ---------- trasy testowe ----------
+// R1: „Konto Gnesta” z makiety (samochód, bez luk): Start 59.2/17.50 → 59.21/17.53 → Parking 59.22/17.56.
+const R1 = [[59.2, 17.5], [59.21, 17.53], [59.22, 17.56]];
+// R2: samochód → parking → pieszo: szkic ręczny przy parkingu, trasa piesza OSM, luka przed celem (dystans niepełny).
+const R2 = { S: [59.2, 17.5], P: [59.205, 17.52], Wa: [59.205, 17.5222], Wb: [59.206, 17.5275], F: [59.2065, 17.53], via: [59.2051, 17.5211] };
+const MK_GAP_ROUTE = (R) => {
+  const M = window.NordicTripModel, Rc = window.NordicRoutingCore, I = window.NordicIntegratedTrip;
+  let t = M.renameTrip(M.emptyTrip(), 'Parking i szlak');
+  t = M.add(t, { lat: R.S[0], lon: R.S[1], name: 'Start', kind: 'start', mode: 'none' });
+  t = M.add(t, { lat: R.P[0], lon: R.P[1], name: 'Parking', kind: 'parking', mode: 'drive' });
+  t = M.add(t, { lat: R.F[0], lon: R.F[1], name: 'Biwak', kind: 'finish', mode: 'walk' });
+  const segs = Rc.displaySegments(t, {}), routes = {};
+  routes[segs[0].key] = { key: segs[0].key, mode: 'drive', status: 'routed', legalAccess: 'unverified', points: [segs[0].from, { lat: 59.2026, lon: 17.509 }, segs[0].to], km: 1.3 };
+  const walk = []; for (let k = 0; k <= 10; k++) walk.push({ lat: +(R.Wa[0] + (R.Wb[0] - R.Wa[0]) * k / 10).toFixed(6), lon: +(R.Wa[1] + (R.Wb[1] - R.Wa[1]) * k / 10).toFixed(6) });
+  routes[segs[1].key] = { key: segs[1].key, mode: 'walk', status: 'routed', legalAccess: 'unverified', points: walk, km: 0.33 };
+  return { id: 'acc-gap', name: 'Parking i szlak', versionBase: 'acc-gap', versionNumber: 1, createdAt: '2026-12-01T10:00:00.000Z', updatedAt: '2026-12-01T10:00:00.000Z',
+    data: I.pack(t, routes), manualGaps: [{ segmentKey: segs[1].key, side: 'start', via: [{ lat: R.via[0], lon: R.via[1] }] }] };
+};
+
+// Punkty co `step` m wzdłuż polilinii [[lat,lon]] (lokalnie płaska Ziemia), z przesunięciem bocznym `side` m.
+function walkLine(pts, step, side = 0) {
+  const k = Math.cos(59.2 * Math.PI / 180), out = [];
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1], b = pts[i];
+    const east = (b[1] - a[1]) * 111320 * k, north = (b[0] - a[0]) * 111320, L = Math.hypot(east, north), n = Math.max(1, Math.round(L / step));
+    for (let j = i === 1 ? 0 : 1; j <= n; j++) {
+      const t = j / n;
+      out.push([a[0] + (b[0] - a[0]) * t + (east / L) * side / 111320, a[1] + (b[1] - a[1]) * t + (-north / L) * side / (111320 * k)]);
+    }
+  }
+  return out;
+}
+
+// ---------- pomiary w ramce planera ----------
+const MEASURE = () => {
+  const q = (s) => document.querySelector(s);
+  const dock = q('#nt-nav-dock'), panel = q('#nt-nav-panel');
+  if (!dock || dock.hidden) return { visible: false };
+  const r = (e) => e.getBoundingClientRect().toJSON();
+  const cs = getComputedStyle(panel), endCs = getComputedStyle(q('#nt-nav-end'));
+  const over = (e) => e && !e.hidden && (e.scrollWidth > e.clientWidth + 1);
+  const inside = (a, b) => a.left >= b.left - 0.5 && a.right <= b.right + 0.5 && a.top >= b.top - 0.5 && a.bottom <= b.bottom + 0.5;
+  const parts = ['.nt-nav-distance', '.nt-nav-extra', '.nt-nav-time', '.nt-nav-status-text', '#nt-nav-end'].map((s) => q(s)).filter((e) => e && !e.hidden && e.getBoundingClientRect().width > 0);
+  const pr = r(panel);
+  const textRects = parts.map((e) => { const rg = document.createRange(); rg.selectNodeContents(e); return [...rg.getClientRects()].map((x) => x.toJSON()); }).flat();
+  return {
+    visible: true, vw: innerWidth, vh: innerHeight, dock: r(dock), panel: pr, state: panel.dataset.state,
+    distance: q('.nt-nav-distance').textContent, extra: q('.nt-nav-extra').hidden ? '' : q('.nt-nav-extra').textContent,
+    time: q('.nt-nav-time').hidden ? '' : q('.nt-nav-time').textContent, status: q('.nt-nav-status-text').textContent,
+    dot: !q('.nt-nav-dot').hidden, recenter: !q('#nt-nav-recenter').hidden, end: q('#nt-nav-end').textContent, endAria: q('#nt-nav-end').getAttribute('aria-label'),
+    style: { radius: cs.borderTopLeftRadius, border: cs.borderTopColor, borderW: cs.borderTopWidth, bg: cs.backgroundColor, blur: cs.backdropFilter || cs.webkitBackdropFilter,
+      pad: [cs.paddingTop, cs.paddingRight, cs.paddingBottom, cs.paddingLeft].join(' '), gap: cs.columnGap, color: cs.color,
+      distFs: getComputedStyle(q('.nt-nav-distance')).fontSize, distFw: getComputedStyle(q('.nt-nav-distance')).fontWeight, distLh: getComputedStyle(q('.nt-nav-distance')).lineHeight,
+      timeFs: getComputedStyle(q('.nt-nav-time')).fontSize, statusFs: getComputedStyle(q('.nt-nav-status')).fontSize, statusMt: getComputedStyle(q('.nt-nav-status')).marginTop,
+      statusColor: getComputedStyle(q('.nt-nav-status')).color, dotBg: getComputedStyle(q('.nt-nav-dot')).backgroundColor, dotW: getComputedStyle(q('.nt-nav-dot')).width,
+      endH: q('#nt-nav-end').getBoundingClientRect().height, endPad: endCs.paddingLeft, endRadius: endCs.borderTopLeftRadius, endBorder: endCs.borderTopColor, endBg: endCs.backgroundColor, endFont: endCs.fontWeight + ' ' + endCs.fontSize },
+    overflow: parts.some(over) || textRects.some((t) => !inside(t, pr)) || document.documentElement.scrollWidth > innerWidth + 1,
+    collide: (() => { const e = q('#nt-nav-end').getBoundingClientRect(), i = q('.nt-nav-info').getBoundingClientRect(); return i.right > e.left + 0.5; })(),
+    sheetHidden: getComputedStyle(q('#planner-sheet')).display === 'none', toolsHidden: getComputedStyle(q('#nt-planner-map-tools')).display === 'none',
+    removeBarShown: (() => { const b = q('#nt-route-remove-bar'); for (let p = b; p; p = p.parentElement) if (getComputedStyle(p).display === 'none') return false; return !b.hidden; })(),
+    navState: window.NTPlannerNavState(), watchers: window.__geo ? window.__geo.watchers.size : null,
+    positionLayers: document.querySelectorAll('.nt-nav-position').length
+  };
+};
+
+const VIEWS = [
+  { name: 'telefon 390', key: 'p390', w: 390, h: 844, mobile: true },
+  { name: 'telefon 360', key: 'p360', w: 360, h: 740, mobile: true },
+  { name: 'Mac 1440', key: 'd1440', w: 1440, h: 900, mobile: false }
+];
+
+(async () => {
+  const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
+  const h = createHarness(browser);
+
+  async function setup(view, { fake = true, geoMode = 'ok', grant = false } = {}) {
+    const ctxOpts = { viewport: { width: view.w, height: view.h }, isMobile: !!view.mobile, hasTouch: !!view.mobile, deviceScaleFactor: 1 };
+    if (grant) Object.assign(ctxOpts, { permissions: ['geolocation'], geolocation: { latitude: R1[0][0], longitude: R1[0][1], accuracy: 10 } });
+    const { context, page } = await h.newApp(ctxOpts);
+    if (fake) await context.addInitScript(FAKE_DEVICE);
+    const requests = [];
+    page.on('request', (rq) => requests.push({ t: Date.now(), url: rq.url(), method: rq.method(), body: rq.postData() || '', referer: rq.headers().referer || '' }));
+    await h.signIn(page, A);
+    await page.evaluate(({ a, R2 }) => {
+      const gap = (new Function('R', 'return (' + window.__mkGapSrc + ')(R)'));
+      window.__ntFake.routes[a] = [window.mkRoute('acc-1', 'Konto Gnesta', 59.2), gap(R2)];
+    }, { a: A.id, R2 });
+    if (geoMode !== 'ok') await context.addInitScript((m) => { if (window.__geo) window.__geo.mode = m; }, geoMode);
+    const f = () => h.plannerFrame(page);
+    const until = async (pred, label, ms = 20000) => { const end = Date.now() + ms; let st; while (Date.now() < end) { st = await h.plannerState(page); if (st && pred(st)) return st; await sleep(80); } throw new Error(label + ': ' + JSON.stringify(st)); };
+    const open = async (label, id) => {
+      const plannerOpen = await page.evaluate(() => !document.getElementById('nt-integrated-route-overlay').hidden);
+      if (plannerOpen) { // planer otwarty: to samo polecenie co panel „Moje trasy” (NTPlannerLibraryEntry.openRoute)
+        assert.equal(await page.evaluate((r) => window.NTPlannerLibraryEntry.openRoute(r), { source: 'account', routeId: id, owner: await page.evaluate(() => window.NTPrivateRouteLibrary.account()) }), true);
+      } else {
+        await h.openPanel(page);
+        const sel = '#nt-library-layer .lp__more[aria-label="Otwórz ' + label + '"]';
+        await page.waitForSelector(sel); await page.locator(sel).first().click();
+      }
+      await until((s) => s.routeId === id && s.preview === true, 'podgląd ' + id);
+      await f().evaluate((m) => { window.confirm = () => true; const t = document.getElementById('save-toast'); if (t) t.hidden = true; if (window.__geo) window.__geo.mode = m; }, geoMode);
+    };
+    const expand = () => f().evaluate(() => { if (innerWidth <= 800 && document.getElementById('planner-sheet').dataset.sheet !== 'expanded') document.getElementById('sheet-handle').click(); });
+    const measure = async () => { await sleep(120); return f().evaluate(MEASURE); };
+    const shot = async (name) => { if (SHOTS) { await sleep(250); await page.screenshot({ path: path.join(SHOTS, view.key + '-' + name + '.png') }); } };
+    const nav = () => f().evaluate(() => window.NTPlannerNavState());
+    const start = async () => { await f().evaluate(() => { window.__geoReset && window.__geoReset(); }); await expand(); await sleep(350); await f().click('#nt-nav-start'); // prawdziwe dotknięcie / kliknięcie
+ await sleep(100); };
+    const emit = (p, acc = 8, age = 0) => f().evaluate(([a, b, c, d]) => window.__geoEmit(a, b, c, d), [p[0], p[1], acc, age]);
+    const travel = async (pts, { from = 0, to = pts.length - 1, acc = 8 } = {}) => { for (let i = from; i <= to; i++) await emit(pts[i], acc); };
+    const end = () => f().click('#nt-nav-end');
+    return { context, page, f, until, open, expand, measure, shot, nav, start, emit, travel, end, requests };
+  }
+  // pre-load of the gap-route builder source in every new page
+  const origNewApp = h.newApp;
+  h.newApp = async (o) => { const r = await origNewApp(o); await r.page.evaluate((src) => { window.__mkGapSrc = src; }, MK_GAP_ROUTE.toString()); return r; };
+
+  const P1 = walkLine(R1, 80);                       // R1 co 80 m (jazda)
+  const P2drive = walkLine([R2.S, [59.2026, 17.509], R2.P], 60);
+  const P2sketch = walkLine([R2.P, R2.via, R2.Wa], 15);
+  const P2walk = walkLine([R2.Wa, R2.Wb], 15);
+  const P2gap = walkLine([R2.Wb, R2.F], 15);
+
+  function assertPanel(m, view, where) {
+    assert.ok(m.visible, where + ': panel widoczny');
+    assert.equal(m.overflow, false, where + ': tekst poza panelem / poziome przewijanie');
+    assert.equal(m.collide, false, where + ': tekst nachodzi na „Zakończ”');
+    assert.equal(m.style.radius, '16px'); assert.equal(m.style.borderW, '1px');
+    assert.equal(m.style.border, 'rgba(133, 150, 140, 0.78)'); assert.equal(m.style.bg, 'rgba(9, 24, 17, 0.8)', where + ': przezroczystość 0,80');
+    assert.match(m.style.blur, /blur\(6px\)/); assert.equal(m.style.pad, '12px 12px 12px 16px'); assert.equal(m.style.gap, '12px');
+    assert.equal(m.style.color, 'rgb(255, 255, 255)'); assert.equal(m.style.statusColor, 'rgb(227, 236, 230)');
+    assert.equal(m.style.timeFs, '16px'); assert.equal(m.style.statusFs, '14px'); assert.equal(m.style.statusMt, '5px');
+    if (m.state !== 'arrived') { assert.equal(m.style.distFs, '27px'); assert.equal(m.style.distFw, '700'); assert.ok(Math.abs(parseFloat(m.style.distLh) - 29.7) < 0.2); }
+    assert.ok(m.style.endH >= 48, where + ': „Zakończ” ≥ 48 px'); assert.equal(m.style.endPad, '18px'); assert.equal(m.style.endRadius, '12px');
+    assert.equal(m.style.endBorder, 'rgba(255, 255, 255, 0.55)'); assert.equal(m.style.endBg, 'rgba(255, 255, 255, 0.1)'); assert.equal(m.style.endFont, '600 15px');
+    assert.equal(m.end, 'Zakończ'); assert.equal(m.endAria, 'Zakończ nawigację');
+    if (view.mobile) {
+      assert.ok(Math.abs(m.dock.left - 10) < 0.6 && Math.abs(m.vw - m.dock.right - 10) < 0.6, where + ': marginesy 10 px');
+      assert.ok(Math.abs(m.vh - m.dock.bottom - 22) < 0.6, where + ': margines dolny 22 px');
+    } else {
+      assert.ok(Math.abs(m.dock.left - 16) < 0.6 && Math.abs(m.vh - m.dock.bottom - 16) < 0.6, where + ': lewy dolny róg');
+      assert.ok(m.dock.width <= 420.5, where + ': maks. 420 px');
+    }
+    assert.ok(m.sheetHidden && m.toolsHidden, where + ': planowanie schowane');
+    assert.equal(m.removeBarShown, false, where + ': przyciski usuwania niedostępne w nawigacji');
+  }
+
+  // ===================== A. Stany i zrzuty: telefon 390, telefon 360, Mac 1440 =====================
+  for (const view of VIEWS) {
+    await check(view.name + ': „Nawiguj” w podglądzie, stany A–G, oczekiwanie, odmowa — wygląd zgodny z wizualizacją', async () => {
+      const t = await setup(view);
+      await t.open('Konto Gnesta', 'acc-1');
+      if (view.mobile) { await t.expand(); await sleep(450); }
+      const pv = await t.f().evaluate(() => { const b = document.getElementById('nt-nav-start'), p = document.getElementById('nt-nav-privacy'), e = document.getElementById('toggle-trip-editor');
+        const r = (x) => x.getBoundingClientRect(); return { shown: !b.hidden && r(b).height > 0, text: b.innerText.trim(), hint: p.hidden ? '' : p.textContent, above: r(b).bottom <= r(e).top + 0.5, h: r(b).height, full: Math.abs(r(b).width - r(document.getElementById('nt-context-files')).width) < 1 }; });
+      assert.equal(pv.shown, true, '„Nawiguj” widoczny w podglądzie'); assert.equal(pv.text, 'Nawiguj');
+      assert.equal(pv.hint, 'OpenStreetMap widzi przybliżony obszar wyświetlanej mapy.');
+      assert.equal(pv.above, true, '„Nawiguj” przed „Edytuj”'); assert.ok(pv.h >= 44); assert.equal(pv.full, true, 'pełna szerokość rzędu');
+      await t.shot('00-podglad-nawiguj');
+      await t.start();
+      let m = await t.measure(); assertPanel(m, view, 'oczekiwanie');
+      assert.equal(m.state, 'waiting'); assert.equal(m.status, 'Czekam na pierwszą pozycję'); assert.equal(m.time, '');
+      assert.equal(m.navState.watching, true); assert.equal(m.watchers, 1);
+      await t.shot('01-oczekiwanie');
+      // A. Na trasie
+      await t.travel(P1, { to: 4 });
+      m = await t.measure(); assertPanel(m, view, 'A');
+      assert.equal(m.state, 'onRoute'); assert.equal(m.status, 'Na trasie'); assert.equal(m.dot, true); assert.match(m.time, /^~\d/); assert.match(m.distance, /^\d+,\d km$/);
+      assert.equal(m.style.dotBg, 'rgb(143, 209, 138)'); assert.equal(m.style.dotW, '10px');
+      assert.equal(m.positionLayers, 2, 'znacznik pozycji + okrąg dokładności');
+      assert.equal(m.recenter, false, 'E2.2.1: automatyczne centrowanie i zoom startowy nie włączają stanu D');
+      await t.shot('02-A-na-trasie');
+      // D. Mapa przesunięta (ręczne przeciągnięcie mapy)
+      const box = await t.page.locator('#nt-integrated-route-iframe').boundingBox();
+      const cx = box.x + box.width / 2, cy = box.y + box.height * 0.35;
+      if (view.mobile) await t.page.touchscreen.tap(cx, cy).catch(() => {});
+      await t.page.mouse.move(cx, cy); await t.page.mouse.down(); await t.page.mouse.move(cx + 60, cy + 40, { steps: 8 }); await t.page.mouse.move(cx + 120, cy + 80, { steps: 8 }); await t.page.mouse.up();
+      m = await t.measure();
+      assert.equal(m.recenter, true, 'D: „Wróć do pozycji”'); assert.equal(m.state, 'onRoute', 'D: nawigacja działa'); assertPanel(m, view, 'D');
+      await t.shot('03-D-mapa-przesunieta');
+      await t.f().evaluate(() => document.getElementById('nt-nav-recenter').click());
+      m = await t.measure(); assert.equal(m.recenter, false);
+      // B. Poza trasą (3 odczyty ok. 150 m od trasy)
+      const off = walkLine(R1, 80, 150);
+      await t.travel(off, { from: 7, to: 11 });
+      m = await t.measure(); assertPanel(m, view, 'B');
+      assert.equal(m.state, 'offRoute'); assert.match(m.status, /^Poza trasą · \d+ m$/); assert.equal(m.dot, false);
+      await t.shot('04-B-poza-trasa');
+      await t.travel(P1, { from: 12, to: 14 });
+      m = await t.measure(); assert.equal(m.state, 'onRoute', 'powrót na trasę');
+      // G. Cel
+      await t.travel(P1, { from: 15 });
+      m = await t.measure(); assertPanel(m, view, 'G');
+      assert.equal(m.state, 'arrived'); assert.equal(m.distance, 'Dotarłeś do celu'); assert.equal(m.status, 'Nawigacja zakończona'); assert.equal(m.time, '');
+      assert.equal(m.watchers, 0, 'G: GPS wyłączony automatycznie'); assert.equal(m.navState.ticking, false); assert.equal(m.positionLayers, 0);
+      await t.shot('05-G-cel');
+      await t.end();
+      m = await t.measure(); assert.equal(m.visible, false);
+      const after = await t.nav(); assert.equal(after.mode, false); assert.equal(after.routeUnchanged, true, 'trasa niezmieniona'); assert.equal(after.maxZoom, 19, 'zoom innych trybów przywrócony');
+      const st = await h.plannerState(t.page); assert.equal(st.preview, true); assert.equal(st.routeId, 'acc-1', 'powrót do podglądu tej samej trasy');
+      // C. Brak sygnału (pomiar sprzed 29 s, potem oczekiwanie)
+      await t.start();
+      await t.emit(P1[2], 8, 29000); await sleep(2600);
+      m = await t.measure(); assertPanel(m, view, 'C');
+      assert.equal(m.state, 'noSignal'); assert.match(m.status, /^Brak sygnału GPS · 3[0-3] s$/); assert.equal(m.time, '', 'C: bez prognozy czasu');
+      await t.shot('06-C-brak-sygnalu');
+      await t.end();
+      // E, F, luka: trasa „Parking i szlak”
+      await t.open('Parking i szlak', 'acc-gap');
+      await t.start();
+      await t.travel(P2drive, { to: 6 });
+      m = await t.measure(); assertPanel(m, view, 'E');
+      assert.equal(m.state, 'onRoute'); assert.equal(m.status, 'Na trasie · dystans niepełny'); assert.match(m.extra, /^\+ luka \d+ m$/); assert.equal(m.time, ''); assert.equal(m.dot, false);
+      await t.shot('07-E-luka-na-trasie');
+      await t.travel(P2drive, { from: 7 });
+      await t.travel(P2sketch, { from: 2, to: 5 });
+      m = await t.measure(); assertPanel(m, view, 'F');
+      assert.equal(m.state, 'sketch'); assert.equal(m.status, 'Szkic ręczny · orientacyjnie'); assert.equal(m.time, '');
+      await t.shot('08-F-szkic-reczny');
+      await t.travel(P2sketch, { from: 6 }); await t.travel(P2walk);
+      await t.travel(P2gap, { to: 5 });
+      m = await t.measure(); assertPanel(m, view, 'luka');
+      assert.equal(m.state, 'gap'); assert.equal(m.status, 'Luka na trasie · dystans niepełny');
+      await t.shot('09-luka-w-luce');
+      await t.travel(P2gap, { from: 6 });
+      m = await t.measure(); assert.equal(m.state, 'arrived', 'cel po luce (pieszo)');
+      await t.end();
+      // Odmowa dostępu
+      await t.f().evaluate(() => { window.__geo.mode = 'deny'; });
+      await t.start(); await sleep(150);
+      m = await t.measure(); assertPanel(m, view, 'odmowa');
+      assert.equal(m.state, 'denied'); assert.equal(m.status, 'Brak dostępu do lokalizacji'); assert.equal(m.watchers, 0);
+      assert.doesNotMatch(m.status + m.distance, /wyłącz/i);
+      await t.shot('10-odmowa-dostepu');
+      await t.end();
+      await t.context.close();
+    });
+  }
+
+  // ===================== B. Blokady podczas nawigacji =====================
+  await check('blokady: edycja, usuwanie, kliknięcia w mapę, otwarcie innej trasy, lokalizacja jednorazowa', async () => {
+    const t = await setup(VIEWS[0]);
+    await t.open('Konto Gnesta', 'acc-1');
+    const before = await h.plannerState(t.page);
+    await t.start(); await t.travel(P1, { to: 3 });
+    const res = await t.f().evaluate(() => {
+      document.getElementById('toggle-trip-editor').click();
+      document.getElementById('quick-remove-account').click();
+      document.getElementById('quick-delete-route').click();
+      document.getElementById('nt-plan-locate-btn').click();
+      const opened = window.NTPlannerOpenRoute({ source: 'account', routeId: 'acc-gap', owner: null });
+      return { opened, editing: !document.getElementById('trip-edit-section').hidden, dialogs: [...document.querySelectorAll('dialog[open]')].map((d) => d.id), get: window.__geo.calls.get };
+    });
+    assert.equal(res.opened, false); assert.equal(res.editing, false); assert.deepEqual(res.dialogs, []); assert.equal(res.get, 0, 'bez drugiego odczytu GPS');
+    const box = await t.page.locator('#nt-integrated-route-iframe').boundingBox();
+    for (let i = 0; i < 3; i++) { await t.page.mouse.click(box.x + 80 + i * 40, box.y + 300 + i * 30); await sleep(500); }
+    await t.page.mouse.dblclick(box.x + 200, box.y + 420); await sleep(500);
+    const st = await h.plannerState(t.page);
+    assert.equal(st.waypoints, before.waypoints, 'punkty trasy bez zmian'); assert.equal(st.preview, true); assert.equal(st.routeId, 'acc-1');
+    assert.equal(await t.page.evaluate(() => window.__ntFake.deletes.length), 0, 'bez usuwania z konta');
+    assert.equal((await t.nav()).routeUnchanged, true);
+    await t.end();
+    await t.expand(); await sleep(400);
+    const bar = await t.f().evaluate(() => { const b = document.getElementById('nt-route-remove-bar'); for (let p = b; p; p = p.parentElement) if (getComputedStyle(p).display === 'none') return false; return !b.hidden && b.getBoundingClientRect().height > 0; });
+    assert.equal(bar, true, 'UI24-6B.1: pasek usuwania po powrocie do podglądu');
+    await t.context.close();
+  });
+
+  // ===================== C. Zakończenia =====================
+  await check('zakończenia: zamknięcie planera, zmiana konta, wylogowanie, pagehide (+ powrót z pamięci przeglądarki), ponowne otwarcie', async () => {
+    const t = await setup(VIEWS[0]);
+    const step = (x) => console.log('  · ' + x);
+    const released = () => t.f().evaluate(() => ({ w: window.__geo.watchers.size, wake: window.__wake.sentinels.every((s) => s.released), nav: window.NTPlannerNavState(), layers: document.querySelectorAll('.nt-nav-position').length }));
+    step('zamknięcie planer'); // zamknięcie planera
+    await t.open('Konto Gnesta', 'acc-1'); await t.start(); await t.travel(P1, { to: 3 });
+    await t.page.click('#nt-close-planner-btn'); await sleep(200);
+    let r = await released();
+    assert.equal(r.w, 0); assert.equal(r.wake, true); assert.equal(r.nav.mode, false); assert.equal(r.nav.ticking, false); assert.equal(r.layers, 0);
+    assert.equal(await t.page.evaluate(() => document.getElementById('nt-integrated-route-overlay').hidden), true, 'planer zamknięty');
+    step('ponowne otwarcie'); // ponowne otwarcie
+    await t.open('Konto Gnesta', 'acc-1'); await t.start(); await t.travel(P1, { to: 2 });
+    let m = await t.measure(); assert.equal(m.state, 'onRoute', 'ponowne otwarcie: nowa sesja działa');
+    step('zmiana konta'); // zmiana konta
+    await h.switchDirect(t.page, B); await sleep(200);
+    r = await released(); assert.equal(r.w, 0); assert.equal(r.nav.mode, false); assert.equal(r.layers, 0);
+    let st = await h.plannerState(t.page); assert.notEqual(st.routeId, 'acc-1', 'trasa poprzedniego konta zamknięta');
+    step('wylogowanie'); // wylogowanie (trasa z konta A po ponownym zalogowaniu)
+    await h.signIn(t.page, A);
+    await t.open('Konto Gnesta', 'acc-1'); await t.start(); await t.travel(P1, { to: 2 });
+    await t.page.evaluate(() => { const w = document.getElementById('nt-integrated-route-iframe').contentWindow; window.__keep = { geo: w.__geo, wake: w.__wake }; });
+    await t.page.evaluate(() => window.__ntFake.signOutRemote()); await sleep(300);
+    // wylogowanie zamyka planer i usuwa ramkę (about:blank); sesja nawigacji zakończona wcześniej przez NTAccountRouteSessionChanged
+    const so = await t.page.evaluate(() => ({ w: window.__keep.geo.watchers.size, clear: window.__keep.geo.calls.clear, wake: window.__keep.wake.sentinels.every((x) => x.released),
+      overlay: document.getElementById('nt-integrated-route-overlay').hidden }));
+    assert.equal(so.w, 0, 'wylogowanie: obserwator GPS zatrzymany'); assert.ok(so.clear >= 1); assert.equal(so.wake, true); assert.equal(so.overlay, true);
+    step('pagehide + pagesh'); // pagehide + pageshow (persisted): bez wznowienia GPS, podgląd po weryfikacji konta i trasy
+    await h.signIn(t.page, A);
+    await t.open('Konto Gnesta', 'acc-1'); await t.start(); await t.travel(P1, { to: 2 });
+    const watchCalls = await t.f().evaluate(() => window.__geo.calls.watch);
+    await t.f().evaluate(() => { window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true })); });
+    r = await released(); assert.equal(r.w, 0); assert.equal(r.nav.mode, false);
+    await t.f().evaluate(() => { window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })); });
+    await sleep(200);
+    st = await h.plannerState(t.page); assert.equal(st.preview, true); assert.equal(st.routeId, 'acc-1', 'podgląd tej samej trasy');
+    assert.equal(await t.f().evaluate(() => window.__geo.calls.watch), watchCalls, 'bez automatycznego wznowienia GPS');
+    step('pagehide → usunięcie'); // pagehide → trasa usunięta z tej przeglądarki w tle → pageshow: trasa nie wraca, GPS nie wraca
+    assert.equal(await t.page.evaluate(() => window.NTPlannerLibraryEntry.openRoute({ source: 'device', routeId: 'dev-1' })), true);
+    await t.until((s) => s.routeId === 'dev-1' && s.preview === true, 'podgląd trasy lokalnej');
+    await t.start(); await t.travel(P1, { to: 2 });
+    const calls2 = await t.f().evaluate(() => window.__geo.calls.watch);
+    await t.f().evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true })));
+    await t.page.evaluate(() => { const k = window.NTLibraryData.ARCHIVE_KEYS[0], a = JSON.parse(localStorage.getItem(k)); a.items = a.items.filter((x) => !x || x.id !== 'dev-1'); localStorage.setItem(k, JSON.stringify(a)); });
+    await t.f().evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+    await sleep(200);
+    st = await h.plannerState(t.page); assert.notEqual(st.routeId, 'dev-1', 'trasa usunięta: nie wraca po przywróceniu');
+    assert.equal(await t.f().evaluate(() => window.__geo.calls.watch), calls2, 'bez wznowienia GPS');
+    await t.context.close();
+  });
+
+  // ===================== D. Prywatność i ruch sieciowy =====================
+  await check('prywatność: ruch sieciowy przed / w trakcie / po nawigacji, Referer kafli, brak zapisu pozycji', async () => {
+    const t = await setup(VIEWS[0]);
+    await t.open('Konto Gnesta', 'acc-1');
+    const storage = () => t.f().evaluate(() => JSON.stringify([Object.entries(localStorage).sort(), Object.entries(sessionStorage).sort()]));
+    await t.f().evaluate(() => { window.__writes = []; for (const k of ['setItem', 'removeItem', 'clear']) { const o = Storage.prototype[k]; Storage.prototype[k] = function () { window.__writes.push(k + ':' + arguments[0]); return o.apply(this, arguments); }; } });
+    const s0 = await storage(), p0 = await t.page.evaluate(() => window.storageSnapshot());
+    const T0 = Date.now(); await sleep(1500);
+    const T1 = Date.now();
+    await t.start(); await t.travel(P1, { to: 25 }); await sleep(1500);
+    const T2 = Date.now();
+    await t.end(); await sleep(1500);
+    const T3 = Date.now();
+    const phase = (a, b) => t.requests.filter((r) => r.t >= a && r.t < b);
+    const host = (u) => new URL(u).host;
+    const summary = { before: {}, during: {}, after: {} };
+    for (const [k, a, b] of [['before', T0, T1], ['during', T1, T2], ['after', T2, T3]]) for (const r of phase(a, b)) summary[k][host(r.url)] = (summary[k][host(r.url)] || 0) + 1;
+    console.log('  ruch sieciowy (liczba żądań wg hosta, bez współrzędnych): ' + JSON.stringify(summary));
+    const during = phase(T1, T2);
+    assert.ok(during.every((r) => host(r.url) === 'tile.openstreetmap.org'), 'w trakcie tylko kafle mapy: ' + JSON.stringify([...new Set(during.map((r) => host(r.url)))]));
+    assert.ok(phase(T2, T3).every((r) => host(r.url) === 'tile.openstreetmap.org'), 'po zakończeniu tylko kafle');
+    const coordRe = /5\d\.\d{3,}|17\.\d{3,}/;
+    assert.ok(t.requests.every((r) => !coordRe.test(r.url + r.body)), 'brak współrzędnych w adresach i treści żądań');
+    const tiles = during.map((r) => r.url.match(/tile\.openstreetmap\.org\/(\d+)\//)).filter(Boolean).map((x) => +x[1]);
+    assert.ok(tiles.every((z) => z <= 16), 'kafle w nawigacji ≤ z16: ' + JSON.stringify([...new Set(tiles)]));
+    const refs = [...new Set(t.requests.filter((r) => host(r.url) === 'tile.openstreetmap.org').map((r) => r.referer))];
+    assert.deepEqual(refs, ['https://nordic.test/'], 'Referer kafli: tylko domena (zasady OSMF)');
+    assert.equal(await storage(), s0, 'pamięć przeglądarki planera bez zmian'); assert.equal(await t.page.evaluate(() => window.storageSnapshot()), p0, 'pamięć aplikacji bez zmian');
+    assert.deepEqual(await t.f().evaluate(() => window.__writes), [], 'zero zapisów do pamięci przeglądarki w trakcie nawigacji');
+    assert.deepEqual(h.foreign, [], 'brak połączeń poza aplikacją i kaflami');
+    await t.context.close();
+  });
+
+  // ===================== E. Prawdziwa geolokalizacja Chromium w ramce (allow="geolocation") =====================
+  await check('geolokalizacja Chromium w ramce planera: zgoda → pozycja; brak zgody → „Brak dostępu do lokalizacji”', async () => {
+    const t = await setup(VIEWS[0], { fake: false, grant: true });
+    await t.open('Konto Gnesta', 'acc-1'); await t.start();
+    const end = Date.now() + 8000; let m;
+    while (Date.now() < end) { m = await t.measure(); if (m.state === 'onRoute') break; await sleep(200); }
+    assert.equal(m.state, 'onRoute', 'pozycja z geolokalizacji Chromium: ' + m.state);
+    assert.equal(await t.page.evaluate(() => document.getElementById('nt-integrated-route-iframe').getAttribute('allow')), 'geolocation');
+    await t.end(); await t.context.close();
+    const d = await setup(VIEWS[0], { fake: false });
+    await d.open('Konto Gnesta', 'acc-1'); await d.start();
+    const end2 = Date.now() + 8000; let n;
+    while (Date.now() < end2) { n = await d.measure(); if (n.state === 'denied') break; await sleep(200); }
+    assert.equal(n.state, 'denied', 'bez zgody: ' + n.state);
+    await d.context.close();
+  });
+
+  // ===================== F. UI25-1.3 podczas nawigacji =====================
+  await check('UI25-1.3: blokada przewijania strony pod planerem i brak przewijania dokumentu planera w trybie nawigacji', async () => {
+    const t = await setup(VIEWS[0]);
+    await t.open('Konto Gnesta', 'acc-1'); await t.start(); await t.travel(P1, { to: 3 });
+    const p = await t.page.evaluate(() => ({ cls: document.documentElement.classList.contains('nt-planner-open'), max: document.scrollingElement.scrollHeight - innerHeight }));
+    assert.equal(p.cls, true); assert.ok(p.max <= 1, 'dokument główny bez zakresu przewijania: ' + p.max);
+    const q = await t.f().evaluate(() => ({ max: document.scrollingElement.scrollHeight - innerHeight, rails: [...document.querySelectorAll('.nt-rail')].filter((r) => r.offsetParent).length }));
+    assert.ok(q.max <= 1, 'dokument planera bez przewijania: ' + q.max); assert.equal(q.rails, 0, 'brak widocznych wskaźników C+ (panel planowania schowany)');
+    await t.end();
+    await t.context.close();
+  });
+
+
+  // ===================== E2.2.1 =====================
+  const MK_DRAFT_ROUTE = () => {
+    const M = window.NordicTripModel, I = window.NordicIntegratedTrip;
+    let t = M.renameTrip(M.emptyTrip(), 'Tylko szkic');
+    t = M.add(t, { lat: 59.3, lon: 17.5, name: 'Start', kind: 'start', mode: 'none' });
+    t = M.add(t, { lat: 59.31, lon: 17.52, name: 'Cel', kind: 'parking', mode: 'drive' });
+    return { id: 'acc-draft', name: 'Tylko szkic', versionBase: 'acc-draft', versionNumber: 1, createdAt: '2026-12-01T10:00:00.000Z', updatedAt: '2026-12-01T10:00:00.000Z', data: I.pack(t, {}), manualGaps: [] };
+  };
+  const center = (t) => t.f().evaluate(() => window.NTPlannerViewport.read());
+  const far = (a, b) => Math.hypot((a.lat - b.lat) * 111320, (a.lon - b.lon) * 111320 * 0.51);
+
+  await check('E2.2.1 planer: spóźniona jednorazowa lokalizacja nie przesuwa mapy i nie otwiera panelu (w trakcie, po końcu i po ponownym starcie)', async () => {
+    const t = await setup(VIEWS[0]);
+    await t.open('Konto Gnesta', 'acc-1');
+    const req = () => t.f().evaluate(() => { window.__geo.deferGet = true; document.getElementById('nt-plan-locate-btn').click(); return window.__geo.pending.length; });
+    const searchOpen = () => t.f().evaluate(() => !document.getElementById('nt-plan-search-box').hidden || !document.getElementById('nt-plan-search-status').hidden);
+    // 1. żądanie przed startem → odpowiedź (sukces) w trakcie nawigacji
+    assert.equal(await req(), 1);
+    await t.start(); await t.travel(P1, { to: 4 });
+    const c1 = await center(t);
+    assert.equal(await t.f().evaluate(() => window.__geoResolve('ok', 59.6, 18.3)), 1);
+    await sleep(300);
+    const c2 = await center(t);
+    assert.ok(far(c1, c2) < 1, 'mapa nie przesunięta przez stary odczyt (' + far(c1, c2).toFixed(1) + ' m)');
+    assert.ok(far(c2, { lat: 59.6, lon: 18.3 }) > 10000);
+    let m = await t.measure(); assert.equal(m.recenter, false, 'bez stanu D'); assert.equal(m.state, 'onRoute');
+    assert.equal(await searchOpen(), false);
+    await t.end();
+    // 2. żądanie przed startem → start → koniec → ponowny start → odpowiedź (błąd) w drugiej sesji
+    assert.equal(await req(), 1);
+    await t.start(); await t.travel(P1, { to: 2 }); await t.end();
+    await t.start(); await t.travel(P1, { to: 2 });
+    assert.equal(await t.f().evaluate(() => window.__geoResolve('err')), 1); await sleep(200);
+    assert.equal(await searchOpen(), false, 'błąd starego żądania nie otwiera panelu wyszukiwania');
+    await t.end();
+    // 3. żądanie przed startem → start → koniec → odpowiedź (sukces) po zakończeniu: także ignorowana
+    assert.equal(await req(), 1);
+    await t.start(); await t.travel(P1, { to: 2 }); await t.end(); await sleep(200);
+    const c3 = await center(t);
+    await t.f().evaluate(() => window.__geoResolve('ok', 59.6, 18.3)); await sleep(300);
+    assert.ok(far(c3, await center(t)) < 1, 'po zakończeniu stary odczyt nadal ignorowany');
+    // 4. kontrola: bez nawigacji jednorazowa lokalizacja działa jak dotąd
+    assert.equal(await req(), 1);
+    await t.f().evaluate(() => window.__geoResolve('ok', 59.6, 18.3)); await sleep(400);
+    assert.ok(far(await center(t), { lat: 59.6, lon: 18.3 }) < 50, 'bez nawigacji mapa centruje się na lokalizacji');
+    await t.context.close();
+  });
+
+  await check('E2.2.1 mapa główna: spóźniona jednorazowa lokalizacja nie przesuwa mapy, nie rysuje pozycji i nie odsłania mapy', async () => {
+    const t = await setup(VIEWS[0]);
+    await t.page.evaluate(FAKE_DEVICE, true);
+    const main = () => t.page.evaluate(() => ({ c: window.NTMainViewport.read(), status: document.getElementById('map-action-status').textContent,
+      circles: document.querySelectorAll('#map path.leaflet-interactive, #map .leaflet-overlay-pane path').length }));
+    const req = () => t.page.evaluate(() => { window.__geo.deferGet = true; document.getElementById('nt-main-locate-btn').click(); return window.__geo.pending.length; });
+    // w trakcie nawigacji
+    assert.equal(await req(), 1);
+    const before = await main();
+    await t.open('Konto Gnesta', 'acc-1'); await t.start(); await t.travel(P1, { to: 3 });
+    assert.equal(await t.page.evaluate(() => window.__geoResolve('ok', 59.6, 18.3)), 1); await sleep(300);
+    let after = await main();
+    assert.ok(far(before.c, after.c) < 1, 'mapa główna nie przesunięta'); assert.equal(after.circles, before.circles, 'bez warstwy pozycji');
+    assert.doesNotMatch(after.status, /Twoja lokalizacja została pokazana/);
+    // po zakończeniu i ponownym starcie (błąd)
+    await t.end();
+    await t.page.evaluate(() => { window.__geo.deferGet = true; document.getElementById('nt-main-locate-btn').click(); });
+    await t.start(); await t.end(); await t.start(); await t.travel(P1, { to: 2 });
+    await t.page.evaluate(() => window.__geoResolve('err')); await sleep(200);
+    assert.doesNotMatch(await t.page.evaluate(() => document.getElementById('map-action-status').textContent), /Nie udało się odczytać/);
+    await t.end();
+    // kontrola: bez nawigacji działa jak dotąd
+    await t.page.click('#nt-close-planner-btn'); await sleep(200);
+    assert.equal(await req(), 1);
+    await t.page.evaluate(() => window.__geoResolve('ok', 59.6, 18.3)); await sleep(300);
+    after = await main();
+    assert.match(after.status, /Twoja lokalizacja została pokazana/); assert.ok(far(after.c, { lat: 59.6, lon: 18.3 }) < 50);
+    await t.context.close();
+  });
+
+  for (const view of [VIEWS[0], VIEWS[2]]) {
+    await check('E2.2.1 ' + view.name + ': ręczny zoom włącza stan D; centrowanie i programowy zoom nie', async () => {
+      const t = await setup(view);
+      await t.open('Konto Gnesta', 'acc-1');
+      // start z zoomu powyżej limitu (18): programowe zejście do 16 bez stanu D
+      await t.f().evaluate(() => { const v = window.NTPlannerViewport.read(); window.NTPlannerViewport.apply({ ...v, zoom: 18 }); });
+      await t.start(); await t.travel(P1, { to: 6 });
+      let m = await t.measure(); assert.equal(m.recenter, false, 'programowy limit zoomu i centrowanie bez stanu D');
+      assert.equal(await t.f().evaluate(() => window.NTPlannerViewport.read().zoom), 16);
+      // przycisk „−”
+      await t.f().click('.leaflet-control-zoom-out'); await sleep(450);
+      m = await t.measure(); assert.equal(m.recenter, true, 'ręczny zoom (przycisk) → „Wróć do pozycji”'); assert.equal(m.state, 'onRoute', 'nawigacja działa');
+      await t.travel(P1, { from: 7, to: 9 });
+      m = await t.measure(); assert.equal(m.recenter, true, 'kolejne odczyty nie kasują stanu D');
+      await t.f().click('#nt-nav-recenter'); await sleep(200);
+      m = await t.measure(); assert.equal(m.recenter, false);
+      await t.travel(P1, { from: 10, to: 14 });
+      m = await t.measure(); assert.equal(m.recenter, false, 'centrowanie po powrocie bez stanu D');
+      // kółko myszy / gest
+      const box = await t.page.locator('#nt-integrated-route-iframe').boundingBox();
+      await t.page.mouse.move(box.x + box.width / 2, box.y + box.height * 0.4);
+      await t.page.mouse.wheel(0, 400); await sleep(600);
+      m = await t.measure(); assert.equal(m.recenter, true, 'ręczny zoom (kółko) → „Wróć do pozycji”');
+      await t.end();
+      assert.equal((await t.nav()).maxZoom, 19);
+      await t.context.close();
+    });
+  }
+
+  await check('E2.2.1: „Nawiguj” tylko z odcinkiem routed; trasa z samymi szkicami/lukami nie uruchamia GPS; częściowa działa', async () => {
+    const t = await setup(VIEWS[0]);
+    await t.page.evaluate(({ a, src }) => { const mk = new Function('return (' + src + ')()'); window.__ntFake.routes[a].push(mk()); }, { a: A.id, src: MK_DRAFT_ROUTE.toString() });
+    await t.open('Tylko szkic', 'acc-draft'); await t.expand(); await sleep(400);
+    const d = await t.f().evaluate(() => ({ row: document.getElementById('nt-nav-start-row').hidden, btn: document.getElementById('nt-nav-start').hidden }));
+    assert.deepEqual(d, { row: true, btn: true }, '„Nawiguj” ukryty dla trasy bez wyznaczonego odcinka');
+    await t.f().evaluate(() => document.getElementById('nt-nav-start').click()); await sleep(200); // wymuszone kliknięcie ukrytego przycisku
+    const n = await t.f().evaluate(() => ({ watch: window.__geo.calls.watch, nav: window.NTPlannerNavState() }));
+    assert.equal(n.watch, 0, 'brak obserwatora GPS'); assert.equal(n.nav.mode, false); assert.equal(n.nav.phase, 'idle');
+    await t.open('Parking i szlak', 'acc-gap'); await t.expand(); await sleep(400);
+    assert.equal(await t.f().evaluate(() => !document.getElementById('nt-nav-start').hidden), true, 'trasa częściowa (routed + szkic + luka): „Nawiguj” dostępny');
+    await t.start();
+    assert.equal(await t.f().evaluate(() => window.__geo.calls.watch), 1);
+    await t.end();
+    await t.context.close();
+  });
+
+  assert.deepEqual(h.errors, [], 'błędy JavaScript: ' + JSON.stringify(h.errors));
+  console.log('PASS: bez błędów JavaScript i bez połączeń z prawdziwym Supabase'); passed++; total++;
+  console.log('NAV-01 E2.2 + E2.2.1: ' + passed + '/' + total + (passed === total ? ' PASS' : ' FAIL'));
+  if (passed !== total) process.exitCode = 1;
+  await browser.close();
+})();

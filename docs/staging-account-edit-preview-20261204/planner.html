@@ -543,7 +543,7 @@ body strong,body b{font-weight:600}
 body button strong,body button b{font-weight:500}
 body input,body select,body textarea{font-weight:400}
 </style>
-<link rel="stylesheet" href="../library-b4.3/nt-ui-surfaces.css?v=ui24-1">
+<link rel="stylesheet" href="../library-b4.3/nt-ui-surfaces.css?v=ui24-1"><link rel="stylesheet" href="./nav-ui.css?v=20261218-nav01-e2-2">
 </head>
 <body><svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true">
 <symbol id="nt-car" viewBox="0 0 64 64"><path fill="currentColor" fill-rule="evenodd" d="M4.9,18.9 L4.9,22.7 L9.7,23.2 L10.2,26.1 L9.2,28.4 L6.4,28.9 L4.5,30.3 L4.5,37.0 L14,37 L15.4,39.8 L18.2,39.8 L19.2,40.8 L18.7,43.2 L14.9,43.2 L13.5,41.7 L13,39.4 L4.5,39.4 L4,51.7 L4.5,54.5 L5.9,56 L12.1,56 L13.5,54.5 L14,47.4 L50,47.4 L50.5,54.5 L51.9,56 L57.6,56 L59.5,54.5 L59.5,39.4 L51,39.4 L50.5,42.2 L49.1,43.2 L45.8,43.2 L44.8,42.2 L44.8,40.8 L45.8,39.8 L48.6,39.8 L48.6,38.4 L50,37 L59.5,37 L59.5,30.3 L57.6,28.9 L54.8,28.4 L53.8,25.6 L54.3,23.2 L59.1,22.7 L59.1,18.9 L54.3,18.5 L53.4,21.3 L52.4,20.4 L50.5,10.4 L49.1,8.5 L46.7,7.6 L17.3,7.6 L14.9,8.5 L13.5,10.9 L11.6,19.9 L10.6,21.3 L9.7,20.8 L9.7,18.5 Z M47.7,26.5 L50,26.5 L51.5,27.5 L52.9,30.3 L52.4,32.2 L49.1,34.6 L46.2,33.7 L44.8,31.8 L45.3,28.4 Z M39.6,26.5 L41.5,27.5 L41.5,36.5 L40.5,37.5 L38.6,36.5 L38.6,27.5 Z M36.3,26.5 L38.2,27.5 L38.2,36.5 L37.2,37.5 L35.3,36.5 L35.3,28 Z M33.4,26.5 L34.8,27.5 L34.8,36.5 L33.9,37.5 L32.9,37.5 L32,36 L32.5,27.5 Z M30.1,26.5 L31.5,27.5 L31.5,36.5 L30.6,37.5 L28.7,36 L29.2,27.5 Z M27.3,26.5 L28.7,27.5 L28.7,36.5 L27.7,37.5 L25.8,36.5 L26.3,27.5 Z M23.5,26.5 L25.4,27.5 L25.4,36.5 L24.4,37.5 L22.5,36.5 L22.5,27.5 Z M14,26.5 L17.3,27 L19.2,29.4 L18.7,32.7 L16.3,34.6 L13.5,34.1 L11.1,30.8 L12.1,28 Z M13,20.8 L14.9,12.8 L16.3,10.9 L47.7,10.9 L49.1,12.8 L51,21.8 L13.5,22.3 Z"/></symbol>
@@ -634,7 +634,7 @@ body input,body select,body textarea{font-weight:400}
 <button id="sheet-handle" type="button" class="sheet-handle" aria-controls="nt-sheet-scroll" aria-expanded="false" aria-label="Rozwiń narzędzia"><span class="sheet-grip" aria-hidden="true"></span><span id="sheet-chevron" class="sheet-chevron" aria-hidden="true">⌃</span></button><button id="sheet-close-all" type="button" aria-label="Schowaj panel planowania" title="Schowaj panel planowania">×</button>
 </div><div id="nt-sheet-scroll"><div class="sheet-chrome">
 <div class="sheet-heading"><strong id="sheet-mode-title">Planowanie trasy</strong><span id="nt-current-route-name" hidden></span><span id="sheet-prompt" role="status" aria-live="polite">Wybierz Samochód lub Pieszo.</span></div>
-<div id="route-modes" class="stage-buttons" role="group" aria-label="Rodzaj planowanej trasy"><button id="add-drive-stage" type="button" class="secondary" aria-pressed="false" aria-label="Narzędzia trasy samochodowej" title="Trasa samochodowa"><svg class="ui-icon" aria-hidden="true"><use href="#nt-car"/></svg><span>Samochód</span></button><button id="add-walk-stage" type="button" class="secondary" aria-pressed="false" aria-label="Narzędzia trasy pieszej" title="Trasa piesza"><svg class="ui-icon" aria-hidden="true"><use href="#nt-walker"/></svg><span>Pieszo</span></button></div><div class="quick-actions" role="group" aria-label="Podstawowe narzędzia etapu"><button type="button" id="quick-start" class="secondary">Start</button><button type="button" id="quick-point" class="secondary">Punkt<br>pośredni</button><button type="button" id="quick-goal" class="secondary">Cel</button></div><div class="nt-quick-files" id="nt-context-files" hidden role="group" aria-label="Zapis, edycja i eksport"><button type="button" id="quick-done"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 3h13l4 4v14H3V3zM7 3v7h10V3M7 21v-7h10v7"/></svg><span>Zapisz</span></button><button id="toggle-trip-editor" type="button" class="edit-primary" aria-controls="trip-edit-section" aria-expanded="false" disabled><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m15 5 4 4M4 20l1-5L16 4l4 4L9 19Z"/></svg><span>Edycja</span></button><button type="button" id="quick-export" class="secondary"><svg class="ui-icon" aria-hidden="true"><use href="#nt-download"/></svg><span>Eksport</span></button></div>
+<div id="route-modes" class="stage-buttons" role="group" aria-label="Rodzaj planowanej trasy"><button id="add-drive-stage" type="button" class="secondary" aria-pressed="false" aria-label="Narzędzia trasy samochodowej" title="Trasa samochodowa"><svg class="ui-icon" aria-hidden="true"><use href="#nt-car"/></svg><span>Samochód</span></button><button id="add-walk-stage" type="button" class="secondary" aria-pressed="false" aria-label="Narzędzia trasy pieszej" title="Trasa piesza"><svg class="ui-icon" aria-hidden="true"><use href="#nt-walker"/></svg><span>Pieszo</span></button></div><div class="quick-actions" role="group" aria-label="Podstawowe narzędzia etapu"><button type="button" id="quick-start" class="secondary">Start</button><button type="button" id="quick-point" class="secondary">Punkt<br>pośredni</button><button type="button" id="quick-goal" class="secondary">Cel</button></div><div id="nt-nav-start-row" hidden><button type="button" id="nt-nav-start" aria-describedby="nt-nav-privacy" hidden><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8 19.5 21 12 16.8 4.5 21Z"/></svg><span>Nawiguj</span></button><p id="nt-nav-privacy" hidden>OpenStreetMap widzi przybliżony obszar wyświetlanej mapy.</p></div><div class="nt-quick-files" id="nt-context-files" hidden role="group" aria-label="Zapis, edycja i eksport"><button type="button" id="quick-done"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 3h13l4 4v14H3V3zM7 3v7h10V3M7 21v-7h10v7"/></svg><span>Zapisz</span></button><button id="toggle-trip-editor" type="button" class="edit-primary" aria-controls="trip-edit-section" aria-expanded="false" disabled><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m15 5 4 4M4 20l1-5L16 4l4 4L9 19Z"/></svg><span>Edycja</span></button><button type="button" id="quick-export" class="secondary"><svg class="ui-icon" aria-hidden="true"><use href="#nt-download"/></svg><span>Eksport</span></button></div>
 <div class="quick-history" id="nt-context-history" hidden role="group" aria-label="Historia i nowa trasa"><button id="quick-undo" type="button" class="secondary" aria-label="Cofnij" title="Cofnij"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5 3 11l6 6M3 11h10a7 7 0 0 1 7 7"/></svg>Cofnij</button><button id="quick-redo" type="button" class="secondary" aria-label="Ponów" title="Ponów"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 6 6-6 6M21 11H11a7 7 0 0 0-7 7"/></svg>Ponów</button><button id="quick-new-trip" type="button" class="secondary">＋ Nowa trasa</button></div>
 <button id="quick-parking-action" type="button" class="secondary" hidden></button>
 <div id="quick-return-tools" hidden><label for="quick-return-target">Lub wybierz miejsce powrotu (od razu doda cel)</label><select id="quick-return-target" aria-label="Miejsce powrotu"></select></div>
@@ -682,7 +682,7 @@ body input,body select,body textarea{font-weight:400}
 <script src="../staging-trips/route-model.js"></script>
 <script src="../staging-trips/routing-core.js"></script>
 <script src="../staging-trips-integrated/integration-model.js"></script>
-<script src="../staging-trips-integrated/marker-groups.js"></script><script src="../staging-road-access-audit-20261124/road-access-core.js?v=local-access2"></script><script src="./planner-road-audit.js?v=2"></script><script src="./detour-audit.js?v=1940247e"></script>
+<script src="../staging-trips-integrated/marker-groups.js"></script><script src="../staging-road-access-audit-20261124/road-access-core.js?v=local-access2"></script><script src="./planner-road-audit.js?v=2"></script><script src="./detour-audit.js?v=1940247e"></script><script src="./nav-core.js?v=20261218-nav01-e2-2"></script><script src="./nav-texts.js?v=20261218-nav01-e2-2"></script><script src="./nav-ui.js?v=20261218-nav01-e2-2"></script>
 <script>
 'use strict';
 (()=>{
@@ -881,6 +881,7 @@ function updateQuick(){
  const prompt=preview?'Aby zmienić trasę, wybierz Edytuj.':busy?'Obliczanie trasy…':activeGapDraft?'Uzupełnij brakujący fragment.':selected?'Edytuj wybrany punkt.':picking?(pendingKind==='insert'?'Wskaż punkt pośredni na mapie.':pendingKind==='start'?'Wskaż punkt początkowy na mapie.':pendingKind==='finish'?'Wskaż cel na mapie.':pendingKind==='stop'&&trip.waypoints.length>1?'Dodaj kolejny punkt lub wybierz Cel.':'Wskaż miejsce na mapie.'):editing?'Wybierz Punkt pośredni lub edytuj istniejący punkt.':complete?(gaps?'Sprawdź brakujące fragmenty trasy.':done?'Trasa gotowa.':'Trasa pozostaje szkicem.'):!activeMode?'Wybierz Samochód lub Pieszo.':!hasPoints?'Wybierz Start.':'Wybierz Punkt pośredni lub Cel.';
  if(el('sheet-prompt').textContent!==prompt)el('sheet-prompt').textContent=prompt;
  el('nt-context-files').hidden=!preview&&!complete&&!editing;
+ updateNavButton(); // NAV-01 E2.2
  el('nt-context-history').hidden=!hasPoints&&!history.length&&!redoHistory.length;
  const routeName=el('nt-current-route-name');
  routeName.hidden=!hasPoints;
@@ -1945,6 +1946,7 @@ el('edit-close-save').addEventListener('click',async()=>{
  finally{if(!accountSaving&&!el('save-dialog').open&&!el('account-conflict-dialog').open)closeEditAfterSave=false;}
 });
 el('toggle-trip-editor').addEventListener('click',()=>{
+ if(navActive())return; // NAV-01 E2.2: edycja zablokowana podczas nawigacji
  if(routeReadOnly()){beginPreviewEdit();return;}
  if(busy||!trip.waypoints.length)return;
  if(!el('trip-edit-section').hidden&&canReturnToPreview()){requestCloseEditing();return;}
@@ -2449,6 +2451,7 @@ function prepareRoute(item,expectedId){
 }
 // Blokady otwarcia z panelu (sprawdzane przed pobraniem, po pobraniu i tuż przed wczytaniem).
 function directOpenBlocked(){
+ if(navActive())return 'Zakończ nawigację, aby otworzyć inną trasę.'; // NAV-01 E2.2
  if(busy||accountSaving)return 'Poczekaj na zakończenie bieżącej operacji.';
  if(el('working-recovery-dialog').open)return 'Najpierw zdecyduj, co zrobić z niezapisaną wyprawą.';
  for(const id of ['route-removal','save-dialog','account-conflict-dialog','unsaved-exit-dialog','nt-insert-point-dialog','gap-sketch-close-dialog','edit-close-dialog'])if(el(id).open)return 'Najpierw zamknij otwarte okno planera.';
@@ -2526,6 +2529,7 @@ function askRemoval(account,title,info){
  return new Promise(resolve=>dialog.addEventListener('close',()=>resolve(dialog.returnValue==='yes'),{once:true}));
 }
 el('quick-remove-account').addEventListener('click',async()=>{
+ if(navActive())return; // NAV-01 E2.2: usuwanie zablokowane podczas nawigacji
  if(busy||accountSaving||!accountRouteOwner||!currentRouteId||!accountRevision||activeGapDraft)return;
  // UI24-6B: dostępne w podglądzie i w edycji. Usuwana jest wersja z konta o revision otwartej trasy
  // (zmiana na innym urządzeniu = konflikt, nic nie zostaje usunięte). Anulowanie zachowuje wszystkie zmiany.
@@ -2552,6 +2556,7 @@ el('quick-remove-account').addEventListener('click',async()=>{
  finally{setBusy(false);}
 });
 async function clearCurrentRoute(){
+ if(navActive())return; // NAV-01 E2.2
  if(busy||accountSaving||!(isCompleteRoute()||currentRouteId)||activeGapDraft)return;
  const id=currentRouteId,epoch=accountEpoch,before=planFingerprint();
  let info=id?'„'+trip.name+'”\n\nTrasa pozostanie zapisana w Twojej bibliotece.':'Ta trasa nie została jeszcze zapisana.';
@@ -2774,6 +2779,7 @@ window.NTPlannerRouteState=function(){
 };
 window.NTAccountRouteSessionChanged=function(owner){
  accountLibraryRequest++;directOpenRequest++;
+ if(navActive())NAV.ctrl.stop(owner?'accountChanged':'signedOut'); // NAV-01 E2.2: zmiana konta / wylogowanie
  saveGeneration++;
  if(saveOwner&&owner!==saveOwner){saveOwner=null;exitAfterSave=false;el('save-dialog').close();}
  el('nt-account-routes-list').replaceChildren();el('nt-account-routes').hidden=true;el('nt-account-routes-count').textContent='…';setTripsSection(null);
@@ -3426,6 +3432,7 @@ try{
   function readOsmVisibility(){return Object.fromEntries(Object.entries(osmChecks).map(([kind,input])=>[kind,input.checked]));}
 
 function preparePlannerClose(){
+ if(navActive())NAV.ctrl.stop('plannerClosed'); // NAV-01 E2.2: zamknięcie planera kończy nawigację (GPS, timery, Wake Lock)
  if(busy){showToast('Trwa obliczanie. Zakończ obliczenia przed zamknięciem planera.',true);return false;}
  if(el('route-removal').open||el('nt-insert-point-dialog').open||el('working-recovery-dialog').open||el('unsaved-exit-dialog').open||el('save-dialog').open||el('gap-sketch-close-dialog').open||el('account-conflict-dialog').open||el('edit-close-dialog').open)return false;
  let dirty=!!selected;
@@ -3463,6 +3470,147 @@ el('unsaved-exit-save').addEventListener('click',()=>{
  pick(false);exitAfterSave=true;saveCurrent();
 });
 if(window.parent===window)el('nt-planner-return').addEventListener('click',event=>{event.preventDefault();requestPlannerExit();});
+// ---------- NAV-01 E2.2: nawigacja po zapisanej trasie (z podglądu) ----------
+// Jedna sesja (nav-ui.js), pozycje tylko w pamięci, bez zapisu i bez zmian trasy. Zakończenia: „Zakończ”, cel (panel do „Zakończ”),
+// zamknięcie planera, zmiana konta, wylogowanie, pagehide. Po „Zakończ” powrót do podglądu tej samej trasy, gdy konto i trasa są ważne.
+var NAV=null;
+function navActive(){return !!(NAV&&NAV.ctrl&&NAV.ctrl.isActive());}
+function navAvailable(){return !!(map&&window.NordicNavUI&&window.NordicNavCore&&window.NordicNavTexts);}
+// E2.2.1: co najmniej jeden poprawnie wyznaczony odcinek (routed) z geometrią; same szkice/luki nie uruchamiają GPS.
+function navHasRoutedGeometry(){try{return segments().some(s=>s.status==='routed'&&Array.isArray(s.points)&&s.points.length>=2);}catch(_){return false;}}
+function navEligible(){return navAvailable()&&routeReadOnly()&&!!currentRouteId&&isCompleteRoute()&&navHasRoutedGeometry();}
+function updateNavButton(){
+ const btn=el('nt-nav-start'),hint=el('nt-nav-privacy');
+ if(!btn||!hint)return;
+ const show=navEligible()&&!navActive();
+ el('nt-nav-start-row').hidden=!show;btn.hidden=!show;hint.hidden=!show;
+ btn.disabled=busy||accountSaving||!!activeGapDraft;
+}
+// Odcisk zapisanej trasy (bez współrzędnych GPS): kontrola, że nawigacja niczego w trasie nie zmienia.
+function navRouteFingerprint(){try{return JSON.stringify([I.pack(trip,routes),packManualGapDrafts(),trip.name]);}catch(_){return '';}}
+function ensureNav(){
+ if(NAV)return NAV;
+ const U=window.NordicNavUI;
+ NAV={ctrl:null,panel:null,layer:null,maxZoom:null,firstFix:false,last:null,ref:null,owner:null,restoreCheck:false,fingerprint:'',programmatic:false};
+ NAV.panel=U.createPanel(document,document.body);
+ NAV.ctrl=U.createController({core:window.NordicNavCore,texts:window.NordicNavTexts,hooks:{
+  render:v=>{NAV.panel.render(v);document.documentElement.style.setProperty('--nt-nav-dock-h',NAV.panel.panel.offsetHeight+'px');},
+  position:navPosition,
+  ended:navEnded
+ }});
+ NAV.panel.end.addEventListener('click',()=>{if(NAV.ctrl.isActive())NAV.ctrl.stop('user');});
+ NAV.panel.recenter.addEventListener('click',()=>{
+  NAV.ctrl.recenter();
+  if(NAV.last)navView(()=>map.setView([NAV.last.lat,NAV.last.lon],window.NordicNavUI.followZoom(map.getZoom(),NAV.ctrl.config),{animate:false}));
+  NAV.panel.end.focus();
+ });
+ return NAV;
+}
+function navDrag(){if(navActive())NAV.ctrl.userMovedMap();}
+// E2.2.1: ręczna zmiana zoomu (przyciski, kółko, gest, klawiatura) = stan D; zmiany programowe (centrowanie, limit zoomu) nie.
+function navZoom(){if(navActive()&&!NAV.programmatic)NAV.ctrl.userMovedMap();}
+function navView(fn){NAV.programmatic=true;try{fn();}finally{NAV.programmatic=false;}}
+// E2.2.1: start i koniec sesji unieważniają oczekujące jednorazowe lokalizacje planera i mapy głównej.
+function navInvalidateLocate(){try{window.NTPlannerLocateInvalidate?.();}catch(_){}try{window.parent!==window&&window.parent.NTMainLocateInvalidate?.();}catch(_){}}
+// Podczas nawigacji mapa nie przyjmuje poleceń edycji (kliknięcia w mapę, znaczniki, menu kontekstowe).
+// Dozwolone: panel nawigacji, przybliżanie i przesuwanie mapy, przypisanie autorów.
+function navBlockMapEvent(event){
+ if(document.documentElement.dataset.ntNav!=='on')return;
+ const t=event.target;
+ if(!(t instanceof Element))return;
+ if(t.closest('#nt-nav-dock,.leaflet-control-zoom,.leaflet-control-attribution'))return;
+ event.stopImmediatePropagation();
+ if(event.type!=='keydown')event.preventDefault();
+}
+for(const type of ['click','dblclick','contextmenu'])document.addEventListener(type,navBlockMapEvent,true);
+function navPosition(p){
+ if(!NAV||!NAV.layer)return;
+ NAV.layer.clearLayers();
+ if(!p){NAV.last=null;return;}
+ NAV.last={lat:p.lat,lon:p.lon};
+ const at=[p.lat,p.lon];
+ L.circle(at,{radius:Math.max(5,p.accuracy||0),color:'#7fb2ff',weight:1,fillColor:'#2f80ed',fillOpacity:.12,interactive:false,className:'nt-nav-position'}).addTo(NAV.layer);
+ L.circleMarker(at,{radius:8,color:'#ffffff',weight:3,fillColor:'#2f80ed',fillOpacity:1,interactive:false,className:'nt-nav-position'}).addTo(NAV.layer);
+ if(!p.follow)return;
+ if(!NAV.firstFix){NAV.firstFix=true;navView(()=>map.setView(at,window.NordicNavUI.followZoom(NAV.ctrl.config.followStartZoom,NAV.ctrl.config),{animate:false}));}
+ else navView(()=>map.setView(at,window.NordicNavUI.followZoom(map.getZoom(),NAV.ctrl.config),{animate:false}));
+}
+function enterNavMode(){
+ cancelMapTap();closeOsmDetail();closeOsmSpiderfy();map.closePopup();
+ window.NTPlannerSearchBridge?.hidePanels?.();
+ el('save-toast').hidden=true;
+ document.documentElement.dataset.ntNav='on';
+ NAV.maxZoom=map.getMaxZoom();
+ // Limit zoomu tylko w trybie nawigacji (przywracany przy zakończeniu). Zejście z wyższego zoomu bez animacji,
+ // aby zdarzenie zoomstart było synchroniczne i oznaczone jako programowe (nie stan D).
+ navView(()=>{const max=NAV.ctrl.config.followMaxZoom;if(map.getZoom()>max)map.setView(map.getCenter(),max,{animate:false});map.setMaxZoom(max);});
+ NAV.layer=L.layerGroup().addTo(map);
+ map.on('dragstart',navDrag);map.on('zoomstart',navZoom);
+ navView(()=>map.invalidateSize({pan:false,animate:false}));
+ navInvalidateLocate();
+}
+function exitNavMode(){
+ if(!NAV)return;
+ map.off('dragstart',navDrag);map.off('zoomstart',navZoom);
+ navInvalidateLocate();
+ if(NAV.layer){NAV.layer.clearLayers();map.removeLayer(NAV.layer);NAV.layer=null;}
+ NAV.last=null;NAV.firstFix=false;
+ if(NAV.maxZoom!==null){map.setMaxZoom(NAV.maxZoom);NAV.maxZoom=null;}
+ NAV.panel.hide();
+ delete document.documentElement.dataset.ntNav;
+ document.documentElement.style.removeProperty('--nt-nav-dock-h');
+ map.invalidateSize({pan:false,animate:false});
+}
+function navRouteStillValid(ref){
+ if(!ref||currentRouteId!==ref.routeId||!routeReadOnly())return false;
+ try{if(!window.NTEmbeddedPlannerAllowed())return false;}catch(_){return false;}
+ if(ref.source==='account')return accountRouteOwner===ref.owner&&accountLibraryId()===ref.owner&&accountEpoch===ref.epoch;
+ try{return readArchive().items.some(x=>x&&x.id===ref.routeId);}catch(_){return false;}
+}
+function navEnded(reason,ref){
+ const wasRef=ref;
+ exitNavMode();
+ if(reason==='pagehide'){NAV.restoreCheck=true;updateQuick();return;}
+ if(reason==='user'){
+  if(navRouteStillValid(wasRef)){fit();updateQuick();el('nt-nav-start').focus();}
+  else{resetCurrentRoute();clearStatus();showToast('Trasa nie jest już dostępna. Nawigacja zakończona.',true);}
+  return;
+ }
+ updateQuick(); // zamknięcie planera, zmiana konta, wylogowanie: dalszą obsługę wykonuje dotychczasowa logika
+}
+function startNavigation(){
+ if(!navEligible()||navActive()||busy||accountSaving)return;
+ const blocked=directOpenBlocked();
+ if(blocked){showToast(blocked,true);return;}
+ ensureNav();
+ let input;
+ try{input={segments:segments(),manualGaps:packManualGapDrafts(),routes:dataSegments()};}
+ catch(_){showToast('Nie można rozpocząć nawigacji dla tej trasy.',true);return;}
+ const ref=Object.freeze({source:accountRouteOwner?'account':'device',routeId:currentRouteId,owner:accountRouteOwner,epoch:accountEpoch});
+ NAV.fingerprint=navRouteFingerprint();
+ enterNavMode();
+ const result=NAV.ctrl.start(input,ref);
+ if(!result.ok){exitNavMode();showToast(result.reason==='busy'?'Nawigacja już trwa.':'Nie można rozpocząć nawigacji dla tej trasy.',true);updateQuick();return;}
+ updateQuick();
+ NAV.panel.end.focus();
+}
+el('nt-nav-start').addEventListener('click',startNavigation);
+// Przywrócenie strony z pamięci przeglądarki (Safari): bez wznowienia GPS; weryfikacja konta i trasy, potem podgląd.
+window.addEventListener('pageshow',event=>{
+ if(!event.persisted||!NAV||!NAV.restoreCheck)return;
+ NAV.restoreCheck=false;
+ if(currentRouteId&&routeReadOnly()){
+  const ok=accountRouteOwner?accountLibraryId()===accountRouteOwner:(()=>{try{return readArchive().items.some(x=>x&&x.id===currentRouteId);}catch(_){return false;}})();
+  if(!ok){resetCurrentRoute();clearStatus();showToast('Trasa nie jest już dostępna.',true);}
+ }
+ updateQuick();
+});
+// Tylko do testów i audytu: stan techniczny nawigacji bez współrzędnych.
+window.NTPlannerNavState=function(){
+ const info=NAV?NAV.ctrl.info():{phase:'idle',watching:false,ticking:false,wake:'off',recenter:false,hasRef:false};
+ return Object.freeze({...info,mode:document.documentElement.dataset.ntNav==='on',maxZoom:map?map.getMaxZoom():null,
+  routeUnchanged:!NAV||!NAV.fingerprint||NAV.fingerprint===navRouteFingerprint(),layer:!!(NAV&&NAV.layer)});
+};
 refresh();fit();updateQuick();offerWorkingRecovery();
  // Local same-origin viewport bridge; no route edits, storage or routing requests.
  if(map&&window.parent!==window){
@@ -3507,12 +3655,21 @@ menuBtn.addEventListener('click',()=>toggle(menuBox,menuBtn));
 if(window.NTPlaceSearch){
   window.NTPlaceSearch.bind({form:searchBox,input:get('nt-plan-search-input'),status:get('nt-plan-search-status'),results:get('nt-plan-search-results'),local:()=> (window.NTPlannerSearchBridge?.getWaypoints?.()||[]).map(p=>({...p,detail:'Punkt wyprawy'})),onSelect:(coords,p)=>{hidePanels();window.NTPlannerSearchBridge?.centerSearch?.(coords,p);}});
  }else{searchBox.addEventListener('submit',event=>{event.preventDefault();get('nt-plan-search-status').hidden=false;get('nt-plan-search-status').textContent='Moduł wyszukiwania niedostępny. Odśwież stronę.';});}
+// NAV-01 E2.2.1: odpowiedź jednorazowej lokalizacji spóźniona względem startu/końca nawigacji (albo nowszego żądania)
+// jest ignorowana — nie przesuwa mapy i nie otwiera panelu wyszukiwania. Działa także po zakończeniu i ponownym starcie sesji.
+let planLocateToken=0;
+window.NTPlannerLocateInvalidate=function(){planLocateToken++;};
 get('nt-plan-locate-btn').addEventListener('click',()=>{
+ if(document.documentElement.dataset.ntNav==='on')return; // NAV-01 E2.2: jednorazowa lokalizacja wyłączona podczas nawigacji (jeden obserwator GPS)
  if(!navigator.geolocation){get('nt-plan-search-status').hidden=false;get('nt-plan-search-status').textContent='Lokalizacja nie jest dostępna.';toggle(searchBox,searchBtn);return;}
+ const locateToken=++planLocateToken;
+ const live=()=>locateToken===planLocateToken&&document.documentElement.dataset.ntNav!=='on';
  navigator.geolocation.getCurrentPosition(pos=>{
+   if(!live())return;
    const coords=[pos.coords.latitude,pos.coords.longitude];
    window.NTPlannerSearchBridge?.center?.(coords);
  },()=>{
+   if(!live())return;
    toggle(searchBox,searchBtn);
    get('nt-plan-search-status').hidden=false;get('nt-plan-search-status').textContent='Nie udało się odczytać lokalizacji. Sprawdź uprawnienia telefonu.';
  },{enableHighAccuracy:false,timeout:12000,maximumAge:60000});

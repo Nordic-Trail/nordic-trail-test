@@ -418,6 +418,9 @@
     distanceFromRoute:st.distance,
     mode,pieceKind:piece?piece.kind:null,
     offRouteCount:st.exceed,lastRejected:st.lastRejected,accuracy:st.accuracy,
+    // NAV-01 E2.1: czas pomiaru (timestamp GPS, ms) ostatniego ZAAKCEPTOWANEGO odczytu; null przed pierwszym.
+    // Tylko do odczytu, bez wpływu na dopasowanie. Służy do licznika „Brak sygnału GPS · 40 s”.
+    lastFixTimestamp:st.lastFix?st.lastFix.timestamp:null,
     matched:st.matched?{...st.matched}:null
    });
   }

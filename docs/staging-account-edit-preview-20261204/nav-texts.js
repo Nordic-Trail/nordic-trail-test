@@ -1,4 +1,4 @@
-/* NORDIC TRAIL — NAV-01 / E1: teksty panelu nawigacji, oddzielone od logiki (nav-core.js).
+/* NORDIC TRAIL — NAV-01 / E1 + E2.1: teksty panelu nawigacji, oddzielone od logiki (nav-core.js).
  * Zasada słownictwa: bez określeń kojarzonych z obserwowaniem użytkownika; zakończenie = „Nawigacja zakończona”.
  * Bez DOM, bez sieci, bez pamięci przeglądarki.
  */
@@ -78,5 +78,98 @@
    fromRoute:snapshot.status==='offRoute'&&Number.isFinite(snapshot.distanceFromRoute)?formatDistance(snapshot.distanceFromRoute):''
   });
  }
- return Object.freeze({STATES,LABELS,formatDistance,formatRemaining,formatDuration,formatProgress,describe});
+ /* ---------- NAV-01 E2.1: teksty zatwierdzonego panelu (wizualizacja 390 × 844) ----------
+  * Dodatek: describe() powyżej pozostaje bez zmian (kontrakt E1.3 i jego testy).
+  * Panel ma dwa wiersze: [dystans  czas] oraz [status]. Bez dodatkowych wartości.
+  * Decyzje właściciela (18.12): czas „~18 min”; luka „12,4 km + luka 340 m”; cel „Dotarłeś do celu · Nawigacja zakończona”;
+  * licznik braku sygnału z czasu ostatniego zaakceptowanego pomiaru (snapshot.lastFixTimestamp).
+  */
+ const PANEL=Object.freeze({
+  onRoute:'Na trasie',offRoute:'Poza trasą',noSignal:'Brak sygnału GPS',waiting:'Czekam na pierwszą pozycję',
+  denied:'Brak dostępu do lokalizacji',unavailable:'Lokalizacja niedostępna',
+  gap:'Luka na trasie',incomplete:'dystans niepełny',sketch:'Szkic ręczny',approx:'orientacyjnie',
+  arrivedTitle:'Dotarłeś do celu',arrivedStatus:'Nawigacja zakończona',
+  gapJoin:'luka',direct:'w linii prostej',
+  end:'Zakończ',endAria:'Zakończ nawigację',start:'Nawiguj',recenter:'Wróć do pozycji',recenterTitle:'Mapa przesunięta'
+ });
+ // Informacja o kaflach mapy (prywatność). E2.2: jedna linia pod przyciskiem „Nawiguj”, bez dodatkowego okna (decyzja 18.12).
+ const PRIVACY=Object.freeze({
+  tiles:'OpenStreetMap widzi przybliżony obszar wyświetlanej mapy.'
+ });
+ // „~18 min” · „~1 h 05 min” · „< 1 min” (czas zawsze orientacyjny).
+ function formatApprox(seconds){
+  const t=formatDuration(seconds);
+  return t==='—'||t.startsWith('<')?t:'~'+t;
+ }
+ // Wiek ostatniego pomiaru: „40 s” · „2 min” · „1 h 05 min”.
+ function formatAge(ms){
+  if(typeof ms!=='number'||!Number.isFinite(ms)||ms<0)return '';
+  const s=Math.floor(ms/1000);
+  if(s<60)return s+' s';
+  return s<3600?Math.floor(s/60)+' min':formatDuration(s);
+ }
+ // Dystans w panelu: jak formatRemaining, ale 10–100 km z jednym miejscem po przecinku („12,4 km” jak w wizualizacji).
+ function formatPanelDistance(meters){
+  if(typeof meters==='number'&&Number.isFinite(meters)&&meters>=9950&&meters<99950)return num(Math.round(meters/100)/10,1)+' km';
+  return formatRemaining(meters,false);
+ }
+ // Dystans z luką: znane odcinki + „luka” (bez ponownego dodawania luki do remainingMeters).
+ function gapDistance(snap){
+  const route=snap.remainingRouteMeters,gap=snap.remainingGapMeters;
+  if(!(typeof gap==='number'&&Number.isFinite(gap)&&gap>0))return formatPanelDistance(snap.remainingMeters);
+  const g=PANEL.gapJoin+' '+formatPanelDistance(gap);
+  return typeof route==='number'&&Number.isFinite(route)&&route>=5?formatPanelDistance(route)+' + '+g:g;
+ }
+ /* panel(snapshot, ctx) → {state, distance, time, status, dot, showRecenter, end, endAria}
+  * ctx.phase: 'active' (domyślnie) | 'denied' | 'unavailable' — stan uprawnień/urządzenia z nav-ui;
+  * ctx.now: ms (licznik braku sygnału); ctx.recenter: true, gdy mapa przesunięta ręcznie.
+  */
+ function panel(snap,ctx){
+  ctx=ctx||{};
+  const out={state:'',distance:'',time:'',status:'',dot:false,showRecenter:!!ctx.recenter,
+   recenter:PANEL.recenter,end:PANEL.end,endAria:PANEL.endAria};
+  const done=()=>Object.freeze(out);
+  if(ctx.phase==='denied'||ctx.phase==='unavailable'){
+   out.state=ctx.phase;out.status=PANEL[ctx.phase];out.showRecenter=false;
+   if(snap&&typeof snap.remainingMeters==='number')out.distance=snap.distanceComplete===false?gapDistance(snap):formatPanelDistance(snap.remainingMeters);
+   return done();
+  }
+  if(!snap||typeof snap!=='object'){out.state='waiting';out.status=PANEL.waiting;return done();}
+  if(snap.status==='arrived'){
+   out.state='arrived';out.distance=PANEL.arrivedTitle;out.status=PANEL.arrivedStatus;out.showRecenter=false;
+   return done();
+  }
+  const complete=snap.distanceComplete!==false;
+  out.distance=complete?formatPanelDistance(snap.remainingMeters):gapDistance(snap);
+  if(snap.status==='noSignal'){
+   if(snap.signal==='waiting'||snap.lastFixTimestamp==null){out.state='waiting';out.status=PANEL.waiting;return done();}
+   out.state='noSignal';
+   const age=typeof ctx.now==='number'?formatAge(ctx.now-snap.lastFixTimestamp):'';
+   out.status=PANEL.noSignal+(age?' · '+age:''); // prognoza czasu ukryta
+   return done();
+  }
+  // Czas tylko przy pełnym dystansie (luka i szkic: bez prognozy, jak w wizualizacji E i F).
+  const timeAllowed=complete&&snap.status!=='sketch'&&snap.status!=='gap';
+  // Linia prosta tylko wtedy, gdy przeważa nad dystansem wzdłuż trasy (zejście daleko od trasy).
+  const along=(snap.remainingRouteMeters||0)+(snap.remainingGapMeters||0);
+  const directWins=complete&&snap.status==='offRoute'&&typeof snap.directMeters==='number'&&snap.directMeters>along+1;
+  if(directWins)out.time=PANEL.direct;
+  else if(timeAllowed)out.time=formatApprox(snap.remainingSeconds);
+  if(out.time==='—')out.time='';
+  switch(snap.status){
+   case 'offRoute':
+    out.state='offRoute';
+    out.status=PANEL.offRoute+(Number.isFinite(snap.distanceFromRoute)?' · '+formatDistance(snap.distanceFromRoute):'');
+    break;
+   case 'gap':out.state='gap';out.status=PANEL.gap+' · '+PANEL.incomplete;break;
+   case 'sketch':out.state='sketch';out.status=PANEL.sketch+' · '+PANEL.approx;break;
+   default:
+    out.state='onRoute';
+    if(complete){out.status=PANEL.onRoute;out.dot=true;}
+    else out.status=PANEL.onRoute+' · '+PANEL.incomplete;
+  }
+  return done();
+ }
+ return Object.freeze({STATES,LABELS,formatDistance,formatRemaining,formatDuration,formatProgress,describe,
+  PANEL,PRIVACY,formatApprox,formatAge,formatPanelDistance,panel});
 });
