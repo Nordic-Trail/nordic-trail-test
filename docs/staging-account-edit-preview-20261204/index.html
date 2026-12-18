@@ -298,6 +298,12 @@ html.nt-page-scroll-locked,body.nt-page-scroll-locked{overflow:hidden!important;
 #nt-open-planner-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px}
 #nt-open-planner-btn svg{width:22px;height:22px;flex:none}
 #nt-integrated-route-overlay[hidden]{display:none!important}
+/* UI25-1.3: przy otwartym planerze dokument główny nie może być dłuższy niż ekran.
+   Samsung Internet 27+ rysuje własny pasek przewijania (element przeglądarki, niezależny od CSS strony)
+   dla długiego dokumentu; body{overflow:hidden} go nie skraca, bo przenosi się na viewport.
+   Tu html przejmuje overflow, a body o wysokości ekranu przycina swoją treść: zakres przewijania = ekran. */
+html.nt-planner-open:not(.nt-diag-nolock){overflow:hidden!important;height:100%!important}
+html.nt-planner-open:not(.nt-diag-nolock) body{box-sizing:border-box!important;height:100%!important;overflow:hidden!important}
 #nt-integrated-route-overlay{position:fixed;inset:0;z-index:2500;display:flex;flex-direction:column;background:#101e16;color:#f4f6ec;overscroll-behavior:contain}
 /* Reference UI, 23 Nov 16:08: a floating "✕ Zamknij planer" pill on the map, no full-width header. */
 .nt-integrated-route-head{position:absolute;top:calc(12px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));z-index:2600;display:flex;align-items:center;gap:0;min-height:0;padding:0;background:transparent;border:0;box-shadow:none;pointer-events:none}
@@ -2443,7 +2449,7 @@ body:has(#nt-library-layer:not([hidden])) #workspace{visibility:hidden}
  'use strict';
  const open=document.getElementById('nt-open-planner-btn'),close=document.getElementById('nt-close-planner-btn');
  const overlay=document.getElementById('nt-integrated-route-overlay'),frame=document.getElementById('nt-integrated-route-iframe');
- let wasFocused=null,oldOverflow='',pendingView=null,pendingLibrary=null,pendingRoute=null;
+ let wasFocused=null,oldOverflow='',pendingView=null,pendingLibrary=null,pendingRoute=null,rootScrollX=0,rootScrollY=0;
  function plannerViewport(){try{return frame.contentWindow?.NTPlannerViewport||null;}catch(_){return null;}}
  function syncToPlanner(){
   if(overlay.hidden||!pendingView)return;
@@ -2482,7 +2488,9 @@ body:has(#nt-library-layer:not([hidden])) #workspace{visibility:hidden}
   if(!overlay.hidden){openPendingLibrary();return true;}
   wasFocused=document.activeElement;oldOverflow=document.body.style.overflow;
   pendingView=window.NTMainViewport?.read()||null;
+  rootScrollX=window.scrollX||0;rootScrollY=window.scrollY||document.scrollingElement?.scrollTop||0;
   overlay.hidden=false;document.body.style.overflow='hidden';open.setAttribute('aria-expanded','true');
+  document.documentElement.classList.add('nt-planner-open'); // UI25-1.3: zakres przewijania = ekran
   if(!frame.src||frame.src==='about:blank')frame.src=frame.dataset.src;
   else requestAnimationFrame(syncToPlanner);
   close.focus();return true;
@@ -2496,6 +2504,8 @@ body:has(#nt-library-layer:not([hidden])) #workspace{visibility:hidden}
   cancelPlannerOpen(); // zamknięcie planera unieważnia oczekujące otwarcie trasy
   overlay.hidden=true;open.setAttribute('aria-expanded','false');
   document.body.style.overflow=oldOverflow;
+  document.documentElement.classList.remove('nt-planner-open');
+  window.scrollTo({left:rootScrollX,top:rootScrollY,behavior:'instant'}); // przywróć odsłonięty obszar roboczy
   if(view)window.NTMainViewport?.apply(view);
   if(wasFocused&&typeof wasFocused.focus==='function')wasFocused.focus();else open.focus();
  }
@@ -2550,6 +2560,7 @@ body:has(#nt-library-layer:not([hidden])) #workspace{visibility:hidden}
 <li class="nt-legend-entry"><span class="nt-legend-pin" aria-hidden="true"><span class="nt-osm-pin trail"><span><svg class="nt-osm-symbol" viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" stroke="none" d="M17.9 2.8 C12.1 2.6 9.2 4.3 10.1 6 C10.9 7.5 17.9 8.4 18.5 11.1 C19.1 13.8 12.3 15 11.6 17 C10.8 19 14.8 20.3 19.2 22 L18.6 23 H6.4 C3.8 20.2 3.4 17.3 6.1 15 C8.6 12.9 15.4 12.4 15 10.3 C14.7 8.6 8.4 7.7 8.2 5.7 C7.9 3.5 12.8 2.2 17.9 2.8 Z"/></svg></span></span></span><span class="nt-legend-copy"><strong>Ścieżka</strong><small>OSM path — ścieżka o ogólnym przeznaczeniu</small></span></li></ul><p>Dane OSM nie potwierdzają prawa dostępu ani oznakowanego szlaku.</p><h3>Punkty NORDIC TRAIL</h3><ul class="nt-legend-list"><li class="nt-legend-entry"><span class="nt-legend-dot gate" aria-hidden="true"></span><span class="nt-legend-copy"><strong>Szlaban</strong><small>Status w karcie punktu NT</small></span></li>
 <li class="nt-legend-entry"><span class="nt-legend-dot closed" aria-hidden="true"></span><span class="nt-legend-copy"><strong>Droga / ograniczenie</strong><small>Status w karcie punktu NT</small></span></li>
 <li class="nt-legend-entry"><span class="nt-legend-dot place" aria-hidden="true"></span><span class="nt-legend-copy"><strong>Miejsce</strong><small>Status w karcie punktu NT</small></span></li></ul><p>Kolor kółka oznacza rodzaj punktu, nie aktualny status. Zatwierdzenie przez moderatora nie oznacza kontroli terenowej.</p></div></dialog><script>(function(){'use strict';const button=document.getElementById('nt-legend-open'),dialog=document.getElementById('nt-map-legend'),close=document.getElementById('nt-legend-close');button.addEventListener('click',()=>{if(dialog.open)return;dialog.showModal();button.setAttribute('aria-expanded','true');close.focus();});close.addEventListener('click',()=>dialog.close());dialog.addEventListener('click',e=>{if(e.target!==dialog)return;const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();});dialog.addEventListener('close',()=>{button.setAttribute('aria-expanded','false');button.focus();});})();</script><script>(function(){'use strict';const key='nt-account-edit-preview-20261204:nt-staging-routing-consent-v1',input=document.getElementById('nt-main-route-consent'),status=document.getElementById('nt-main-consent-status');function sync(){try{input.checked=localStorage.getItem(key)==='granted';input.disabled=false;status.textContent='';}catch(_){input.checked=false;input.disabled=true;status.textContent='Zapis ustawienia jest niedostępny w tej przeglądarce.';}}sync();input.addEventListener('change',()=>{try{if(input.checked)localStorage.setItem(key,'granted');else localStorage.removeItem(key);sync();}catch(_){sync();status.textContent='Nie udało się zapisać ustawienia.';}});window.addEventListener('storage',e=>{if(e.key===key||e.key===null)sync();});window.addEventListener('pageshow',sync);})();</script>
+<script>/* UI25-1.3: diagnostyka przewijania na urządzeniu, wyłącznie z ?ntdiag=scroll */if(/[?&]ntdiag=scroll(?:&|$)/.test(location.search)){const s=document.createElement('script');s.src='scroll-diag.js?v=20261218-ui25-1-3';document.head.appendChild(s);}</script>
 <script id="nt-scroll-rail-script" src="scroll-rail.js?v=20261218-ui25-1-2" data-selector="#nt-workspace-scroll,.point-sheet,.nt-layers-sheet,.nt-osm-detail-sheet,.nt-map-search-panel,.nt-legend-body,dialog,#nt-library-layer .lp__list"></script>
 </body>
 </html>

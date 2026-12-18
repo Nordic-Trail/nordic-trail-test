@@ -138,7 +138,8 @@ function createHarness(browser) {
   let plannerHold = null;
 
   async function newApp(options) {
-    const context = await browser.newContext(Object.assign({ viewport: { width: 1280, height: 860 } }, options || {}));
+    const { appQuery = '', ...contextOptions } = options || {}; // appQuery: np. '?ntdiag=scroll' (UI25-1.3)
+    const context = await browser.newContext(Object.assign({ viewport: { width: 1280, height: 860 } }, contextOptions));
     await context.route('**/*', async (route) => {
       const url = new URL(route.request().url());
       if (url.origin === ORIGIN) {
@@ -167,7 +168,7 @@ function createHarness(browser) {
     });
     const page = await context.newPage();
     page.on('pageerror', (e) => errors.push(e.message));
-    await page.goto(ORIGIN + APP);
+    await page.goto(ORIGIN + APP + appQuery);
     await page.waitForFunction(() => !!(window.__ntFake && window.NTPrivateRouteLibrary && window.NTPlannerLibraryEntry && window.LibraryPanel));
     // Dane testowe: prawdziwy model tras planera (ten sam co w aplikacji).
     await page.evaluate(() => {
