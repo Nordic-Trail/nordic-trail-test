@@ -46,7 +46,7 @@ test('UI24-1 model: nowy wiersz nigdy nie trafia do nazwy; 100 znaków z PL/SV/e
 
 test('UI24-1 planer w nowej wersji (pamięć podręczna)', () => {
   const index = fs.readFileSync('staging-account-edit-preview-20261204/index.html', 'utf8');
-  assert.ok(index.includes('planner.html?theme=graphite&amp;v=20261218-ui25-1'));
+  assert.ok(index.includes('planner.html?theme=graphite&amp;v=20261218-ui25-1-2"'));
 });
 
 test('UI24-1.1/1.2 nagłówek: nazwa w jednym wierszu z wielokropkiem, title z pełną nazwą; hierarchia 600/500/400, odstęp 8 px', () => {

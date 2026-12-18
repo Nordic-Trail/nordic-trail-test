@@ -24,8 +24,10 @@
   const style = doc.createElement('style');
   style.id = 'nt-scroll-rail-style';
   style.textContent =
-    '[data-nt-rail]{padding-inline-end:calc(var(--nt-rail-base,0px) + ' + RAIL + 'px)!important;scrollbar-width:none}' +
-    '[data-nt-rail]::-webkit-scrollbar{display:none;width:0;height:0}' +
+    // UI25-1.2: !important — reguła z #id (np. scrollbar-width:thin) nie może przywrócić systemowego paska obok wskaźnika.
+    // Ustawione scrollbar-width (inne niż auto) ma w Chrome pierwszeństwo przed ::-webkit-scrollbar, więc oba zabezpieczenia.
+    '[data-nt-rail]{padding-inline-end:calc(var(--nt-rail-base,0px) + ' + RAIL + 'px)!important;scrollbar-width:none!important}' +
+    '[data-nt-rail]::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}' +
     '.nt-rail{position:fixed;z-index:2800;left:0;top:0;width:' + RAIL + 'px;margin:0;padding:0;border:0;box-sizing:border-box;pointer-events:none;background:none}' +
     '.nt-rail[hidden],.nt-rail-fade[hidden],.nt-rail>[hidden]{display:none!important}' +
     '.nt-rail__track{position:absolute;left:6px;width:6px;border-radius:3px;background:rgba(231,245,219,.16)}' +

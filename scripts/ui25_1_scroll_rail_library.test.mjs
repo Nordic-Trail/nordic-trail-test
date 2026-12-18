@@ -15,7 +15,7 @@ test('UI25-1 kopie docs/ identyczne z katalogiem aplikacji', () => {
 });
 
 test('UI25-1 odświeżenie adresów: planer i style biblioteki', () => {
-  assert.ok(index.includes('planner.html?theme=graphite&amp;v=20261218-ui25-1'));
+  assert.ok(index.includes('planner.html?theme=graphite&amp;v=20261218-ui25-1-2"'));
   assert.ok(index.includes('library-integration.css?v=20261218-c-plus'));
 });
 
@@ -27,7 +27,7 @@ test('UI25-1 stare strzałki i zmienny margines usunięte z obu ekranów', () =>
 });
 
 test('UI25-1 wspólny moduł podłączony w obu ekranach z listą obszarów', () => {
-  const tag = (html) => html.match(/<script id="nt-scroll-rail-script" src="scroll-rail\.js\?v=20261218-c-plus" data-selector="([^"]+)"><\/script>/);
+  const tag = (html) => html.match(/<script id="nt-scroll-rail-script" src="scroll-rail\.js\?v=20261218-ui25-1-2" data-selector="([^"]+)"><\/script>/);
   const p = tag(planner), i = tag(index);
   assert.ok(p && i);
   assert.deepEqual(p[1].split(','), ['#nt-sheet-scroll', '.nt-trips-content', '.nt-map-tool-panel', '.nt-osm-detail-sheet', '.nt-legend-body', 'dialog']);
@@ -36,7 +36,7 @@ test('UI25-1 wspólny moduł podłączony w obu ekranach z listą obszarów', ()
 
 test('UI25-1 moduł C+: stała kolumna 18 px, wskaźniki bez obsługi dotyku, bez zagnieżdżeń, bez sieci i pamięci', () => {
   assert.match(rail, /const RAIL = 18, FADE = 22/);
-  assert.match(rail, /\[data-nt-rail\]\{padding-inline-end:calc\(var\(--nt-rail-base,0px\) \+ ' \+ RAIL \+ 'px\)!important;scrollbar-width:none\}/);
+  assert.match(rail, /\[data-nt-rail\]\{padding-inline-end:calc\(var\(--nt-rail-base,0px\) \+ ' \+ RAIL \+ 'px\)!important;scrollbar-width:none!important\}/);
   assert.match(rail, /\.nt-rail\{position:fixed;[^}]*pointer-events:none/);
   assert.match(rail, /\.nt-rail-fade\{position:fixed;[^}]*pointer-events:none/);
   assert.match(rail, /const nested = !!node\.parentElement && !!node\.parentElement\.closest\('\[data-nt-rail\]'\);/);
@@ -70,4 +70,10 @@ test('UI25-1.1 pozycjonowanie: pokazanie przed pomiarem, brak korekty dla elemen
   assert.ok(i > 0, 'wskaźnik pokazany bezpośrednio przed place()');
   assert.equal(rail.match(/e\.rail\.hidden = false/g).length, 1, 'jedno miejsce pokazania wskaźnika');
   assert.ok(rail.indexOf('if (e.fade.hidden) e.fade.hidden = false;') < rail.indexOf('place(e.fade, left, bottom - FADE);'), 'wygaszenie pokazane przed place()');
+});
+
+test('UI25-1.2 brak konfliktu: #nt-sheet-scroll bez scrollbar-width; moduł z !important', () => {
+  for (const rule of planner.match(/#nt-sheet-scroll\{[^}]*\}/g)) assert.ok(!/scrollbar-width/.test(rule), rule);
+  assert.match(rail, /scrollbar-width:none!important\}/);
+  assert.match(rail, /\[data-nt-rail\]::-webkit-scrollbar\{display:none!important;width:0!important;height:0!important\}/);
 });

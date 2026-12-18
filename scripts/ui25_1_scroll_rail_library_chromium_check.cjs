@@ -52,6 +52,7 @@ const RAIL = (sel) => {
     nestedRail: !!node.parentElement?.closest('[data-nt-rail]') && node.hasAttribute('data-nt-rail'),
     padEnd: parseFloat(st.paddingInlineEnd), base: parseFloat(node.style.getPropertyValue('--nt-rail-base')) || 0,
     scrollbarWidth: node.offsetWidth - node.clientWidth - parseFloat(st.borderLeftWidth) - parseFloat(st.borderRightWidth),
+    sbw: st.scrollbarWidth,
     overflow: max > 4, top: node.scrollTop, max,
     rail: r, up: mine ? !mine.querySelector('[data-dir="up"]').hidden : false, down: mine ? !mine.querySelector('[data-dir="down"]').hidden : false,
     fade: !!fade, fadeH: fade ? fade.getBoundingClientRect().height : 0,
@@ -67,6 +68,8 @@ function assertRail(m, label, { scroll = true } = {}) {
   assert.equal(m.nestedRail, false, label + ': podwójny wskaźnik');
   assert.ok(Math.abs(m.padEnd - (m.base + 18)) < 0.6, label + ': kolumna 18 px (' + m.padEnd + ' / ' + m.base + ')');
   assert.ok(m.scrollbarWidth < 1, label + ': systemowy pasek ukryty');
+  // UI25-1.2: wyliczony styl (pasek nakładany na treść ma szerokość 0, więc sam pomiar szerokości go nie wykryje)
+  assert.equal(m.sbw, 'none', label + ': scrollbar-width = ' + m.sbw);
   assert.equal(m.oldCues, 0, label + ': stare strzałki');
   if (!scroll) return;
   if (!m.overflow) { assert.equal(m.rail, null, label + ': wskaźnik bez przewijania'); assert.equal(m.fade, false); return; }
@@ -222,6 +225,37 @@ const MOBILE = [
     }
     await t.context.close();
   });
+
+  // ---------- 1c. UI25-1.2: brak systemowego paska obok wskaźnika (wyliczony styl) ----------
+  const SBW = () => window.NTScrollRail.nodes().map((n) => ({ id: (n.id || String(n.className)).slice(0, 40), sbw: getComputedStyle(n).scrollbarWidth }));
+  for (const [view, mobile] of [[{ name: 'telefon 390', w: 390, h: 600 }, true], [{ name: 'Mac 1440', w: 1440, h: 700 }, false]]) {
+    await check('UI25-1.2 ' + view.name + ': scrollbar-width: none w panelu planera i we wszystkich obszarach ze wskaźnikiem', async () => {
+      const t = await setup(view, { mobile });
+      await t.openAccountEdit();
+      const f = t.f();
+      const sheet = () => f.evaluate(() => getComputedStyle(document.getElementById('nt-sheet-scroll')).scrollbarWidth);
+      assert.equal(await sheet(), 'none', 'panel planera w edycji');
+      assert.equal(await f.evaluate(() => document.getElementById('nt-sheet-scroll').hasAttribute('data-nt-rail')), true);
+      await f.evaluate(() => { const s = document.getElementById('nt-sheet-scroll'); s.scrollTop = s.scrollHeight; }); await sleep(300);
+      assert.equal(await sheet(), 'none', 'panel planera po przewinięciu');
+      if (mobile) {
+        await t.closeSheet(); await sleep(300); await t.clickHandle(); await sleep(500);
+        assert.equal(await sheet(), 'none', 'panel planera po zamknięciu i otwarciu');
+      }
+      assertRail(await f.evaluate(RAIL, '#nt-sheet-scroll'), view.name + ' / panel planera');
+      // wszystkie zarejestrowane obszary w planerze (z otwartymi oknami) i na mapie głównej (z otwartą biblioteką)
+      await f.evaluate(() => document.getElementById('nt-about-dialog').showModal()); await sleep(200);
+      const planner = await f.evaluate(SBW);
+      await f.evaluate(() => document.getElementById('nt-about-dialog').close());
+      await f.evaluate(() => document.getElementById('open-my-trips').click());
+      await t.page.waitForSelector('#nt-library-layer:not([hidden]) .lp__list'); await sleep(300);
+      const app = await t.page.evaluate(SBW);
+      const bad = [...planner, ...app].filter((x) => x.sbw !== 'none');
+      assert.deepEqual(bad, [], view.name + ': obszary z systemowym paskiem');
+      assert.ok(planner.length >= 6 && app.length >= 6, 'sprawdzono obszary: planer ' + planner.length + ', mapa ' + app.length);
+      await t.context.close();
+    });
+  }
 
   // ---------- 2. Wszystkie przewijane panele i okna: mapa główna ----------
   await check('mapa główna 390×600: obszar roboczy, warstwy, wyszukiwarka, legenda, konto, biblioteka — wspólny wskaźnik C+', async () => {
