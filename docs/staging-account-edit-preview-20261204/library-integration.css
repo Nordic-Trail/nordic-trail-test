@@ -25,3 +25,7 @@
 :where(#nt-library-layer) button {
   width: auto; min-height: 0; margin: 0; padding: 1px 6px; border-radius: 0;
 }
+
+/* C+ (wspólny wskaźnik przewijania, scroll-rail.js): sygnał dalszej treści przejmuje wskaźnik i wygaszenie dolnej
+   krawędzi, dlatego w aplikacji lista nie ma już własnej maski zanikania krawędzi. */
+#nt-library-layer .lp__list { -webkit-mask-image: none; mask-image: none; }

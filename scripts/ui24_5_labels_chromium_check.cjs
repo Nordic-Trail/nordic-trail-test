@@ -42,7 +42,7 @@ const MEASURE = (clipSrc) => {
     const byTop = {}; for (const r of hs) (byTop[Math.round(r.top)] ||= []).push(r.height);
     rows[sel] = { width: row.getBoundingClientRect().width, height: hs[0] ? hs[0].height : 0, spread: Math.max(0, ...Object.values(byTop).map((x) => Math.max(...x) - Math.min(...x))) };
   }
-  const cues = [...document.querySelectorAll('.nt-scroll-edge')].filter((c) => !c.hidden && shown(c)).map((c) => c.getBoundingClientRect());
+  const cues = [...document.querySelectorAll('.nt-rail')].filter((c) => !c.hidden && shown(c)).map((c) => c.getBoundingClientRect());
   const overlaps = [];
   for (const c of cues) for (const b of buttons) { const o = Math.min(b.r.right, c.right) - Math.max(b.r.left, c.left), p = Math.min(b.r.bottom, c.bottom) - Math.max(b.r.top, c.top); if (o > 0.5 && p > 0.5) overlaps.push(b.text); }
   return { buttons, rows, cues: cues.length, overlaps, sheet: sheet.getBoundingClientRect().toJSON() };
@@ -65,7 +65,7 @@ const MEASURE = (clipSrc) => {
     await page.locator('#nt-library-layer .lp__btn--primary').click();
     await page.waitForFunction(() => { try { return typeof document.getElementById('nt-integrated-route-iframe').contentWindow.__ntTest === 'object'; } catch (_) { return false; } }, null, { timeout: 15000 });
     const f = h.plannerFrame(page);
-    await f.evaluate(() => { window.confirm = () => true; window.__ntFlaps = 0; new MutationObserver((ms) => { window.__ntFlaps += ms.length; }).observe(document.documentElement, { attributes: true, subtree: true, attributeFilter: ['data-nt-scroll-gutter'] }); });
+    await f.evaluate(() => { window.confirm = () => true; window.__ntFlaps = 0; new MutationObserver((ms) => { window.__ntFlaps += ms.length; }).observe(document.documentElement, { attributes: true, subtree: true, attributeFilter: ['data-nt-rail'] }); });
     return { context, page, f };
   }
 

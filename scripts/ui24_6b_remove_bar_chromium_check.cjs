@@ -34,7 +34,7 @@ const MEASURE = () => {
     return parts.some((r) => r.left < L - 0.5 || r.right > R + 0.5 || r.top < T - 0.5 || r.bottom > B + 0.5) || b.scrollWidth > b.clientWidth + 1;
   };
   const bar = q('nt-route-remove-bar'), map = q('quick-delete-route'), acc = q('quick-remove-account'), sheet = q('planner-sheet'), scroll = q('nt-sheet-scroll');
-  const cues = [...document.querySelectorAll('.nt-scroll-edge')].filter((c) => !c.hidden && shown(c)).map(rect);
+  const cues = [...document.querySelectorAll('.nt-rail')].filter((c) => !c.hidden && shown(c)).map(rect);
   const hit = (a, b) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
   const barR = shown(bar) ? rect(bar) : null;
   return {

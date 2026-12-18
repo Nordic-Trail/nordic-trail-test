@@ -464,13 +464,6 @@ summary::after,.nt-accordion>summary::after{content:'';position:absolute;right:1
 details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transform:translateY(-30%) rotate(225deg)}
 .nt-disclosure-arrow,.nt-trips-chevron{width:24px!important;height:24px!important;flex:none}
 .sheet-chevron,#nt-trips-scroll-arrow{font-size:28px;line-height:28px}
-.nt-scroll-edge{position:fixed;z-index:2400;width:44px;height:44px;min-width:44px;min-height:44px;display:grid;place-items:center;box-sizing:border-box;pointer-events:auto;touch-action:manipulation;user-select:none;background:rgba(37,51,47,.93);color:#f7f9f6;border:1px solid rgba(195,211,200,.9);border-radius:22px;box-shadow:0 2px 6px #0005;margin:0;padding:0}
-.nt-scroll-edge:focus-visible{outline:2px solid #fff;outline-offset:1px}
-.nt-scroll-edge svg{pointer-events:none}
-.nt-scroll-edge[hidden]{display:none!important}
-[data-nt-scroll-gutter="true"]{padding-inline-end:60px!important}
-#nt-workspace-scroll{padding-inline-end:60px}
-.nt-scroll-edge svg{width:28px;height:28px;display:block}
 </style>
 <style id="nt-ui22-panel-detailing">
 /* UI22: hierarchy through spacing, typography and existing sage surfaces. */
@@ -507,7 +500,7 @@ details[open]>summary::after,.nt-accordion[open]>summary::after{top:50%;transfor
 }
 </style>
 <link rel="stylesheet" href="../library-b4.3/library-panel.css?v=ui24-2">
-<link rel="stylesheet" href="./library-integration.css?v=4b">
+<link rel="stylesheet" href="./library-integration.css?v=20261218-c-plus">
 
 <style id="nt-subtle-typography">
 /* Trial: preserve system font, weights, colours and glass effects. */
@@ -765,7 +758,7 @@ body:has(#nt-library-layer:not([hidden])) #workspace{visibility:hidden}
 <!-- Only for integration testing: original map/auth remain unchanged. -->
 <section id="nt-integrated-route-overlay" role="dialog" aria-modal="true" aria-label="Planowanie trasy NORDIC TRAIL" hidden>
 <div class="nt-integrated-route-head"><div><strong>Planowanie trasy</strong><small>Test integracyjny · zapis lokalny · dostępność niepotwierdzona</small></div><button type="button" id="nt-close-planner-btn" aria-label="Zamknij planer i wróć do mapy">✕ Zamknij planer</button></div>
-<iframe id="nt-integrated-route-iframe" title="Planer tras NORDIC TRAIL" data-src="./planner.html?theme=graphite&amp;v=20261217-ui24-6b1" referrerpolicy="same-origin"></iframe>
+<iframe id="nt-integrated-route-iframe" title="Planer tras NORDIC TRAIL" data-src="./planner.html?theme=graphite&amp;v=20261218-ui25-1" referrerpolicy="same-origin"></iframe>
 </section>
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script><script src="./place-search.js?v=7c999ca0"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.min.js"></script>
@@ -909,6 +902,12 @@ body:has(#nt-library-layer:not([hidden])) #workspace{visibility:hidden}
       });
     }
   }catch(_){libraryUi=null;}
+  // Jedna biblioteka: planer otwiera ten sam panel „Moje trasy” co mapa główna (warstwa nad planerem).
+  // Otwieranie trasy, zapis na koncie i kontrola sesji działają tą samą drogą co z mapy głównej.
+  window.NTPlannerLibraryPanel=Object.freeze({
+    available:()=>!!libraryUi,
+    open:()=>!!libraryUi&&libraryUi.open()
+  });
   el('nt-library-open-btn').addEventListener('click',()=>{
     // Bez modułów panelu: dotychczasowa lista tras konta w planerze.
     if(libraryUi)libraryUi.open();else window.NTPlannerLibraryEntry?.open('account');
@@ -2551,90 +2550,6 @@ body:has(#nt-library-layer:not([hidden])) #workspace{visibility:hidden}
 <li class="nt-legend-entry"><span class="nt-legend-pin" aria-hidden="true"><span class="nt-osm-pin trail"><span><svg class="nt-osm-symbol" viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" stroke="none" d="M17.9 2.8 C12.1 2.6 9.2 4.3 10.1 6 C10.9 7.5 17.9 8.4 18.5 11.1 C19.1 13.8 12.3 15 11.6 17 C10.8 19 14.8 20.3 19.2 22 L18.6 23 H6.4 C3.8 20.2 3.4 17.3 6.1 15 C8.6 12.9 15.4 12.4 15 10.3 C14.7 8.6 8.4 7.7 8.2 5.7 C7.9 3.5 12.8 2.2 17.9 2.8 Z"/></svg></span></span></span><span class="nt-legend-copy"><strong>Ścieżka</strong><small>OSM path — ścieżka o ogólnym przeznaczeniu</small></span></li></ul><p>Dane OSM nie potwierdzają prawa dostępu ani oznakowanego szlaku.</p><h3>Punkty NORDIC TRAIL</h3><ul class="nt-legend-list"><li class="nt-legend-entry"><span class="nt-legend-dot gate" aria-hidden="true"></span><span class="nt-legend-copy"><strong>Szlaban</strong><small>Status w karcie punktu NT</small></span></li>
 <li class="nt-legend-entry"><span class="nt-legend-dot closed" aria-hidden="true"></span><span class="nt-legend-copy"><strong>Droga / ograniczenie</strong><small>Status w karcie punktu NT</small></span></li>
 <li class="nt-legend-entry"><span class="nt-legend-dot place" aria-hidden="true"></span><span class="nt-legend-copy"><strong>Miejsce</strong><small>Status w karcie punktu NT</small></span></li></ul><p>Kolor kółka oznacza rodzaj punktu, nie aktualny status. Zatwierdzenie przez moderatora nie oznacza kontroli terenowej.</p></div></dialog><script>(function(){'use strict';const button=document.getElementById('nt-legend-open'),dialog=document.getElementById('nt-map-legend'),close=document.getElementById('nt-legend-close');button.addEventListener('click',()=>{if(dialog.open)return;dialog.showModal();button.setAttribute('aria-expanded','true');close.focus();});close.addEventListener('click',()=>dialog.close());dialog.addEventListener('click',e=>{if(e.target!==dialog)return;const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();});dialog.addEventListener('close',()=>{button.setAttribute('aria-expanded','false');button.focus();});})();</script><script>(function(){'use strict';const key='nt-account-edit-preview-20261204:nt-staging-routing-consent-v1',input=document.getElementById('nt-main-route-consent'),status=document.getElementById('nt-main-consent-status');function sync(){try{input.checked=localStorage.getItem(key)==='granted';input.disabled=false;status.textContent='';}catch(_){input.checked=false;input.disabled=true;status.textContent='Zapis ustawienia jest niedostępny w tej przeglądarce.';}}sync();input.addEventListener('change',()=>{try{if(input.checked)localStorage.setItem(key,'granted');else localStorage.removeItem(key);sync();}catch(_){sync();status.textContent='Nie udało się zapisać ustawienia.';}});window.addEventListener('storage',e=>{if(e.key===key||e.key===null)sync();});window.addEventListener('pageshow',sync);})();</script>
-<script id="nt-scroll-cues-script">
-(function(){
-'use strict';
-const selector="#nt-workspace-scroll,.point-sheet,.nt-layers-sheet,.nt-osm-detail-sheet,.nt-map-search-panel,.nt-legend-body,dialog";
-function scrollDirections(top,height,total){
-  if(height<=0||total-height<=4)return {up:false,down:false};
-  const pos=Math.max(0,top);
-  return {up:pos>4,down:total-height-pos>4};
-}
-const targets=new Map();
-let queued=false;
-function makeCue(parent,node,up){
-  const cue=document.createElement('button');
-  cue.type='button';cue.className='nt-scroll-edge';cue.hidden=true;
-  cue.setAttribute('aria-label',up?'Przewiń panel w górę':'Przewiń panel w dół');
-  if(node.id)cue.setAttribute('aria-controls',node.id);
-  cue.addEventListener('pointerdown',event=>event.stopPropagation());
-  cue.addEventListener('pointerup',event=>event.stopPropagation());
-  cue.addEventListener('click',event=>{
-    event.preventDefault();event.stopPropagation();
-    if(cue.hidden||!node.isConnected)return;
-    const step=Math.max(60,node.clientHeight*.8);
-    node.scrollBy({top:up?-step:step,behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
-  });
-  cue.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="'+(up?'M5 15l7-7 7 7':'M5 9l7 7 7-7')+'"/></svg>';
-  parent.appendChild(cue);
-  return cue;
-}
-function schedule(){if(!queued){queued=true;requestAnimationFrame(refresh);}}
-const observer=window.ResizeObserver?new ResizeObserver(schedule):null;
-function refresh(){
-  queued=false;
-  for(const node of document.querySelectorAll(selector)){
-    if(!targets.has(node)){
-      const parent=node.closest('dialog')||document.body;
-      targets.set(node,{up:makeCue(parent,node,true),down:makeCue(parent,node,false)});
-      if(observer)observer.observe(node);
-    }
-  }
-  for(const [node,cues] of targets){
-    if(!node.isConnected){cues.up.remove();cues.down.remove();observer?.unobserve(node);targets.delete(node);continue;}
-    const style=getComputedStyle(node),rect=node.getBoundingClientRect();
-    const available=node.getClientRects().length>0&&style.visibility==='visible'&&/^(auto|scroll|overlay)$/.test(style.overflowY)&&rect.width>=48&&rect.height>=64;
-    const directions=available?scrollDirections(node.scrollTop,node.clientHeight,node.scrollHeight):{up:false,down:false};
-    // Keep the gutter stable while the panel is open; reset when closed.
-    if(!available&&node.hasAttribute('data-nt-scroll-gutter')){
-      node.removeAttribute('data-nt-scroll-gutter');
-    }else if(available&&(directions.up||directions.down)&&node.id!=='nt-workspace-scroll'&&!node.hasAttribute('data-nt-scroll-gutter')){
-      node.setAttribute('data-nt-scroll-gutter','true');
-      cues.up.hidden=true;cues.down.hidden=true;schedule();continue;
-    }
-    const viewport=window.visualViewport;
-    const topLimit=viewport?viewport.offsetTop:0,bottomLimit=viewport?viewport.offsetTop+viewport.height:window.innerHeight;
-    const x=rect.left+node.clientLeft+node.clientWidth-28;
-    for(const dir of ['up','down']){
-      const cue=cues[dir];
-      const topEdge=Math.max(rect.top+node.clientTop,topLimit);
-      const bottomEdge=Math.min(rect.top+node.clientTop+node.clientHeight,bottomLimit);
-      const y=dir==='up'?topEdge+4:bottomEdge-48;
-      const hit=directions[dir]&&bottomEdge-topEdge>=96&&y>=topLimit&&y+44<=bottomLimit?document.elementsFromPoint(x,y+22).find(element=>!element.closest('.nt-scroll-edge')):null;
-      const visible=!!hit&&(hit===node||node.contains(hit));
-      if(!visible){if(!cue.hidden)cue.hidden=true;continue;}
-      // Every visible scroll button occupies the reserved gutter, not the content.
-      const left=(x-22)+'px',top=y+'px';
-      if(cue.style.left!==left)cue.style.left=left;
-      if(cue.style.top!==top)cue.style.top=top;
-      if(cue.hidden)cue.hidden=false;
-    }
-  }
-}
-function relevant(node){return node?.nodeType===1&&!node.closest('.nt-scroll-edge')&&(node.matches(selector)||node.closest(selector)||node.querySelector(selector));}
-new MutationObserver(records=>{if(records.some(r=>relevant(r.target)&&(r.type!=='childList'||[...r.addedNodes,...r.removedNodes].some(n=>n.nodeType!==1||!n.classList.contains('nt-scroll-edge')))))schedule();}).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','open','class','style','data-sheet','data-desktop-collapsed']});
-document.addEventListener('scroll',schedule,{capture:true,passive:true});
-document.addEventListener('toggle',schedule,true);
-document.addEventListener('transitionend',schedule,true);
-document.addEventListener('animationstart',schedule,true);
-document.addEventListener('animationend',schedule,true);
-document.addEventListener('pointermove',()=>{if(document.querySelector('[data-dragging="true"]'))schedule();},{passive:true});
-window.addEventListener('resize',schedule,{passive:true});
-window.addEventListener('pageshow',schedule);
-window.visualViewport?.addEventListener('resize',schedule,{passive:true});
-window.visualViewport?.addEventListener('scroll',schedule,{passive:true});
-schedule();
-})();
-</script>
+<script id="nt-scroll-rail-script" src="scroll-rail.js?v=20261218-c-plus" data-selector="#nt-workspace-scroll,.point-sheet,.nt-layers-sheet,.nt-osm-detail-sheet,.nt-map-search-panel,.nt-legend-body,dialog,#nt-library-layer .lp__list"></script>
 </body>
 </html>
