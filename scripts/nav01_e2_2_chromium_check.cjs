@@ -212,7 +212,7 @@ const VIEWS = [
       const pv = await t.f().evaluate(() => { const b = document.getElementById('nt-nav-start'), p = document.getElementById('nt-nav-privacy'), e = document.getElementById('toggle-trip-editor');
         const r = (x) => x.getBoundingClientRect(); return { shown: !b.hidden && r(b).height > 0, text: b.innerText.trim(), hint: p.hidden ? '' : p.textContent, above: r(b).bottom <= r(e).top + 0.5, h: r(b).height, full: Math.abs(r(b).width - r(document.getElementById('nt-context-files')).width) < 1 }; });
       assert.equal(pv.shown, true, '„Nawiguj” widoczny w podglądzie'); assert.equal(pv.text, 'Nawiguj');
-      assert.equal(pv.hint, 'OpenStreetMap widzi przybliżony obszar wyświetlanej mapy.');
+      assert.equal(pv.hint, 'Pobieranie map ujawnia dostawcy adres IP i wyświetlany obszar. Aplikacja nie zapisuje historii ruchu GPS.'); // NAV-01 P1: tekst zatwierdzony 19.12
       assert.equal(pv.above, true, '„Nawiguj” przed „Edytuj”'); assert.ok(pv.h >= 44); assert.equal(pv.full, true, 'pełna szerokość rzędu');
       await t.shot('00-podglad-nawiguj');
       await t.start();

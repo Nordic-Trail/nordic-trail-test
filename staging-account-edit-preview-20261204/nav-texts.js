@@ -93,9 +93,10 @@
   gapJoin:'luka',direct:'w linii prostej',
   end:'Zakończ',endAria:'Zakończ nawigację',start:'Nawiguj',recenter:'Wróć do pozycji',recenterTitle:'Mapa przesunięta'
  });
- // Informacja o kaflach mapy (prywatność). E2.2: jedna linia pod przyciskiem „Nawiguj”, bez dodatkowego okna (decyzja 18.12).
+ // Informacja o kaflach mapy i historii GPS (prywatność). E2.2: tekst pod przyciskiem „Nawiguj”, bez dodatkowego okna (decyzja 18.12).
+ // NAV-01 P1 (19.12): zatwierdzone brzmienie; naturalne zawijanie na małych ekranach.
  const PRIVACY=Object.freeze({
-  tiles:'OpenStreetMap widzi przybliżony obszar wyświetlanej mapy.'
+  tiles:'Pobieranie map ujawnia dostawcy adres IP i wyświetlany obszar. Aplikacja nie zapisuje historii ruchu GPS.'
  });
  // „~18 min” · „~1 h 05 min” · „< 1 min” (czas zawsze orientacyjny).
  function formatApprox(seconds){

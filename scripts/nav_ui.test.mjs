@@ -214,7 +214,7 @@ test('teksty: bez „śledzenie” i bez sugestii wyłączenia lokalizacji telef
   const all = JSON.stringify([T.PANEL, T.PRIVACY, T.STATES, T.LABELS]).toLowerCase();
   assert.doesNotMatch(all, /śledz|tracking|monitoruj|namierz/);
   assert.doesNotMatch(all, /wyłącz.{0,20}lokalizacj|lokalizacja wyłączona/);
-  assert.equal(T.PRIVACY.tiles, 'OpenStreetMap widzi przybliżony obszar wyświetlanej mapy.', 'tekst zatwierdzony 18.12');
+  assert.equal(T.PRIVACY.tiles, 'Pobieranie map ujawnia dostawcy adres IP i wyświetlany obszar. Aplikacja nie zapisuje historii ruchu GPS.', 'NAV-01 P1: tekst zatwierdzony 19.12');
 });
 
 // =====================================================================

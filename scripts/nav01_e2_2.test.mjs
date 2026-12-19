@@ -10,9 +10,9 @@ const planner = read('planner.html'), index = read('index.html'), css = read('na
 const navBlock = planner.slice(planner.indexOf('// ---------- NAV-01 E2.2: nawigacja po zapisanej trasie'), planner.indexOf('refresh();fit();updateQuick();offerWorkingRecovery();'));
 
 test('planer wczytuje silnik, teksty, kontroler i style nawigacji (z wersją zasobów)', () => {
-  for (const f of ['nav-core.js', 'nav-texts.js', 'nav-ui.js']) assert.ok(planner.includes('<script src="./' + f + '?v=20261218-nav01-e2-2-2"></script>'), f);
+  for (const f of ['nav-core.js', 'nav-texts.js', 'nav-ui.js']) assert.ok(planner.includes('<script src="./' + f + '?v=' + (f === 'nav-texts.js' ? '20261219-nav01-p1' : '20261218-nav01-e2-2-2') + '"></script>'), f); // NAV-01 P1: nowe teksty
   assert.ok(planner.includes('<link rel="stylesheet" href="./nav-ui.css?v=20261218-nav01-e2-2-2">'));
-  assert.ok(index.includes('planner.html?theme=graphite&amp;v=20261219-nav01-e2-3-1"'));
+  assert.ok(index.includes('planner.html?theme=graphite&amp;v=20261219-nav01-p1"'));
 });
 test('ramka planera: allow="geolocation"; pozostałe atrybuty bez zmian', () => {
   assert.match(index, /<iframe id="nt-integrated-route-iframe" title="Planer tras NORDIC TRAIL" data-src="[^"]+" referrerpolicy="same-origin" allow="geolocation"><\/iframe>/);
@@ -20,7 +20,7 @@ test('ramka planera: allow="geolocation"; pozostałe atrybuty bez zmian', () => 
 test('„Nawiguj” w osobnym rzędzie nad „Edytuj / Eksport”, z informacją o OpenStreetMap', () => {
   const i = planner.indexOf('<div id="nt-nav-start-row" hidden>'), j = planner.indexOf('id="nt-context-files"');
   assert.ok(i > 0 && i < j, 'rząd przed #nt-context-files');
-  assert.ok(planner.includes('<p id="nt-nav-privacy" hidden>OpenStreetMap widzi przybliżony obszar wyświetlanej mapy.</p>'));
+  assert.ok(planner.includes('<p id="nt-nav-privacy" hidden>Pobieranie map ujawnia dostawcy adres IP i wyświetlany obszar. Aplikacja nie zapisuje historii ruchu GPS.</p>')); // NAV-01 P1: tekst zatwierdzony 19.12
   assert.ok(planner.includes('<span>Nawiguj</span>'));
 });
 test('panel: wartości zatwierdzonej wizualizacji (przezroczystość 0,80) i wariant Mac', () => {
