@@ -4,6 +4,9 @@
 // Współrzędne testowe są fikcyjne (okolice Gnesty z makiety tras). Raport nie zawiera pozycji GPS.
 // Uruchomienie z katalogu repozytorium:  node scripts/nav01_e2_2_chromium_check.cjs
 // E2.2.2: weryfikacja pozycji przed „Na trasie”, szara pozycja po utracie GPS (rzeczywiste 31+ s), pozycja nad znacznikiem startu (piksel).
+// E2.3: jednorazowa lokalizacja (celownik) — wygląd jak NAV-01 w obu widokach, nad startem bez przechwytywania dotyku,
+//       wskaźnik oczekiwania bez zmiany wymiarów, wskazywanie punktów trasy, wygaszanie 60 s / 5 min, przekazanie do NAV-01.
+// E2.3.1: ponowny celownik usuwa poprzedni znacznik od razu (odmowa, przekroczenie czasu, nieaktualny pomiar).
 // Wymaga playwright i Leaflet (LEAFLET_DIR); E2.2.2 dodatkowo pngjs (odczyt piksela ze zrzutu). Opcjonalnie CHROME_PATH, SHOTS_DIR (zrzuty do audytu), ONLY (filtr nazw).
 'use strict';
 const assert = require('node:assert/strict');
@@ -37,6 +40,10 @@ const FAKE_DEVICE = (force) => {
   window.__geoReset = () => { last = 0; };
   // E2.2.1: odpowiedź jednorazowej lokalizacji (getCurrentPosition) wysyłana z opóźnieniem, na żądanie testu.
   window.__geoResolve = (kind, lat, lon) => { const p = G.pending.splice(0); for (const x of p) { if (kind === 'ok') x.ok({ coords: { latitude: lat, longitude: lon, accuracy: 20 }, timestamp: Date.now() }); else x.err({ code: 2 }); } return p.length; };
+  // E2.3: odpowiedź jednorazowej lokalizacji z dokładnością i wiekiem pomiaru.
+  window.__geoResolveAt = (lat, lon, acc = 20, age = 0) => { const p = G.pending.splice(0); for (const x of p) x.ok({ coords: { latitude: lat, longitude: lon, accuracy: acc }, timestamp: Date.now() - age }); return p.length; };
+  // E2.3.1: błąd jednorazowej lokalizacji z kodem (1 = odmowa uprawnień, 2 = brak pozycji, 3 = przekroczenie czasu).
+  window.__geoReject = (code) => { const p = G.pending.splice(0); for (const x of p) x.err({ code }); return p.length; };
   window.__geoEmit = (lat, lon, acc = 8, age = 0) => {
     const ts = Math.max(Date.now() - age, last + 1); last = ts;
     const pos = { coords: { latitude: lat, longitude: lon, accuracy: acc }, timestamp: ts };
@@ -631,9 +638,220 @@ const VIEWS = [
     });
   }
 
+  // ===================== E2.3: jednorazowa lokalizacja (celownik) =====================
+  const LOC_INFO = () => {
+    const pane = document.querySelector('.leaflet-ntLocate-pane'), mp = document.querySelector('.leaflet-marker-pane');
+    const paths = [...document.querySelectorAll('.nt-locate-position')], live = document.querySelector('.nt-locate-position-live');
+    const st = document.querySelector('.nt-locate-position-stale');
+    return { pane: !!pane, z: pane ? getComputedStyle(pane).zIndex : null, ev: pane ? getComputedStyle(pane).pointerEvents : null, markerZ: mp ? getComputedStyle(mp).zIndex : null,
+      inPane: paths.length > 0 && paths.every((e) => pane && pane.contains(e)), total: paths.length,
+      live: document.querySelectorAll('.nt-locate-position-live').length, acc: document.querySelectorAll('.nt-locate-position-accuracy').length,
+      stale: document.querySelectorAll('.nt-locate-position-stale').length,
+      liveStyle: live ? [live.getAttribute('fill'), live.getAttribute('stroke'), live.getAttribute('stroke-width')].join(' ') : '',
+      staleFill: st ? st.getAttribute('fill') : '',
+      center: (() => { const e = live || st; if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })(),
+      navDots: document.querySelectorAll('.nt-nav-position').length };
+  };
+  const BTN = (id) => { const b = document.getElementById(id), r = b.getBoundingClientRect(), cs = getComputedStyle(b);
+    return { busy: b.classList.contains('nt-locating'), aria: b.getAttribute('aria-busy'), w: r.width, h: r.height, x: r.left, y: r.top, pad: cs.padding, border: cs.borderTopWidth, bg: cs.backgroundColor,
+      anim: getComputedStyle(b.querySelector('svg')).animationName }; };
+  const pagePixel = async (t, x, y, inFrame) => {
+    let ox = 0, oy = 0;
+    if (inFrame) { const box = await t.page.locator('#nt-integrated-route-iframe').boundingBox(); ox = box.x; oy = box.y; }
+    const X = Math.round(ox + x), Y = Math.round(oy + y);
+    const png = PNG.sync.read(await t.page.screenshot({ clip: { x: X - 1, y: Y - 1, width: 3, height: 3 } }));
+    const i = (1 * png.width + 1) * 4; return [png.data[i], png.data[i + 1], png.data[i + 2]];
+  };
+  const LIVE_STYLE = '#2f80ed #ffffff 3';
+
+  for (const view of [VIEWS[0], VIEWS[2]]) {
+    await check('E2.3 ' + view.name + ': planer — celownik: oczekiwanie bez zmiany wymiarów, kropka nad startem bez przechwytywania dotyku, przekazanie do NAV-01', async () => {
+      assert.ok(PNG, 'brak pakietu pngjs');
+      const t = await setup(view);
+      await t.open('Konto Gnesta', 'acc-1');
+      await sleep(300);
+      const b0 = await t.f().evaluate(BTN, 'nt-plan-locate-btn');
+      assert.equal(await t.f().evaluate(() => { window.__geo.deferGet = true; document.getElementById('nt-plan-locate-btn').click(); return window.__geo.pending.length; }), 1);
+      const b1 = await t.f().evaluate(BTN, 'nt-plan-locate-btn');
+      assert.equal(b1.busy, true, 'oczekiwanie widoczne'); assert.equal(b1.aria, 'true'); assert.equal(b1.anim, 'nt-locate-wait');
+      assert.deepEqual([b1.w, b1.h, b1.x, b1.y, b1.pad, b1.border, b1.bg], [b0.w, b0.h, b0.x, b0.y, b0.pad, b0.border, b0.bg], 'wymiary i wygląd przycisku bez zmian');
+      await t.shot('E23-01-planer-oczekiwanie');
+      // Pozycja dokładnie w punkcie startowym (te same współrzędne co start trasy R1).
+      assert.equal(await t.f().evaluate(([a, b]) => window.__geoResolveAt(a, b, 20), R1[0]), 1);
+      await sleep(350);
+      const b2 = await t.f().evaluate(BTN, 'nt-plan-locate-btn'); assert.equal(b2.busy, false); assert.equal(b2.aria, null); assert.equal(b2.anim, 'none');
+      let L = await t.f().evaluate(LOC_INFO);
+      assert.deepEqual([L.pane, L.z, L.ev, L.markerZ, L.inPane, L.live, L.acc, L.stale, L.liveStyle], [true, '640', 'none', '600', true, 1, 1, 0, LIVE_STYLE]);
+      assert.equal(await t.f().evaluate(() => window.NTPlannerViewport.read().zoom), 16);
+      assert.ok(near(await startMarkerPixel(t), BLUE), 'niebieska kropka nad znacznikiem startu');
+      // Dotyk w środku kropki trafia w znacznik startu (warstwa pozycji go nie przechwytuje).
+      const hit = await t.f().evaluate(() => { const n = document.querySelector('.leaflet-marker-pane .number.start'); const r = n.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2;
+        const e = document.elementFromPoint(x, y); window.__startHit = 0; n.closest('.leaflet-marker-icon').addEventListener('click', () => { window.__startHit++; }, { once: true });
+        return { x, y, inMarker: !!(e && e.closest('.leaflet-marker-pane')), inLocate: !!(e && e.closest('.leaflet-ntLocate-pane')) }; });
+      assert.equal(hit.inMarker, true, 'elementFromPoint = znacznik startu'); assert.equal(hit.inLocate, false);
+      const box = await t.page.locator('#nt-integrated-route-iframe').boundingBox();
+      await t.page.mouse.click(box.x + hit.x, box.y + hit.y); await sleep(250);
+      assert.equal(await t.f().evaluate(() => window.__startHit), 1, 'kliknięcie dotarło do znacznika startu');
+      await t.f().evaluate(() => document.querySelector('.leaflet-popup-close-button')?.click());
+      await t.shot('E23-02-planer-kropka-nad-startem');
+      // Start nawigacji: znacznik jednorazowy znika, pozycję pokazuje tylko NAV-01 (bez duplikatu).
+      await t.start();
+      L = await t.f().evaluate(LOC_INFO); assert.equal(L.total, 0, 'jednorazowy znacznik usunięty przy starcie nawigacji');
+      await t.emit(R1[0]);
+      L = await t.f().evaluate(LOC_INFO); assert.equal(L.total, 0); assert.equal(L.navDots, 2, 'NAV-01: kropka + koło');
+      assert.equal(await t.f().evaluate(() => document.querySelectorAll('.leaflet-ntLocate-pane path, .leaflet-ntNavPosition-pane path').length), 2, 'jedna pozycja na mapie');
+      // Celownik w trakcie nawigacji: bez odczytu GPS.
+      const gets = await t.f().evaluate(() => window.__geo.calls.get);
+      await t.f().evaluate(() => document.getElementById('nt-plan-locate-btn').click());
+      assert.equal(await t.f().evaluate(() => window.__geo.calls.get), gets);
+      await t.shot('E23-03-nawigacja-jedna-kropka');
+      await t.end(); await sleep(200);
+      L = await t.f().evaluate(LOC_INFO); assert.equal(L.total, 0, 'po „Zakończ” znacznik jednorazowy nie wraca'); assert.equal(L.navDots, 0);
+      // Kontrola: po zakończeniu celownik działa jak przed nawigacją.
+      await t.f().evaluate(() => { window.__geo.deferGet = true; document.getElementById('nt-plan-locate-btn').click(); });
+      await t.f().evaluate(([a, b]) => window.__geoResolveAt(a, b, 20), R1[1]); await sleep(300);
+      L = await t.f().evaluate(LOC_INFO); assert.deepEqual([L.live, L.acc], [1, 1]);
+      await t.context.close();
+    });
+
+    await check('E2.3 ' + view.name + ': mapa główna — ten sam wygląd co planer, oczekiwanie, usunięcie przy starcie nawigacji w planerze', async () => {
+      assert.ok(PNG, 'brak pakietu pngjs');
+      const t = await setup(view);
+      await t.page.evaluate(FAKE_DEVICE, true);
+      const b0 = await t.page.evaluate(BTN, 'nt-main-locate-btn');
+      await t.page.evaluate(() => { window.__geo.deferGet = true; document.getElementById('nt-main-locate-btn').click(); });
+      const b1 = await t.page.evaluate(BTN, 'nt-main-locate-btn');
+      assert.equal(b1.busy, true); assert.equal(b1.anim, 'nt-locate-wait');
+      assert.deepEqual([b1.w, b1.h, b1.x, b1.y, b1.pad, b1.border, b1.bg], [b0.w, b0.h, b0.x, b0.y, b0.pad, b0.border, b0.bg], 'wymiary przycisku bez zmian');
+      await t.page.evaluate(() => window.__geoResolveAt(59.3, 18.06, 20)); await sleep(350);
+      let L = await t.page.evaluate(LOC_INFO);
+      assert.deepEqual([L.pane, L.z, L.ev, L.markerZ, L.inPane, L.live, L.acc, L.stale, L.liveStyle], [true, '640', 'none', '600', true, 1, 1, 0, LIVE_STYLE]);
+      assert.equal(await t.page.evaluate(() => document.querySelectorAll('#map path').length - document.querySelectorAll('#map .nt-locate-position').length >= 0), true);
+      assert.ok(near(await pagePixel(t, L.center.x, L.center.y, false), BLUE), 'wyraźna niebieska kropka');
+      assert.match(await t.page.evaluate(() => document.getElementById('map-action-status').textContent), /^Twoja lokalizacja została pokazana na mapie \(dokładność ok\. 20 m\)\.$/);
+      assert.equal((await t.page.evaluate(BTN, 'nt-main-locate-btn')).busy, false);
+      await t.shot('E23-04-mapa-glowna-kropka');
+      // Start nawigacji w planerze usuwa znacznik jednorazowy mapy głównej; celownik mapy głównej zablokowany w nawigacji.
+      await t.open('Konto Gnesta', 'acc-1'); await t.start();
+      L = await t.page.evaluate(LOC_INFO); assert.equal(L.total, 0, 'mapa główna: znacznik jednorazowy usunięty przy starcie nawigacji');
+      const gets = await t.page.evaluate(() => window.__geo.calls.get);
+      await t.page.evaluate(() => document.getElementById('nt-main-locate-btn').click());
+      assert.equal(await t.page.evaluate(() => window.__geo.calls.get), gets, 'celownik mapy głównej nie pyta GPS w trakcie nawigacji');
+      await t.end(); await t.page.click('#nt-close-planner-btn'); await sleep(200);
+      L = await t.page.evaluate(LOC_INFO); assert.equal(L.total, 0, 'po zakończeniu nie wraca');
+      await t.context.close();
+    });
+  }
+
+  for (const view of [VIEWS[0], VIEWS[2]]) {
+    await check('E2.3.1 ' + view.name + ': ponowny celownik usuwa poprzedni znacznik od razu — odmowa, przekroczenie czasu, nieaktualny pomiar (mapa główna i planer)', async () => {
+      const t = await setup(view);
+      await t.page.evaluate(FAKE_DEVICE, true);
+      const click = (ev, id) => ev.evaluate((b) => { window.__geo.deferGet = true; document.getElementById(b).click(); return window.__geo.pending.length; }, id);
+      const state = async (ev, id) => { const L = await ev.evaluate(LOC_INFO), b = await ev.evaluate(BTN, id); return { total: L.total, busy: b.busy, anim: b.anim, w: b.w, h: b.h }; };
+      const run = async (ev, id, statusText) => {
+        const b0 = await ev.evaluate(BTN, id);
+        for (const [label, finish, re] of [
+          ['odmowa uprawnień', () => ev.evaluate(() => window.__geoReject(1)), /Sprawdź uprawnienia/],
+          ['przekroczenie czasu', () => ev.evaluate(() => window.__geoReject(3)), /Sprawdź uprawnienia/],
+          ['nieaktualny pomiar', () => ev.evaluate(() => window.__geoResolveAt(59.31, 18.07, 20, 61_000)), /nieaktualny/]]) {
+          // znacznik z poprzedniego odczytu
+          assert.equal(await click(ev, id), 1);
+          await ev.evaluate(() => window.__geoResolveAt(59.3, 18.06, 20)); await sleep(250);
+          let s = await state(ev, id); assert.equal(s.total, 2, label + ': znacznik przed ponownym żądaniem');
+          // ponowne żądanie: znacznik znika od razu, celownik pulsuje, wymiary bez zmian
+          assert.equal(await click(ev, id), 1); await sleep(120);
+          s = await state(ev, id);
+          assert.deepEqual([s.total, s.busy, s.anim, s.w, s.h], [0, true, 'nt-locate-wait', b0.w, b0.h], label + ': oczekiwanie bez starego znacznika');
+          assert.equal(await finish(), 1); await sleep(250);
+          s = await state(ev, id);
+          assert.deepEqual([s.total, s.busy, s.anim], [0, false, 'none'], label + ': po zakończeniu bez znacznika');
+          assert.match(await statusText(), re, label + ': komunikat');
+          await sleep(300); assert.equal((await ev.evaluate(LOC_INFO)).total, 0, label + ': stary znacznik nie wraca');
+        }
+      };
+      await run(t.page, 'nt-main-locate-btn', () => t.page.evaluate(() => document.getElementById('map-action-status').textContent));
+      await t.shot('E231-01-mapa-glowna-po-bledzie');
+      await t.open('Konto Gnesta', 'acc-1');
+      await run(t.f(), 'nt-plan-locate-btn', () => t.f().evaluate(() => document.getElementById('nt-plan-search-status').textContent));
+      await t.shot('E231-02-planer-po-bledzie');
+      await t.context.close();
+    });
+  }
+
+  await check('E2.3 telefon 390: znacznik zostaje podczas wskazywania startu, punktów pośrednich i celu; dotyk w kropkę wskazuje punkt', async () => {
+    const t = await setup(VIEWS[0]);
+    await t.page.evaluate(() => document.getElementById('nt-open-planner-btn').click());
+    await h.plannerReady(t.page); await sleep(600);
+    await t.f().evaluate(() => { window.__geo.deferGet = true; document.getElementById('nt-plan-locate-btn').click(); });
+    await t.f().evaluate(() => window.__geoResolveAt(59.3, 18.06, 20)); await sleep(350);
+    let L = await t.f().evaluate(LOC_INFO); assert.deepEqual([L.live, L.acc], [1, 1]);
+    const box = await t.page.locator('#nt-integrated-route-iframe').boundingBox();
+    const wps = async () => JSON.parse((await h.plannerState(t.page)).waypoints);
+    const tapAt = async (x, y) => { await t.page.touchscreen.tap(box.x + x, box.y + y); await sleep(700); };
+    // Bez wyznaczania trasy przez sieć (cel uruchamia automatyczne obliczenie): fetch w ramce planera odrzucany lokalnie.
+    await t.f().evaluate(() => { window.fetch = () => Promise.reject(new Error('test: bez sieci')); });
+    const pickKind = (id) => t.f().evaluate((b) => document.getElementById(b).click(), id);
+    // Start: tryb „Samochód”, „Start” i dotyk dokładnie w środek kropki.
+    await pickKind('add-drive-stage'); await pickKind('quick-start'); await sleep(300);
+    assert.equal(await t.f().evaluate(() => getComputedStyle(document.getElementById('map')).cursor), 'crosshair', 'wskazywanie startu');
+    L = await t.f().evaluate(LOC_INFO); assert.deepEqual([L.live, L.acc], [1, 1], 'znacznik podczas wskazywania startu');
+    await tapAt(L.center.x, L.center.y);
+    let w = await wps();
+    assert.equal(w.length, 1, 'start wskazany dotykiem w kropkę: ' + JSON.stringify(w));
+    assert.ok(Math.hypot((w[0].lat - 59.3) * 111320, (w[0].lon - 18.06) * 111320 * 0.51) < 15, 'start w miejscu kropki');
+    L = await t.f().evaluate(LOC_INFO); assert.deepEqual([L.live, L.acc], [1, 1], 'znacznik po wskazaniu startu');
+    assert.ok(near(await pagePixel(t, L.center.x, L.center.y, true), BLUE), 'kropka nad nowym znacznikiem startu');
+    await t.shot('E23-05-start-na-pozycji');
+    // Punkt pośredni i cel: dotyk mapy obok pozycji.
+    for (const [btn, dx, k] of [['quick-point', 80, 'pośredni'], ['quick-goal', -80, 'cel']]) {
+      const before = (await wps()).length;
+      await pickKind(btn); await sleep(300);
+      L = await t.f().evaluate(LOC_INFO); assert.deepEqual([L.live, L.acc], [1, 1], 'znacznik podczas wskazywania: ' + k);
+      await tapAt(L.center.x + dx, L.center.y - 70);
+      w = await wps();
+      assert.equal(w.length, before + 1, k + ' wskazany: ' + JSON.stringify(w));
+      L = await t.f().evaluate(LOC_INFO); assert.deepEqual([L.live, L.acc], [1, 1], 'znacznik po wskazaniu: ' + k);
+    }
+    assert.equal((await wps()).length, 3);
+    assert.equal(L.z, '640');
+    await t.shot('E23-06-punkty-i-pozycja');
+    await t.context.close();
+  });
+
+  await check('E2.3 Mac 1440: wygaszanie w czasie rzeczywistym — 60 s → szara bez koła, 5 min → brak znacznika (mapa główna i planer)', async () => {
+    const t = await setup(VIEWS[2]);
+    await t.page.evaluate(FAKE_DEVICE, true);
+    const run = async (ev, id) => {
+      await ev.evaluate((b) => { window.__geo.deferGet = true; document.getElementById(b).click(); }, id);
+      await ev.evaluate(() => window.__geoResolveAt(59.3, 18.06, 20, 58_800)); await sleep(200);
+      let L = await ev.evaluate(LOC_INFO); assert.deepEqual([L.live, L.acc, L.stale], [1, 1, 0], id + ': 58,8 s aktualna');
+      await sleep(1600);
+      L = await ev.evaluate(LOC_INFO); assert.deepEqual([L.live, L.acc, L.stale, L.staleFill], [0, 0, 1, '#8a948f'], id + ': po 60 s szara bez koła');
+      await ev.evaluate((b) => { window.__geo.deferGet = true; document.getElementById(b).click(); }, id);
+      await ev.evaluate(() => window.__geoResolveAt(59.3, 18.06, 20, 59_000)); await sleep(200);
+      L = await ev.evaluate(LOC_INFO); assert.deepEqual([L.live, L.acc], [1, 1], id + ': 59 s przy odbiorze = aktualna');
+      // Odczyt starszy niż 60 s w chwili odbioru: odrzucony.
+      await ev.evaluate((b) => { window.__geo.deferGet = true; document.getElementById(b).click(); }, id);
+      await ev.evaluate(() => window.__geoResolveAt(59.31, 18.07, 20, 61_000)); await sleep(200);
+      return ev;
+    };
+    await run(t.page, 'nt-main-locate-btn');
+    assert.match(await t.page.evaluate(() => document.getElementById('map-action-status').textContent), /nieaktualny/);
+    // 5 min: wymuszony przez zegar strony (przeliczenie przy powrocie do aplikacji)
+    await t.page.evaluate(() => { const real = Date.now; const shift = 300_000; Date.now = () => real() + shift; document.dispatchEvent(new Event('visibilitychange')); });
+    let L = await t.page.evaluate(LOC_INFO); assert.equal(L.total, 0, 'mapa główna: po 5 min brak znacznika');
+    assert.equal((await t.page.evaluate(() => window.NTMainLocateState())).hasTimer, false);
+    await t.open('Konto Gnesta', 'acc-1');
+    await run(t.f(), 'nt-plan-locate-btn');
+    await t.f().evaluate(() => { const real = Date.now; Date.now = () => real() + 300_000; document.dispatchEvent(new Event('visibilitychange')); });
+    L = await t.f().evaluate(LOC_INFO); assert.equal(L.total, 0, 'planer: po 5 min brak znacznika');
+    await t.context.close();
+  });
+
   assert.deepEqual(h.errors, [], 'błędy JavaScript: ' + JSON.stringify(h.errors));
   console.log('PASS: bez błędów JavaScript i bez połączeń z prawdziwym Supabase'); passed++; total++;
-  console.log('NAV-01 E2.2 + E2.2.1 + E2.2.2: ' + passed + '/' + total + (passed === total ? ' PASS' : ' FAIL'));
+  console.log('NAV-01 E2.2 + E2.2.1 + E2.2.2 + E2.3 + E2.3.1: ' + passed + '/' + total + (passed === total ? ' PASS' : ' FAIL'));
   if (passed !== total) process.exitCode = 1;
   await browser.close();
 })();

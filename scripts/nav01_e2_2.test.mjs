@@ -12,7 +12,7 @@ const navBlock = planner.slice(planner.indexOf('// ---------- NAV-01 E2.2: nawig
 test('planer wczytuje silnik, teksty, kontroler i style nawigacji (z wersją zasobów)', () => {
   for (const f of ['nav-core.js', 'nav-texts.js', 'nav-ui.js']) assert.ok(planner.includes('<script src="./' + f + '?v=20261218-nav01-e2-2-2"></script>'), f);
   assert.ok(planner.includes('<link rel="stylesheet" href="./nav-ui.css?v=20261218-nav01-e2-2-2">'));
-  assert.ok(index.includes('planner.html?theme=graphite&amp;v=20261218-nav01-e2-2-2"'));
+  assert.ok(index.includes('planner.html?theme=graphite&amp;v=20261219-nav01-e2-3-1"'));
 });
 test('ramka planera: allow="geolocation"; pozostałe atrybuty bez zmian', () => {
   assert.match(index, /<iframe id="nt-integrated-route-iframe" title="Planer tras NORDIC TRAIL" data-src="[^"]+" referrerpolicy="same-origin" allow="geolocation"><\/iframe>/);
@@ -56,12 +56,13 @@ test('kopie docs/ identyczne (planner, index, nav-ui.css)', () => {
 const mainLocate = index.slice(index.indexOf("el('nt-main-locate-btn').addEventListener('click'"), index.indexOf("el('nt-main-locate-btn').addEventListener('click'") + 1400);
 const planLocate = planner.slice(planner.indexOf("get('nt-plan-locate-btn').addEventListener('click'"), planner.indexOf("get('nt-plan-locate-btn').addEventListener('click'") + 1100);
 test('E2.2.1: jednorazowa lokalizacja (planer i mapa główna) zabezpieczona tokenem w callbacku sukcesu i błędu', () => {
-  assert.ok(index.includes('window.NTMainLocateInvalidate=function(){ntMainLocateToken++;};'));
-  assert.match(mainLocate, /const locateToken=\+\+ntMainLocateToken;\n  navigator\.geolocation\.getCurrentPosition\(position=>\{\n   if\(locateToken!==ntMainLocateToken\)return;/);
-  assert.match(mainLocate, /\(\)=>\{if\(locateToken===ntMainLocateToken\)message\(/);
-  assert.ok(planner.includes('window.NTPlannerLocateInvalidate=function(){planLocateToken++;};'));
-  assert.match(planLocate, /getCurrentPosition\(pos=>\{\n   if\(!live\(\)\)return;/);
-  assert.match(planLocate, /\},\(\)=>\{\n   if\(!live\(\)\)return;\n   toggle\(searchBox,searchBtn\);/);
+  // NAV-01 E2.3: token przeniesiony do wspólnego modułu position-marker.js (szczegóły: nav01_e2_3_locate.test.mjs).
+  assert.ok(index.includes('window.NTMainLocateInvalidate=function(){ntMainLocator?.reset();};'));
+  assert.match(mainLocate, /if\(ntPlannerNavOn\(\)\)return;/);
+  assert.match(mainLocate, /ntMainLocator\.locate\(\(kind,info\)=>\{/);
+  assert.ok(planner.includes('window.NTPlannerLocateInvalidate=function(){planLocator?.reset();};'));
+  assert.match(planLocate, /window\.NTPlannerSearchBridge\.locate\(\(kind,info\)=>\{/);
+  assert.match(planLocate, /const fail=text=>\{toggle\(searchBox,searchBtn\);/);
   assert.ok(navBlock.includes('navInvalidateLocate();'), 'start i koniec nawigacji unieważniają żądania');
   assert.equal((navBlock.match(/navInvalidateLocate\(\);/g) || []).length, 2);
 });

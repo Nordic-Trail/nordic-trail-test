@@ -764,9 +764,9 @@ body:has(#nt-library-layer:not([hidden])) #workspace{visibility:hidden}
 <!-- Only for integration testing: original map/auth remain unchanged. -->
 <section id="nt-integrated-route-overlay" role="dialog" aria-modal="true" aria-label="Planowanie trasy NORDIC TRAIL" hidden>
 <div class="nt-integrated-route-head"><div><strong>Planowanie trasy</strong><small>Test integracyjny · zapis lokalny · dostępność niepotwierdzona</small></div><button type="button" id="nt-close-planner-btn" aria-label="Zamknij planer i wróć do mapy">✕ Zamknij planer</button></div>
-<iframe id="nt-integrated-route-iframe" title="Planer tras NORDIC TRAIL" data-src="./planner.html?theme=graphite&amp;v=20261218-nav01-e2-2-2" referrerpolicy="same-origin" allow="geolocation"></iframe>
+<iframe id="nt-integrated-route-iframe" title="Planer tras NORDIC TRAIL" data-src="./planner.html?theme=graphite&amp;v=20261219-nav01-e2-3-1" referrerpolicy="same-origin" allow="geolocation"></iframe>
 </section>
-<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script><script src="./place-search.js?v=7c999ca0"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script><script src="./place-search.js?v=7c999ca0"></script><script src="./position-marker.js?v=20261219-nav01-e2-3-1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.min.js"></script>
 <script src="./private-route-library.js?v=4"></script>
 <div id="nt-library-layer" hidden></div>
@@ -1089,6 +1089,7 @@ body:has(#nt-library-layer:not([hidden])) #workspace{visibility:hidden}
       // Panel „Moje trasy”: nowa generacja sesji, natychmiastowe czyszczenie danych poprzedniego konta.
       librarySession++;
       try{libraryUi?.sessionChanged();}catch(_){}
+      try{window.NTMainLocateClear?.();}catch(_){} // NAV-01 E2.3: zmiana konta / wylogowanie usuwa jednorazową pozycję
       const frame=el('nt-integrated-route-iframe');
       try{frame.contentWindow?.NTAccountRouteSessionChanged?.(owner);}
       catch(_){frame.src='about:blank';}
@@ -2378,7 +2379,7 @@ body:has(#nt-library-layer:not([hidden])) #workspace{visibility:hidden}
 
  // Local search among already-loaded public markers and coordinates; location only after user's click.
  const ntSearchBtn=el('nt-main-search-btn'),ntSearchPanel=el('nt-main-search-panel');
- let ntPositionLayer=null,ntPublicSearchIndex=[];
+ let ntPublicSearchIndex=[];
  function ntCloseSearch(){ntSearchPanel.hidden=true;ntSearchBtn.setAttribute('aria-expanded','false');}
  ntSearchBtn.addEventListener('click',()=>{
    const opening=ntSearchPanel.hidden;
@@ -2390,22 +2391,28 @@ body:has(#nt-library-layer:not([hidden])) #workspace{visibility:hidden}
  if(window.NTPlaceSearch){
   window.NTPlaceSearch.bind({form:ntSearchPanel,input:el('nt-main-search-input'),status:el('nt-main-search-status'),results:el('nt-main-search-results'),local:()=>ntPublicSearchIndex.map(p=>({name:p.text,lat:Number(p.lat),lon:Number(p.lon),detail:'Punkt publiczny NORDIC TRAIL',source:'NT_PUBLIC',pointId:p.id})),onSelect:(coords,p)=>{if(!map)return;ntCloseSearch();revealMapViewport();ntSearchHighlight??=window.NTPlaceSearch.makeHighlighter(map,L);ntSearchHighlight.show(coords,p);showPublicPointFromSearch(p);}});
  }else{ntSearchPanel.addEventListener('submit',event=>{event.preventDefault();el('nt-main-search-status').hidden=false;el('nt-main-search-status').textContent='Moduł wyszukiwania niedostępny. Odśwież stronę.';});}
- // NAV-01 E2.2.1: jednorazowa lokalizacja mapy głównej — odpowiedź spóźniona względem startu/końca nawigacji w planerze
- // (albo nowszego żądania) jest ignorowana: nie przesuwa mapy, nie rysuje pozycji, nie odsłania mapy i nie zmienia komunikatu.
- let ntMainLocateToken=0;
- window.NTMainLocateInvalidate=function(){ntMainLocateToken++;};
+ // NAV-01 E2.3: jednorazowa lokalizacja mapy głównej — wspólny moduł position-marker.js (wygląd jak pozycja NAV-01,
+ // warstwa nad znacznikami, bez przechwytywania dotknięć, wygaszanie 60 s / 5 min). Odpowiedź spóźniona względem
+ // nowszego żądania albo startu/końca nawigacji w planerze (NTMainLocateInvalidate) jest ignorowana; start i koniec
+ // nawigacji usuwają też znacznik jednorazowy. Podczas nawigacji w planerze celownik mapy głównej nie działa.
+ const ntPlannerNavOn=()=>{try{return el('nt-integrated-route-iframe').contentDocument?.documentElement?.dataset.ntNav==='on';}catch(_){return false;}};
+ const ntMainLocator=map&&window.NTPositionMarker?window.NTPositionMarker.createLocator({map,L,button:el('nt-main-locate-btn'),blocked:ntPlannerNavOn}):null;
+ window.NTMainLocateInvalidate=function(){ntMainLocator?.reset();};
+ window.NTMainLocateClear=function(){ntMainLocator?.clear();};
+ window.NTMainLocateState=function(){return ntMainLocator?ntMainLocator.info():null;}; // tylko testy/audyt: bez współrzędnych
  el('nt-main-locate-btn').addEventListener('click',()=>{
-  if(!map||!navigator.geolocation){message('map-action-status','Lokalizacja urządzenia nie jest dostępna.');return;}
+  if(!ntMainLocator||!navigator.geolocation){message('map-action-status','Lokalizacja urządzenia nie jest dostępna.');return;}
+  if(ntPlannerNavOn())return;
   message('map-action-status','Sprawdzam lokalizację po zgodzie urządzenia…');
-  const locateToken=++ntMainLocateToken;
-  navigator.geolocation.getCurrentPosition(position=>{
-   if(locateToken!==ntMainLocateToken)return;
-   const {latitude,longitude,accuracy}=position.coords;
-   if(ntPositionLayer)map.removeLayer(ntPositionLayer);
-   ntPositionLayer=L.circle([latitude,longitude],{radius:Math.max(accuracy||15,15),color:'#def2bd',weight:2,fillColor:'#356e52',fillOpacity:.15,interactive:false}).addTo(map);
-   map.setView([latitude,longitude],15,{animate:false});
-   revealMapViewport();message('map-action-status','Twoja lokalizacja została pokazana na mapie (orientacyjnie).');
-  },()=>{if(locateToken===ntMainLocateToken)message('map-action-status','Nie udało się odczytać lokalizacji. Sprawdź uprawnienia przeglądarki.',true);},{enableHighAccuracy:false,timeout:12000,maximumAge:60000});
+  ntMainLocator.locate((kind,info)=>{
+   if(kind==='ok'){
+    revealMapViewport();
+    const acc=window.NTPositionMarker.accuracyText(info.accuracy);
+    message('map-action-status','Twoja lokalizacja została pokazana na mapie'+(acc?' (dokładność '+acc+')':' (orientacyjnie)')+'.');
+   }else if(kind==='old')message('map-action-status','Odczyt lokalizacji był nieaktualny. Spróbuj ponownie.',true);
+   else if(kind==='error')message('map-action-status','Nie udało się odczytać lokalizacji. Sprawdź uprawnienia przeglądarki.',true);
+   else if(kind==='unavailable')message('map-action-status','Lokalizacja urządzenia nie jest dostępna.');
+  });
  });
 
   el('back-to-map-btn').addEventListener('click',revealMapViewport);

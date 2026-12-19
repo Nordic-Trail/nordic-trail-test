@@ -682,7 +682,7 @@ body input,body select,body textarea{font-weight:400}
 <script src="../staging-trips/route-model.js"></script>
 <script src="../staging-trips/routing-core.js"></script>
 <script src="../staging-trips-integrated/integration-model.js"></script>
-<script src="../staging-trips-integrated/marker-groups.js"></script><script src="../staging-road-access-audit-20261124/road-access-core.js?v=local-access2"></script><script src="./planner-road-audit.js?v=2"></script><script src="./detour-audit.js?v=1940247e"></script><script src="./nav-core.js?v=20261218-nav01-e2-2-2"></script><script src="./nav-texts.js?v=20261218-nav01-e2-2-2"></script><script src="./nav-ui.js?v=20261218-nav01-e2-2-2"></script>
+<script src="../staging-trips-integrated/marker-groups.js"></script><script src="../staging-road-access-audit-20261124/road-access-core.js?v=local-access2"></script><script src="./planner-road-audit.js?v=2"></script><script src="./detour-audit.js?v=1940247e"></script><script src="./nav-core.js?v=20261218-nav01-e2-2-2"></script><script src="./nav-texts.js?v=20261218-nav01-e2-2-2"></script><script src="./nav-ui.js?v=20261218-nav01-e2-2-2"></script><script src="./position-marker.js?v=20261219-nav01-e2-3-1"></script>
 <script>
 'use strict';
 (()=>{
@@ -2780,6 +2780,7 @@ window.NTPlannerRouteState=function(){
 window.NTAccountRouteSessionChanged=function(owner){
  accountLibraryRequest++;directOpenRequest++;
  if(navActive())NAV.ctrl.stop(owner?'accountChanged':'signedOut'); // NAV-01 E2.2: zmiana konta / wylogowanie
+ try{window.NTPlannerLocateClear?.();}catch(_){} // NAV-01 E2.3: jednorazowa pozycja usuwana przy zmianie konta / wylogowaniu
  saveGeneration++;
  if(saveOwner&&owner!==saveOwner){saveOwner=null;exitAfterSave=false;el('save-dialog').close();}
  el('nt-account-routes-list').replaceChildren();el('nt-account-routes').hidden=true;el('nt-account-routes-count').textContent='…';setTripsSection(null);
@@ -3075,6 +3076,15 @@ try{
   L.control.zoom({position:'topright'}).addTo(map);
  let ntSearchHighlight=null;
  window.NTPlannerSearchBridge={centerSearch:(coords,p)=>{ntSearchHighlight??=window.NTPlaceSearch.makeHighlighter(map,L);ntSearchHighlight.show(coords,p);},getWaypoints:()=>trip.waypoints.map(p=>({name:p.name,lat:p.lat,lon:p.lon})),center:coords=>map.setView(coords,Math.max(14,map.getZoom()),{animate:false}),openTools:()=>{if(!activeMode&&trip.waypoints.length){activeMode=trip.waypoints.at(-1).mode==='walk'?'walk':'drive';pendingMode=activeMode;updateQuick();}setSheet('expanded');},openRoutes:showMyRoutes,newRoute:startNewTrip,closeTools:()=>{setSheet('closed');if(window.matchMedia('(min-width:801px)').matches)setDesktopPanel(true);}};
+ // NAV-01 E2.3: jednorazowa lokalizacja planera — wspólny moduł position-marker.js (wygląd jak pozycja NAV-01, warstwa
+ // nad znacznikami trasy i startem, bez przechwytywania dotknięć: wskazywanie startu, punktów i celu działa bez zmian).
+ // Wygaszanie 60 s / 5 min. Start i koniec nawigacji (navInvalidateLocate) unieważniają żądanie i usuwają znacznik.
+ const planLocator=window.NTPositionMarker?window.NTPositionMarker.createLocator({map,L,button:el('nt-plan-locate-btn'),blocked:()=>document.documentElement.dataset.ntNav==='on'}):null;
+ window.NTPlannerLocateInvalidate=function(){planLocator?.reset();};
+ window.NTPlannerLocateClear=function(){planLocator?.clear();};
+ window.NTPlannerLocateState=function(){return planLocator?planLocator.info():null;}; // tylko testy/audyt: bez współrzędnych
+ window.NTPlannerSearchBridge.notice=text=>showToast(text);
+ window.NTPlannerSearchBridge.locate=onResult=>{if(!planLocator){onResult('unavailable');return false;}return planLocator.locate(onResult);};
  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
   maxZoom:19,attribution:'© OpenStreetMap contributors'
  }).addTo(map);
@@ -3448,6 +3458,7 @@ function preparePlannerClose(){
  resetCurrentRoute();clearStatus();map.closePopup();
  for(const id of ['notice','radius-test-status','gpx-export-audit','save-toast'])el(id).hidden=true;
  window.NTPlannerSearchBridge?.hidePanels?.();
+ try{window.NTPlannerLocateClear?.();}catch(_){} // NAV-01 E2.3: zamknięcie planera usuwa jednorazową pozycję
  return true;
 }
 function requestPlannerExit(){
@@ -3668,24 +3679,19 @@ menuBtn.addEventListener('click',()=>toggle(menuBox,menuBtn));
 if(window.NTPlaceSearch){
   window.NTPlaceSearch.bind({form:searchBox,input:get('nt-plan-search-input'),status:get('nt-plan-search-status'),results:get('nt-plan-search-results'),local:()=> (window.NTPlannerSearchBridge?.getWaypoints?.()||[]).map(p=>({...p,detail:'Punkt wyprawy'})),onSelect:(coords,p)=>{hidePanels();window.NTPlannerSearchBridge?.centerSearch?.(coords,p);}});
  }else{searchBox.addEventListener('submit',event=>{event.preventDefault();get('nt-plan-search-status').hidden=false;get('nt-plan-search-status').textContent='Moduł wyszukiwania niedostępny. Odśwież stronę.';});}
-// NAV-01 E2.2.1: odpowiedź jednorazowej lokalizacji spóźniona względem startu/końca nawigacji (albo nowszego żądania)
-// jest ignorowana — nie przesuwa mapy i nie otwiera panelu wyszukiwania. Działa także po zakończeniu i ponownym starcie sesji.
-let planLocateToken=0;
-window.NTPlannerLocateInvalidate=function(){planLocateToken++;};
+// NAV-01 E2.3: jednorazowa lokalizacja przez wspólny moduł (NTPlannerSearchBridge.locate). Zabezpieczenia E2.2.1 zachowane
+// w module: odpowiedź spóźniona względem nowszego żądania albo startu/końca nawigacji jest ignorowana — nie przesuwa mapy,
+// nie rysuje pozycji i nie otwiera panelu wyszukiwania.
 get('nt-plan-locate-btn').addEventListener('click',()=>{
  if(document.documentElement.dataset.ntNav==='on')return; // NAV-01 E2.2: jednorazowa lokalizacja wyłączona podczas nawigacji (jeden obserwator GPS)
- if(!navigator.geolocation){get('nt-plan-search-status').hidden=false;get('nt-plan-search-status').textContent='Lokalizacja nie jest dostępna.';toggle(searchBox,searchBtn);return;}
- const locateToken=++planLocateToken;
- const live=()=>locateToken===planLocateToken&&document.documentElement.dataset.ntNav!=='on';
- navigator.geolocation.getCurrentPosition(pos=>{
-   if(!live())return;
-   const coords=[pos.coords.latitude,pos.coords.longitude];
-   window.NTPlannerSearchBridge?.center?.(coords);
- },()=>{
-   if(!live())return;
-   toggle(searchBox,searchBtn);
-   get('nt-plan-search-status').hidden=false;get('nt-plan-search-status').textContent='Nie udało się odczytać lokalizacji. Sprawdź uprawnienia telefonu.';
- },{enableHighAccuracy:false,timeout:12000,maximumAge:60000});
+ const fail=text=>{toggle(searchBox,searchBtn);get('nt-plan-search-status').hidden=false;get('nt-plan-search-status').textContent=text;};
+ if(!navigator.geolocation||!window.NTPlannerSearchBridge?.locate){fail('Lokalizacja nie jest dostępna.');return;}
+ window.NTPlannerSearchBridge.locate((kind,info)=>{
+  if(kind==='ok'){if(info.approximate)window.NTPlannerSearchBridge?.notice?.('Lokalizacja orientacyjna: dokładność '+(window.NTPositionMarker.accuracyText(info.accuracy)||'nieznana')+'.');}
+  else if(kind==='old')fail('Odczyt lokalizacji był nieaktualny. Spróbuj ponownie.');
+  else if(kind==='error')fail('Nie udało się odczytać lokalizacji. Sprawdź uprawnienia telefonu.');
+  else if(kind==='unavailable')fail('Lokalizacja nie jest dostępna.');
+ });
 });
 })();</script><script>
 (function(){
