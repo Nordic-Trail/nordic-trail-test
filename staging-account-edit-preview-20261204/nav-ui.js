@@ -10,6 +10,7 @@
  *    clearWatch → zatrzymanie timera → zwolnienie Wake Lock → dispose() → usunięcie warstwy pozycji → nowy token;
  *  - brak Wake Lock nigdy nie blokuje nawigacji.
  * Widok (panel, znacznik, mapa) podłącza E2.2 przez hooks: render(view), position(p|null), ended(reason, ref).
+ * NAV-02 A: position() otrzymuje też heading, speed (null, gdy urządzenie ich nie podaje) i timestamp pomiaru — tylko do znacznika.
  * E2.2.2: po utracie sygnału (snapshot.signal === 'lost', ta sama reguła co „Brak sygnału GPS” w panelu) ostatnia
  *  znana pozycja jest przekazywana raz jako {stale:true} (bez dokładności i bez centrowania); pierwszy pomiar przyjęty
  *  przez silnik po odzyskaniu sygnału przywraca zwykły znacznik. Ostatnia pozycja tylko w pamięci sesji.
@@ -169,7 +170,9 @@
    if(snap.lastRejected===null&&snap.lastFixTimestamp===ts&&snap.status!=='arrived'){
     s.deviceIssue=null;
     s.pos={lat:reading.lat,lon:reading.lon};s.posStale=false;
-    call('position',{lat:reading.lat,lon:reading.lon,accuracy:reading.accuracy,follow:!s.recenter,stale:false});
+    // NAV-02 A: kurs i prędkość z urządzenia (jeżeli podane) wyłącznie do wyświetlania; odczyt silnika (reading) bez zmian.
+    const fin=v=>typeof v==='number'&&Number.isFinite(v)?v:null;
+    call('position',{lat:reading.lat,lon:reading.lon,accuracy:reading.accuracy,heading:fin(c.heading),speed:fin(c.speed),timestamp:ts,follow:!s.recenter,stale:false});
    }
    if(snap.status==='arrived'){arrive();return;}
    render();

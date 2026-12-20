@@ -457,6 +457,7 @@ const VIEWS = [
     // 1. żądanie przed startem → odpowiedź (sukces) w trakcie nawigacji
     assert.equal(await req(), 1);
     await t.start(); await t.travel(P1, { to: 4 });
+    await sleep(1500); // NAV-02 A: płynny znacznik dojeżdża do ostatniego pomiaru (≤ 1,2 s) — pomiar mapy po zakończeniu animacji
     const c1 = await center(t);
     assert.equal(await t.f().evaluate(() => window.__geoResolve('ok', 59.6, 18.3)), 1);
     await sleep(300);

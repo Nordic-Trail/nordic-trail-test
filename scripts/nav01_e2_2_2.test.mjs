@@ -144,7 +144,8 @@ function assertReleased(s, c) {
 const ROUTE = [[0, 0], [1000, 0]];
 const ON = (x) => ll(x, 0), OFF = (x, y = 300) => ll(x, y);
 const startNav = () => { const s = sim(), t = straight(1000), h = controller(s); assert.equal(h.c.start({ segments: t.segments }, { id: 'r' }).ok, true); return { s, ...h }; };
-const lastPos = (log) => log.positions.at(-1);
+// NAV-02 A: position() niesie też heading, speed, timestamp (tylko do znacznika) — porównania E2.2.2 na polach E2.2.2.
+const lastPos = (log) => { const p = log.positions.at(-1); if (!p) return p; const { heading, speed, timestamp, ...rest } = p; return rest; };
 const noOnRoute = (views, where) => assert.ok(!views.some((v) => v.state === 'onRoute' || v.status.startsWith('Na trasie') || v.dot), where + ': przedwczesne „Na trasie”');
 
 // =====================================================================
@@ -337,15 +338,17 @@ test('E2.2.2 planer: osobna warstwa pozycji (z-index 640, bez dotyku) dla kropki
   for (const d of draws) assert.ok(d.includes('{pane,'), 'warstwa pozycji: ' + d);
 });
 test('E2.2.2 planer: szara pozycja po utracie GPS bez koła dokładności; aktywna pozycja jak w E2.2', () => {
+  // NAV-02 A: warstwy trwałe (navEnsureLayers); utrata → szara kropka bez koła (navRender: navShow(NAV.acc,!stale)).
   const i = navBlock.indexOf('if(p.stale){'), stale = navBlock.slice(i, navBlock.indexOf('return;', i) + 7);
-  assert.ok(i > 0 && stale.includes("fillColor:'#8a948f'") && stale.includes('nt-nav-position-stale') && stale.endsWith('return;'));
-  assert.ok(!stale.includes('L.circle('), 'bez koła dokładności');
+  assert.ok(i > 0 && stale.includes('NAV.motion.stale(now,p)') && stale.endsWith('return;'));
+  assert.ok(navBlock.includes("NAV.grey=L.circleMarker(at,{pane,radius:8,color:'#ffffff',weight:3,fillColor:'#8a948f',fillOpacity:1,interactive:false,className:'nt-nav-position nt-nav-position-stale'});"));
+  assert.ok(navBlock.includes("navShow(NAV.grey,stale);navShow(NAV.acc,!stale);"), 'bez koła dokładności');
   assert.ok(navBlock.includes("L.circle(at,{pane,radius:Math.max(5,p.accuracy||0),color:'#7fb2ff',weight:1,fillColor:'#2f80ed',fillOpacity:.12"));
   assert.ok(navBlock.includes("L.circleMarker(at,{pane,radius:8,color:'#ffffff',weight:3,fillColor:'#2f80ed',fillOpacity:1"));
 });
 test('E2.2.2 wersja zasobów i kopie docs/ identyczne', () => {
-  for (const f of ['nav-core.js', 'nav-texts.js', 'nav-ui.js']) assert.ok(planner.includes('<script src="./' + f + '?v=' + (f === 'nav-texts.js' ? '20261219-nav01-p1' : '20261218-nav01-e2-2-2') + '"></script>'), f); // NAV-01 P1: nowe teksty
-  assert.ok(index.includes('planner.html?theme=graphite&amp;v=20261220-ui26-1-3"'));
+  for (const f of ['nav-core.js', 'nav-texts.js', 'nav-ui.js']) assert.ok(planner.includes('<script src="./' + f + '?v=' + (f === 'nav-texts.js' ? '20261219-nav01-p1' : f === 'nav-ui.js' ? '20261220-nav02a' : '20261218-nav01-e2-2-2') + '"></script>'), f); // NAV-01 P1: nowe teksty
+  assert.ok(index.includes('planner.html?theme=graphite&amp;v=20261220-nav02a1"'));
   for (const f of ['planner.html', 'index.html', 'nav-core.js', 'nav-texts.js', 'nav-ui.js', 'nav-ui.css'])
     assert.equal(read(f, '../docs/staging-account-edit-preview-20261204/'), read(f), f);
 });

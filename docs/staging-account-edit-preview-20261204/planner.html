@@ -372,6 +372,7 @@ html[data-nt-theme="graphite"] #map .leaflet-control-zoom{border-color:rgba(247,
 
 /* NAV-01 P1: lista odbiorców danych w „O aplikacji” */
 .nt-privacy-recipients{margin:6px 0 0;padding-left:18px}.nt-privacy-recipients li{margin:3px 0}
+.nt-nav-arrow{display:flex;align-items:center;justify-content:center;background:none;border:0}.nt-nav-arrow svg{display:block;width:var(--nt-arrow-size,24px);height:var(--nt-arrow-size,24px);overflow:visible;transform-origin:50% 50%;filter:drop-shadow(0 1px 1.6px rgba(0,0,0,.38));will-change:transform}
 </style><style>#nt-library-dialog .nt-library-item{display:flex;align-items:center;text-align:left;gap:12px;width:100%;margin:0 0 10px;padding:13px;min-height:62px}#nt-library-dialog .nt-library-item>span:first-of-type{flex:1;min-width:0}#nt-library-dialog .nt-library-item strong,#nt-library-dialog .nt-library-item small{display:block}#nt-library-dialog .nt-library-item small{font-weight:400;margin-top:3px}#nt-library-dialog .nt-library-item svg{width:24px;height:24px;flex:none}</style><style>
 /* Subtle brighter outlines for graphite glass panels. Preserve background alpha and border width. */
 html[data-nt-theme="graphite"] .nt-map-tool-panel,
@@ -685,7 +686,7 @@ body input,body select,body textarea{font-weight:400}
 <script src="../staging-trips/route-model.js"></script>
 <script src="../staging-trips/routing-core.js"></script>
 <script src="../staging-trips-integrated/integration-model.js"></script>
-<script src="../staging-trips-integrated/marker-groups.js"></script><script src="../staging-road-access-audit-20261124/road-access-core.js?v=local-access2"></script><script src="./planner-road-audit.js?v=2"></script><script src="./detour-audit.js?v=1940247e"></script><script src="./nav-core.js?v=20261218-nav01-e2-2-2"></script><script src="./nav-texts.js?v=20261219-nav01-p1"></script><script src="./nav-ui.js?v=20261218-nav01-e2-2-2"></script><script src="./position-marker.js?v=20261219-nav01-e2-3-1"></script>
+<script src="../staging-trips-integrated/marker-groups.js"></script><script src="../staging-road-access-audit-20261124/road-access-core.js?v=local-access2"></script><script src="./planner-road-audit.js?v=2"></script><script src="./detour-audit.js?v=1940247e"></script><script src="./nav-core.js?v=20261218-nav01-e2-2-2"></script><script src="./nav-texts.js?v=20261219-nav01-p1"></script><script src="./nav-ui.js?v=20261220-nav02a"></script><script src="./nav-motion.js?v=20261220-nav02a1"></script><script src="./position-marker.js?v=20261219-nav01-e2-3-1"></script>
 <script>
 'use strict';
 (()=>{
@@ -3634,7 +3635,8 @@ function navRouteFingerprint(){try{return JSON.stringify([I.pack(trip,routes),pa
 function ensureNav(){
  if(NAV)return NAV;
  const U=window.NordicNavUI;
- NAV={ctrl:null,panel:null,layer:null,maxZoom:null,firstFix:false,last:null,ref:null,owner:null,restoreCheck:false,fingerprint:'',programmatic:false};
+ NAV={ctrl:null,panel:null,layer:null,maxZoom:null,firstFix:false,last:null,ref:null,owner:null,restoreCheck:false,fingerprint:'',programmatic:false,
+  motion:null,acc:null,dot:null,grey:null,arrow:null,raf:null,lastFrame:null,rawPan:false,panAcc:0,lastMoveEnd:0,touch:new Set(),gesture:false,catchUp:null,unbind:null,shownAt:null,size:null,moveEnds:0};
  NAV.panel=U.createPanel(document,document.body);
  NAV.ctrl=U.createController({core:window.NordicNavCore,texts:window.NordicNavTexts,hooks:{
   render:v=>{NAV.panel.render(v);document.documentElement.style.setProperty('--nt-nav-dock-h',NAV.panel.panel.offsetHeight+'px');},
@@ -3644,14 +3646,18 @@ function ensureNav(){
  NAV.panel.end.addEventListener('click',()=>{if(NAV.ctrl.isActive())NAV.ctrl.stop('user');});
  NAV.panel.recenter.addEventListener('click',()=>{
   NAV.ctrl.recenter();
-  if(NAV.last)navView(()=>map.setView([NAV.last.lat,NAV.last.lon],window.NordicNavUI.followZoom(map.getZoom(),NAV.ctrl.config),{animate:false}));
+  // NAV-02 A: środek na WYŚWIETLANEJ pozycji (bez skoku znacznika); centrowanie od następnej klatki.
+  const shown=NAV.motion&&NAV.motion.displayed(performance.now())||NAV.last;
+  NAV.catchUp=null;
+  if(shown)navView(()=>map.setView([shown.lat,shown.lon],window.NordicNavUI.followZoom(map.getZoom(),NAV.ctrl.config),{animate:false}));
+  navLoopStart();
   NAV.panel.end.focus();
  });
  return NAV;
 }
-function navDrag(){if(navActive())NAV.ctrl.userMovedMap();}
+function navDrag(){if(navActive()){NAV.gesture=true;NAV.catchUp=null;NAV.ctrl.userMovedMap();}}
 // E2.2.1: ręczna zmiana zoomu (przyciski, kółko, gest, klawiatura) = stan D; zmiany programowe (centrowanie, limit zoomu) nie.
-function navZoom(){if(navActive()&&!NAV.programmatic)NAV.ctrl.userMovedMap();}
+function navZoom(){if(navActive()&&!NAV.programmatic){NAV.gesture=true;NAV.catchUp=null;NAV.ctrl.userMovedMap();}}
 function navView(fn){NAV.programmatic=true;try{fn();}finally{NAV.programmatic=false;}}
 // E2.2.1: start i koniec sesji unieważniają oczekujące jednorazowe lokalizacje planera i mapy głównej.
 function navInvalidateLocate(){try{window.NTPlannerLocateInvalidate?.();}catch(_){}try{window.parent!==window&&window.parent.NTMainLocateInvalidate?.();}catch(_){}}
@@ -3674,22 +3680,138 @@ function navPositionPane(){
  if(!pane){pane=map.createPane(NAV_POSITION_PANE);pane.style.zIndex='640';pane.style.pointerEvents='none';}
  return NAV_POSITION_PANE;
 }
+// NAV-02 A: płynny znacznik — trwałe warstwy przesuwane w jednej pętli requestAnimationFrame (nav-motion.js),
+// bez ekstrapolacji poza przyjęte pomiary. Dane przekazywane silnikowi NAV-01 bez zmian. Pozycje tylko w pamięci.
+const NAV_ARROW_SVG='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">'+
+ '<path d="M12 1.4 21.6 21 12 16.9 2.4 21Z" fill="#ffffff" stroke="#ffffff" stroke-width="3.4" stroke-linejoin="round"/>'+
+ '<path d="M12 1.4 21.6 21 12 16.9 2.4 21Z" fill="#FF6500" stroke="#252934" stroke-width="1.1" stroke-linejoin="round"/>'+
+ '<path d="M12 4 19.35 18.85 12 15.7Z" fill="#C94F00"/></svg>';
+function navEnsureLayers(at,p){
+ if(NAV.dot)return;
+ const pane=navPositionPane();
+ NAV.acc=L.circle(at,{pane,radius:Math.max(5,p.accuracy||0),color:'#7fb2ff',weight:1,fillColor:'#2f80ed',fillOpacity:.12,interactive:false,className:'nt-nav-position nt-nav-position-accuracy'});
+ NAV.dot=L.circleMarker(at,{pane,radius:8,color:'#ffffff',weight:3,fillColor:'#2f80ed',fillOpacity:1,interactive:false,className:'nt-nav-position nt-nav-position-live'});
+ // E2.2.2: po utracie sygnału ostatnia znana pozycja = szara kropka bez koła dokładności (to nie jest aktualny pomiar).
+ NAV.grey=L.circleMarker(at,{pane,radius:8,color:'#ffffff',weight:3,fillColor:'#8a948f',fillOpacity:1,interactive:false,className:'nt-nav-position nt-nav-position-stale'});
+ NAV.arrow=L.marker(at,{pane,interactive:false,keyboard:false,icon:L.divIcon({className:'nt-nav-position nt-nav-position-live nt-nav-arrow',html:NAV_ARROW_SVG,iconSize:[36,36],iconAnchor:[18,18]})});
+}
+function navShow(layer,on){if(!layer||!NAV.layer)return;const has=NAV.layer.hasLayer(layer);if(on&&!has)NAV.layer.addLayer(layer);else if(!on&&has)NAV.layer.removeLayer(layer);}
+function navArrowSize(){
+ const pane=map.getPane(NAV_POSITION_PANE);if(!pane||!window.NordicNavMotion)return;
+ const px=window.NordicNavMotion.arrowSize(map.getZoom(),NAV.motion?NAV.motion.config:undefined);
+ if(px!==NAV.size){NAV.size=px;pane.style.setProperty('--nt-arrow-size',px.toFixed(2)+'px');}
+}
+function navLoopStart(){if(NAV&&NAV.motion&&NAV.raf===null)NAV.raf=requestAnimationFrame(navFrame);}
+function navFrame(){
+ NAV.raf=null;
+ if(!NAV.motion||!NAV.layer)return;
+ const now=performance.now();
+ if(NAV.lastFrame!==null&&now-NAV.lastFrame<14){NAV.raf=requestAnimationFrame(navFrame);return;} // ≤ 60 kl./s także przy 120 Hz
+ NAV.lastFrame=now;
+ const f=NAV.motion.frame(now);
+ if(!f){NAV.lastFrame=null;return;}
+ if(map._animatingZoom){NAV.raf=requestAnimationFrame(navFrame);return;} // animację powiększenia prowadzi Leaflet
+ navRender(f);
+ const cam=navCamera(f,now);
+ if(f.active||cam)NAV.raf=requestAnimationFrame(navFrame);else NAV.lastFrame=null;
+}
+function navRender(f){
+ const at=L.latLng(f.lat,f.lon),stale=f.state==='stale',arrow=f.state==='moving'||f.state==='held';
+ navShow(NAV.grey,stale);navShow(NAV.acc,!stale);navShow(NAV.dot,!stale&&!arrow);navShow(NAV.arrow,!stale&&arrow);
+ for(const l of [NAV.grey,NAV.acc,NAV.dot,NAV.arrow])if(NAV.layer.hasLayer(l)&&(!NAV.shownAt||!l.getLatLng().equals(at)))l.setLatLng(at);
+ NAV.shownAt=at;
+ if(arrow){
+  const svg=NAV.arrow.getElement()&&NAV.arrow.getElement().firstChild;
+  if(svg)svg.style.transform='rotate('+f.rotation.toFixed(2)+'deg)';
+  NAV.arrow.getElement().dataset.state=f.state;
+ }
+}
+function navPan(dx,dy,now){
+ map._rawPanBy(L.point(dx,dy));map.fire('move');
+ NAV.panAcc+=Math.abs(dx)+Math.abs(dy);
+ // NAV-02 A: moveend (kafle, znaczniki trasy) co ≤ 1000 ms lub po ≥ 128 px — także gdy kolejne odcinki zastępują poprzednie.
+ if(NAV.panAcc>=128||now-NAV.lastMoveEnd>=1000)navMoveEnd(now);
+}
+function navMoveEnd(now){if(NAV.panAcc>0){NAV.panAcc=0;NAV.lastMoveEnd=now;map.fire('moveend');}}
+function navFollowing(){return NAV.ctrl.following()&&NAV.firstFix&&!NAV.touch.size;}
+// Kamera w pętli (tryb podstawowy, _rawPanBy). Zwraca true, gdy potrzebne są kolejne klatki.
+function navCamera(f,now){
+ if(!NAV.rawPan)return false;
+ if(f.state==='stale'||!navFollowing()){navMoveEnd(now);NAV.catchUp=null;return false;}
+ const size=map.getSize(),p=map.latLngToContainerPoint([f.lat,f.lon]);
+ let dx=p.x-size.x/2,dy=p.y-size.y/2;
+ if(NAV.catchUp){ // wznowienie po krótkim dotknięciu: doganianie w 300 ms, bez skoku
+  const left=NAV.catchUp.until-NAV.catchUp.last,k=left>0?Math.min(1,(now-NAV.catchUp.last)/left):1;
+  NAV.catchUp.last=now;dx*=k;dy*=k;
+  if(now>=NAV.catchUp.until)NAV.catchUp=null;
+ }
+ dx=Math.round(dx);dy=Math.round(dy);
+ if(dx||dy){navPan(dx,dy,now);return true;}
+ if(NAV.catchUp)return true;
+ if(!f.active)navMoveEnd(now); // zatrzymanie kamery (koniec odcinka) — ruch subpikselowy w trakcie odcinka nie wywołuje moveend
+ return f.active;
+}
+// Tryb awaryjny (brak _rawPanBy): publiczne animowane panBy, liniowo, ten sam czas co odcinek znacznika.
+function navFallbackPan(target,d){
+ if(NAV.rawPan||!navFollowing())return;
+ const size=map.getSize(),p=map.latLngToContainerPoint([target.lat,target.lon]);
+ const off=L.point(p.x-size.x/2,p.y-size.y/2);
+ if(Math.abs(off.x)<1&&Math.abs(off.y)<1)return;
+ map.panBy(off,{animate:true,duration:d/1000,easeLinearity:1,noMoveStart:true});
+}
+// Gesty: dotyk wstrzymuje kamerę; przeciągnięcie lub ręczny zoom wyłączają centrowanie (E2.2.1); dotknięcie bez nich wznawia.
+function navBindGestures(){
+ const box=map.getContainer(),opt={capture:true,passive:true};
+ const down=e=>{if(!navActive())return;if(!NAV.touch.size)NAV.gesture=false;NAV.touch.add(e.pointerId);NAV.catchUp=null;if(!NAV.rawPan)map.stop();};
+ const up=e=>{
+  if(!NAV.touch.delete(e.pointerId)||NAV.touch.size)return;
+  if(!NAV.gesture&&NAV.ctrl.following()){
+   const now=performance.now();NAV.catchUp={last:now,until:now+300};
+   if(!NAV.rawPan){const d=NAV.motion&&NAV.motion.displayed(now);if(d)navFallbackPan(d,300);}
+   navLoopStart();
+  }
+ };
+ const vis=()=>{
+  if(document.visibilityState!=='visible'){NAV.touch.clear();NAV.catchUp=null;return;}
+  if(NAV.motion){NAV.motion.discontinuity();NAV.lastFrame=null;navLoopStart();}
+ };
+ const zoom=()=>{navArrowSize();};
+ const zoomEnd=()=>{navArrowSize();NAV.shownAt=null;navLoopStart();};
+ const moved=()=>{NAV.moveEnds++;}; // licznik techniczny (testy): aktualizacje kafli i znaczników trasy
+ box.addEventListener('pointerdown',down,opt);
+ window.addEventListener('pointerup',up,opt);window.addEventListener('pointercancel',up,opt);
+ document.addEventListener('visibilitychange',vis);
+ map.on('zoom',zoom);map.on('zoomend',zoomEnd);map.on('moveend',moved);
+ NAV.unbind=()=>{
+  box.removeEventListener('pointerdown',down,opt);
+  window.removeEventListener('pointerup',up,opt);window.removeEventListener('pointercancel',up,opt);
+  document.removeEventListener('visibilitychange',vis);
+  map.off('zoom',zoom);map.off('zoomend',zoomEnd);map.off('moveend',moved);
+  NAV.unbind=null;
+ };
+}
+function navMotionStop(){
+ if(!NAV)return;
+ if(NAV.raf!==null){cancelAnimationFrame(NAV.raf);NAV.raf=null;}
+ if(NAV.motion)NAV.motion.reset();
+ NAV.lastFrame=null;NAV.catchUp=null;NAV.shownAt=null;NAV.panAcc=0;NAV.touch.clear();NAV.gesture=false;
+ if(!NAV.rawPan&&map)map.stop();
+}
 function navPosition(p){
  if(!NAV||!NAV.layer)return;
- NAV.layer.clearLayers();
- if(!p){NAV.last=null;return;}
+ if(!p){navMotionStop();NAV.layer.clearLayers();NAV.last=null;return;}
  NAV.last={lat:p.lat,lon:p.lon};
- const at=[p.lat,p.lon],pane=navPositionPane();
- // E2.2.2: po utracie sygnału ostatnia znana pozycja = szara kropka bez koła dokładności (to nie jest aktualny pomiar).
- if(p.stale){
-  L.circleMarker(at,{pane,radius:8,color:'#ffffff',weight:3,fillColor:'#8a948f',fillOpacity:1,interactive:false,className:'nt-nav-position nt-nav-position-stale'}).addTo(NAV.layer);
-  return;
+ const at=[p.lat,p.lon],now=performance.now();
+ navEnsureLayers(at,p);
+ if(p.stale){NAV.motion.stale(now,p);if(!NAV.rawPan)map.stop();navLoopStart();return;}
+ NAV.acc.setRadius(Math.max(5,p.accuracy||0));
+ const seg=NAV.motion.fix({lat:p.lat,lon:p.lon,accuracy:p.accuracy,heading:p.heading,speed:p.speed,timestamp:p.timestamp},now);
+ if(p.follow&&!NAV.firstFix){NAV.firstFix=true;navView(()=>map.setView(at,window.NordicNavUI.followZoom(NAV.ctrl.config.followStartZoom,NAV.ctrl.config),{animate:false}));navArrowSize();}
+ else if(seg&&!NAV.rawPan){
+  if(seg.snap&&navFollowing())navView(()=>map.setView([seg.target.lat,seg.target.lon],map.getZoom(),{animate:false}));
+  else navFallbackPan(seg.target,seg.d);
  }
- L.circle(at,{pane,radius:Math.max(5,p.accuracy||0),color:'#7fb2ff',weight:1,fillColor:'#2f80ed',fillOpacity:.12,interactive:false,className:'nt-nav-position nt-nav-position-accuracy'}).addTo(NAV.layer);
- L.circleMarker(at,{pane,radius:8,color:'#ffffff',weight:3,fillColor:'#2f80ed',fillOpacity:1,interactive:false,className:'nt-nav-position nt-nav-position-live'}).addTo(NAV.layer);
- if(!p.follow)return;
- if(!NAV.firstFix){NAV.firstFix=true;navView(()=>map.setView(at,window.NordicNavUI.followZoom(NAV.ctrl.config.followStartZoom,NAV.ctrl.config),{animate:false}));}
- else navView(()=>map.setView(at,window.NordicNavUI.followZoom(map.getZoom(),NAV.ctrl.config),{animate:false}));
+ navLoopStart();
 }
 function enterNavMode(){
  cancelMapTap();closeOsmDetail();closeOsmSpiderfy();map.closePopup();
@@ -3701,6 +3823,11 @@ function enterNavMode(){
  // aby zdarzenie zoomstart było synchroniczne i oznaczone jako programowe (nie stan D).
  navView(()=>{const max=NAV.ctrl.config.followMaxZoom;if(map.getZoom()>max)map.setView(map.getCenter(),max,{animate:false});map.setMaxZoom(max);});
  NAV.layer=L.layerGroup().addTo(map);
+ NAV.motion=window.NordicNavMotion.createMotion();
+ // NAV-02 A: _rawPanBy (Leaflet 1.9.4, prywatne) z kontrolą dostępności; brak → publiczne animowane panBy.
+ NAV.rawPan=typeof map._rawPanBy==='function';
+ NAV.lastMoveEnd=performance.now();
+ navBindGestures();navArrowSize();
  map.on('dragstart',navDrag);map.on('zoomstart',navZoom);
  navView(()=>map.invalidateSize({pan:false,animate:false}));
  navInvalidateLocate();
@@ -3709,6 +3836,8 @@ function exitNavMode(){
  if(!NAV)return;
  map.off('dragstart',navDrag);map.off('zoomstart',navZoom);
  navInvalidateLocate();
+ navMotionStop();if(NAV.unbind)NAV.unbind();NAV.motion=null;
+ NAV.acc=NAV.dot=NAV.grey=NAV.arrow=null;NAV.size=null;
  if(NAV.layer){NAV.layer.clearLayers();map.removeLayer(NAV.layer);NAV.layer=null;}
  NAV.last=null;NAV.firstFix=false;
  if(NAV.maxZoom!==null){map.setMaxZoom(NAV.maxZoom);NAV.maxZoom=null;}
@@ -3765,7 +3894,10 @@ window.addEventListener('pageshow',event=>{
 window.NTPlannerNavState=function(){
  const info=NAV?NAV.ctrl.info():{phase:'idle',watching:false,ticking:false,wake:'off',recenter:false,hasRef:false};
  return Object.freeze({...info,mode:document.documentElement.dataset.ntNav==='on',maxZoom:map?map.getMaxZoom():null,
-  routeUnchanged:!NAV||!NAV.fingerprint||NAV.fingerprint===navRouteFingerprint(),layer:!!(NAV&&NAV.layer)});
+  routeUnchanged:!NAV||!NAV.fingerprint||NAV.fingerprint===navRouteFingerprint(),layer:!!(NAV&&NAV.layer),
+  // NAV-02 A: stan techniczny znacznika bez współrzędnych.
+  marker:NAV&&NAV.motion?(()=>{const i=NAV.motion.info();return {moving:i.moving,still:i.still,frozen:i.frozen,hasHeading:i.hasHeading,animating:i.animating};})():null,
+  rawPan:!!(NAV&&NAV.rawPan),loop:!!(NAV&&NAV.raf!==null),moveEnds:NAV?NAV.moveEnds:0,touches:NAV?NAV.touch.size:0,bound:!!(NAV&&NAV.unbind)});
 };
 refresh();fit();updateQuick();offerWorkingRecovery();
  // Local same-origin viewport bridge; no route edits, storage or routing requests.
