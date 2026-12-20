@@ -811,16 +811,20 @@ function pick(yes){
 function sheetHasMore(){
  return !!el('sheet-more').querySelector(':scope > .card:not([hidden]):not(#nt-planning-notices):not(#save-export-section), :scope > #nt-planning-notices:has(#cancel-pick:not([hidden]),#notice:not([hidden]),#working-storage-error:not([hidden])), :scope > #save-export-section[open]');
 }
-function nextSheetLevel(level,hasMore){
- if(level==='closed')return 'compact';
+// UI26-1.1: aktywna edycja zapisanej trasy (nie podgląd, nie zwykłe planowanie).
+function routeEditActive(){return !routeReadOnly()&&(accountEditing||!el('trip-edit-section').hidden);}
+// UI26-1.1: otwarcie uchwytem prowadzi wprost do „expanded” w aktywnej edycji albo po „Pokaż na mapie”.
+function sheetOpensExpanded(){return routeEditActive()||!!showPointReturnTarget();}
+function nextSheetLevel(level,hasMore,direct=false){
+ if(level==='closed')return direct&&hasMore?'expanded':'compact';
  if(level==='compact')return hasMore?'expanded':'closed';
  return hasMore?'compact':'closed';
 }
 function syncSheetHandle(){
  const sheet=el('planner-sheet'),handle=el('sheet-handle'),level=sheet.dataset.sheet;
- const next=nextSheetLevel(level,sheetHasMore());
+ const next=nextSheetLevel(level,sheetHasMore(),level==='closed'&&sheetOpensExpanded());
  handle.setAttribute('aria-expanded',String(level!=='closed'));
- handle.setAttribute('aria-label',next==='closed'?'Schowaj panel planowania':next==='expanded'?'Rozwiń narzędzia':level==='closed'?'Otwórz panel planowania':'Zwiń narzędzia');
+ handle.setAttribute('aria-label',next==='closed'?'Schowaj panel planowania':level==='closed'?'Otwórz panel planowania':next==='expanded'?'Rozwiń narzędzia':'Zwiń narzędzia');
  el('sheet-chevron').textContent=level==='closed'||next==='expanded'?'⌃':'⌄';
 }
 function syncModeTiles(){
@@ -832,6 +836,7 @@ function setDesktopPanel(collapsed){if(!collapsed)window.NTPlannerSearchBridge?.
 el('nt-desktop-panel-toggle').addEventListener('click',()=>setDesktopPanel(el('planner-sheet').parentElement.dataset.desktopCollapsed!=='true'));
 function setSheet(level,preserveHeight=false){
  if(level!=='closed')window.NTPlannerSearchBridge?.hidePanels?.();
+ if(level!=='closed')showPointReturn=null; // UI26-1.1: każde otwarcie zużywa/unieważnia zapamiętane miejsce
  if(level==='expanded'&&window.matchMedia('(min-width:801px)').matches)setDesktopPanel(false);
  const sheet=el('planner-sheet');
  if(!preserveHeight)sheet.style.removeProperty('--nt-sheet-height');
@@ -1106,12 +1111,62 @@ function fit(){
 // Aktywne wskazywanie nowego punktu jest anulowane (jak „Anuluj”: bez zmian punktów trasy; znika tylko
 // niezatwierdzony kandydat wstawienia). Obowiązuje ostatnio wybrany punkt; ręczny ruch mapy przerywa centrowanie.
 let showPointToken=0,showPointCancel=null;
+// UI26-1.1: miejsce na liście zapamiętane przez „Pokaż na mapie” (telefon), jednorazowe.
+let showPointReturn=null,sheetRestoreToken=0;
+function rememberShowPointReturn(id,scroll){
+ showPointReturn=scroll===null&&!showPointReturn?null:{id,scroll:scroll??showPointReturn.scroll,key:routeGeometryKey(),epoch:accountEpoch};
+ syncSheetHandle();
+}
+function showPointReturnTarget(){
+ const r=showPointReturn;
+ if(!r||r.epoch!==accountEpoch||r.key!==routeGeometryKey()||routeReadOnly()||el('planner-sheet').dataset.sheet!=='closed'||!trip.waypoints.some(p=>p.id===r.id)){showPointReturn=null;return null;}
+ return r;
+}
+// Przywraca pozycję listy i widoczność karty punktu po otwarciu panelu. Ręczne przewijanie lub dotknięcie
+// zawartości panelu przed przywróceniem ma pierwszeństwo (anuluje przywracanie).
+// UI26-1.3: wspólna walidacja aktualności zapamiętanego miejsca (konto, trasa, podgląd, tryb edycji, istniejący punkt).
+function showPointReturnCurrent(r,edit){
+ return r.epoch===accountEpoch&&r.key===routeGeometryKey()&&!routeReadOnly()&&routeEditActive()===edit&&trip.waypoints.some(p=>p.id===r.id);
+}
+function restoreShowPointReturn(r){
+ const edit=routeEditActive(),token=++sheetRestoreToken,box=el('nt-sheet-scroll'),sheet=el('planner-sheet'),events=['pointerdown','touchstart','wheel','keydown'];
+ el('point-list-section').open=true;
+ const cancel=()=>{if(sheetRestoreToken===token)sheetRestoreToken++;done();};
+ const done=()=>{for(const e of events)box.removeEventListener(e,cancel,true);};
+ for(const e of events)box.addEventListener(e,cancel,{capture:true,passive:true});
+ const apply=final=>{
+  if(sheetRestoreToken!==token||sheet.dataset.sheet==='closed'){done();return;}
+  if(!showPointReturnCurrent(r,edit)){cancel();return;} // UI26-1.3: nieaktualny kontekst — bez przewijania
+  box.scrollTop=r.scroll;
+  const card=el('points').querySelector(':scope > li[data-point-id="'+CSS.escape(r.id)+'"]');
+  if(card){
+   const b=box.getBoundingClientRect(),c=card.getBoundingClientRect();
+   if(c.top<b.top)box.scrollTop-=b.top-c.top+8;
+   else if(c.bottom>b.bottom)box.scrollTop+=Math.min(c.bottom-b.bottom+8,c.top-b.top-8);
+  }
+  if(final)done();
+ };
+ requestAnimationFrame(()=>requestAnimationFrame(()=>apply(!sheet.dataset.dragging)));
+ return {token,apply,cancel};
+}
+// UI26-1.2: gest otwierania zakończony w „closed” (krótki, pointercancel, lostpointercapture) — anuluje oczekujące
+// przywracanie i oddaje zapamiętane miejsce oraz stan sekcji, o ile w trakcie gestu nie zmieniły się konto, trasa ani tryb edycji.
+function abandonGestureReturn(ctx){
+ ctx.restore.cancel();
+ const r=ctx.ret;
+ if(showPointReturnCurrent(r,ctx.edit)){
+  showPointReturn=r;el('point-list-section').open=ctx.open;
+ }
+ syncSheetHandle();
+}
 function showPoint(id){
  const p=trip.waypoints.find(p=>p.id===id);
  if(!p||!map)return;
  if(document.documentElement.dataset.ntNav==='on'){map.setView([p.lat,p.lon],Math.max(12,map.getZoom()),{animate:false});return;}
  if(picking&&!busy)pick(false);
+ const listScroll=el('planner-sheet').dataset.sheet==='closed'?null:el('nt-sheet-scroll').scrollTop;
  if(window.matchMedia('(max-width:800px)').matches)setSheet('closed');
+ if(window.matchMedia('(max-width:800px)').matches)rememberShowPointReturn(id,listScroll);
  map.setView([p.lat,p.lon],Math.max(12,map.getZoom()),{animate:false});
  const focus={id,key:routeGeometryKey(),epoch:accountEpoch,token:++showPointToken};
  armShowPointCancel(focus.token);
@@ -1484,7 +1539,7 @@ function refresh(){
  el('empty').hidden=trip.waypoints.length>0;
  const list=el('points');list.replaceChildren();
  trip.waypoints.forEach((p,i)=>{
-  const li=document.createElement('li');if(p.id===selected)li.className='active';
+  const li=document.createElement('li');li.dataset.pointId=p.id;if(p.id===selected)li.className='active';
   const row=document.createElement('div');row.className='point-row';
   const title=document.createElement('strong');title.textContent=(i+1)+'. '+p.name;row.appendChild(title);
   if(!routeReadOnly())row.appendChild(button('Edytuj',()=>edit(p.id),busy));li.appendChild(row);
@@ -3005,7 +3060,7 @@ function releaseSheetLevel(height,collapsedHeight){
  if(typeof ResizeObserver!=='undefined')new ResizeObserver(syncModeTiles).observe(sheet);
  window.addEventListener('resize',syncModeTiles);
  syncModeTiles();
- let pointerId=null,beginY=0,beginHeight=0,beginLevel='closed',beginCap='',minHeight=0,maxHeight=0,currentHeight=0,dragged=false,suppressClick=false;
+ let gestureCtx=null,pointerId=null,beginY=0,beginHeight=0,beginLevel='closed',beginCap='',minHeight=0,maxHeight=0,currentHeight=0,dragged=false,suppressClick=false;
  handle.addEventListener('pointerdown',event=>{
   if(event.button!==0||pointerId!==null)return;
   pointerId=event.pointerId;beginY=event.clientY;beginLevel=sheet.dataset.sheet;
@@ -3026,7 +3081,10 @@ function releaseSheetLevel(height,collapsedHeight){
    if(beginLevel==='closed'&&delta>0)return;
    dragged=true;sheet.dataset.dragging='true';
    sheet.style.setProperty('--nt-sheet-height',Math.max(minHeight,beginHeight)+'px');
+   const ret=beginLevel==='closed'?showPointReturnTarget():null;
+   gestureCtx=ret?{ret,open:el('point-list-section').open,edit:routeEditActive(),restore:null}:null;
    setSheet('expanded',true);
+   if(gestureCtx)gestureCtx.restore=restoreShowPointReturn(ret);
   }
   currentHeight=dragSheetHeight(beginHeight,delta,minHeight,maxHeight);
   sheet.style.setProperty('--nt-sheet-height',currentHeight+'px');syncModeTiles();
@@ -3040,7 +3098,7 @@ function releaseSheetLevel(height,collapsedHeight){
  function finishGesture(event){
   if(pointerId!==event.pointerId)return;
   if(event.type==='pointerup')moveGesture(event);
-  const wasDragged=dragged;pointerId=null;dragged=false;delete sheet.dataset.dragging;
+  const wasDragged=dragged,ctx=wasDragged?gestureCtx:null;pointerId=null;dragged=false;gestureCtx=null;delete sheet.dataset.dragging;
   if(event.type!=='pointerup'){if(wasDragged)restoreGesture();suppressClick=true;}
   else if(wasDragged){
    suppressClick=true;
@@ -3051,6 +3109,11 @@ function releaseSheetLevel(height,collapsedHeight){
     setSheet('expanded',true);
    }
   }
+  if(ctx){
+   // UI26-1.1: po puszczeniu (wysokość wybrana palcem) karta punktu ma pozostać widoczna.
+   if(sheet.dataset.sheet==='closed')abandonGestureReturn(ctx);
+   else requestAnimationFrame(()=>ctx.restore.apply(true));
+  }
   if(handle.hasPointerCapture(event.pointerId))handle.releasePointerCapture(event.pointerId);
  }
  handle.addEventListener('pointerup',finishGesture);
@@ -3060,7 +3123,9 @@ function releaseSheetLevel(height,collapsedHeight){
  handle.addEventListener('click',event=>{
   if(suppressClick&&event.detail!==0){suppressClick=false;return;}
   suppressClick=false;
-  setSheet(nextSheetLevel(sheet.dataset.sheet,sheetHasMore()));
+  const level=sheet.dataset.sheet,ret=level==='closed'?showPointReturnTarget():null;
+  setSheet(nextSheetLevel(level,sheetHasMore(),level==='closed'&&(routeEditActive()||!!ret)));
+  if(ret&&sheet.dataset.sheet==='expanded')restoreShowPointReturn(ret);
  });
 })();
 el('cancel-pick').addEventListener('click',()=>{if(!busy){pick(false);message('notice','Anulowano.');}});
