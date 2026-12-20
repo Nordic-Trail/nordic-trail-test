@@ -660,7 +660,7 @@ body input,body select,body textarea{font-weight:400}
 <div hidden><input id="visible-drive" type="checkbox" checked><input id="visible-walk" type="checkbox" checked></div>
 <section class="card" id="trip-edit-section" hidden><h2><svg class="ui-icon" aria-hidden="true"><use href="#nt-trail"/></svg> Edycja trasy</h2><label for="trip-name">Nazwa trasy</label><textarea id="trip-name" class="nt-name-field" rows="1" maxlength="100" enterkeyhint="done">Nowa trasa</textarea><p class="hint">Wybierz Punkt pośredni, aby wstawić miejsce do wyznaczonej trasy. Możesz też przeciągać pojedyncze punkty bezpośrednio na mapie. Przeciągaj tylko pinezkę, nie linię. Zmienione odcinki zostaną automatycznie przeliczone, jeśli wyrażono zgodę. Możesz użyć Cofnij.</p></section>
 <details class="card nt-accordion" id="summary-section" hidden><summary><span>Podsumowanie trasy</span></summary><div class="nt-accordion-body"><div class="stat"><span>Punkty trasy</span><b id="count">0</b></div><div id="route-results" hidden><div class="stat"><span>Samochodem</span><b id="drive-km">0 km</b></div><div class="stat"><span>Pieszo</span><b id="walk-km">0 km</b></div><div class="stat"><span>Ręczne szkice</span><b id="manual-km">0 m</b></div><p class="hint">Dostępność dróg i ścieżek niezweryfikowana.</p></div></div></details>
-<details class="card nt-accordion" id="point-list-section" hidden><summary><span>Kolejność punktów</span><small id="point-list-count"></small></summary><div class="nt-accordion-body"><ol id="points"></ol><p id="empty" class="hint">Brak punktów. Dodaj pierwszy na mapie.</p>
+<details class="card nt-accordion" id="point-list-section" hidden><summary><span>Edycja punktów</span><small id="point-list-count"></small></summary><div class="nt-accordion-body"><ol id="points"></ol><p id="empty" class="hint">Brak punktów. Dodaj pierwszy na mapie.</p>
 </div></details>
 <details class="card nt-accordion" id="route-compute-options" hidden><summary><span>Ponowne obliczenie trasy</span></summary><div class="nt-accordion-body">
 
@@ -1098,11 +1098,74 @@ function fit(){
  updateFitVisibility();
  return true;
 }
+// UI26-1: „Pokaż na mapie” w sekcji „Edycja punktów”. Na telefonie chowa panel (ten sam mechanizm co okno odcinka),
+// na komputerze zostawia panel boczny. Punkt trafia na środek ODSŁONIĘTEJ części mapy. Panel jest nakładką na mapę
+// (rozmiar mapy się nie zmienia), więc invalidateSize() jest zbędne; mapa zajmuje cały ekran, więc dawne
+// scrollIntoView() nic nie przewijało, a w ramce mogło przewinąć stronę nadrzędną — usunięte.
+// Podczas nawigacji NAV-01 zachowanie bez zmian (widok prowadzi nawigacja).
+// Aktywne wskazywanie nowego punktu jest anulowane (jak „Anuluj”: bez zmian punktów trasy; znika tylko
+// niezatwierdzony kandydat wstawienia). Obowiązuje ostatnio wybrany punkt; ręczny ruch mapy przerywa centrowanie.
+let showPointToken=0,showPointCancel=null;
 function showPoint(id){
  const p=trip.waypoints.find(p=>p.id===id);
  if(!p||!map)return;
+ if(document.documentElement.dataset.ntNav==='on'){map.setView([p.lat,p.lon],Math.max(12,map.getZoom()),{animate:false});return;}
+ if(picking&&!busy)pick(false);
+ if(window.matchMedia('(max-width:800px)').matches)setSheet('closed');
  map.setView([p.lat,p.lon],Math.max(12,map.getZoom()),{animate:false});
- el('map').scrollIntoView({behavior:'smooth',block:'start'});
+ const focus={id,key:routeGeometryKey(),epoch:accountEpoch,token:++showPointToken};
+ armShowPointCancel(focus.token);
+ requestAnimationFrame(()=>requestAnimationFrame(()=>centerPointOnUncoveredMap(focus)));
+}
+// Ręczne przesunięcie lub powiększenie mapy (dotyk, mysz, kółko, klawiatura, przyciski powiększenia)
+// przed centrowaniem unieważnia oczekujące centrowanie.
+function armShowPointCancel(token){
+ if(showPointCancel)showPointCancel();
+ const box=map.getContainer(),events=['pointerdown','touchstart','wheel','keydown'];
+ const stop=()=>{if(showPointToken===token)showPointToken++;done();};
+ const done=()=>{for(const e of events)box.removeEventListener(e,stop,true);map.off('dragstart',stop);map.off('zoomstart',stop);if(showPointCancel===done)showPointCancel=null;};
+ for(const e of events)box.addEventListener(e,stop,{capture:true,passive:true});
+ map.on('dragstart',stop);map.on('zoomstart',stop);
+ showPointCancel=done;
+}
+// Prostokąt mapy, którego nie zasłaniają panel planera, pasek trybów, przyciski edycji i usuwania trasy (dół),
+// nagłówek planera oraz — w ramce — przycisk zamykania i kompas strony nadrzędnej (góra). Współrzędne kontenera mapy.
+function uncoveredMapRect(){
+ const mapRect=map.getContainer().getBoundingClientRect();
+ const desktop=window.matchMedia('(min-width:801px)').matches,sheet=el('planner-sheet');
+ let left=0,right=mapRect.width,top=0,bottom=mapRect.height;
+ const shown=n=>{if(!n||!n.getClientRects().length)return null;const cs=getComputedStyle(n);if(cs.visibility==='hidden'||cs.display==='none')return null;const r=n.getBoundingClientRect();return r.width&&r.height?r:null;};
+ if(desktop){
+  const r=sheet.parentElement.dataset.desktopCollapsed!=='true'&&shown(sheet);
+  if(r&&r.left>mapRect.left)right=Math.min(right,r.left-mapRect.left-12);
+ }else{
+  for(const n of [sheet,el('route-modes'),el('nt-edit-route-guide'),el('nt-route-remove-bar')]){
+   const r=shown(n);
+   if(r&&r.top-mapRect.top>mapRect.height/2)bottom=Math.min(bottom,r.top-mapRect.top-8);
+  }
+ }
+ const tops=[shown(document.querySelector('header'))];
+ try{
+  const frame=window.frameElement,doc=frame&&frame.ownerDocument,head=doc&&doc.querySelector('.nt-integrated-route-head');
+  if(head){const f=frame.getBoundingClientRect();for(const n of [head,...head.querySelectorAll('.nt-north')]){const r=n.getBoundingClientRect();if(r.width&&r.height)tops.push({top:r.top-f.top,bottom:r.bottom-f.top});}}
+ }catch(_){}
+ for(const r of tops)if(r&&r.bottom-mapRect.top<mapRect.height/2)top=Math.max(top,r.bottom-mapRect.top+8);
+ if(bottom-top<80){top=0;bottom=mapRect.height;}
+ if(right-left<80){left=0;right=mapRect.width;}
+ return {left,right,top,bottom,mapRect,desktop};
+}
+function centerPointOnUncoveredMap(focus){
+ if(focus.token!==showPointToken)return;
+ if(showPointCancel)showPointCancel();
+ if(!map||document.documentElement.dataset.ntNav==='on'||focus.epoch!==accountEpoch||focus.key!==routeGeometryKey())return;
+ const p=trip.waypoints.find(p=>p.id===focus.id);if(!p)return;
+ const area=uncoveredMapRect(),point=map.latLngToContainerPoint([p.lat,p.lon]);
+ const dx=Math.round(point.x-(area.left+area.right)/2),dy=Math.round(point.y-(area.top+area.bottom)/2);
+ if(dx||dy)map.panBy([dx,dy],{animate:false});
+ // Odsuń od przycisków mapy (prawa kolumna, zoom), jeśli środek wypadł pod nimi — ta sama reguła co przy dodawaniu punktu.
+ const sheet=el('planner-sheet'),visible=!area.desktop||sheet.parentElement.dataset.desktopCollapsed!=='true';
+ const nudge=placementPan(map.latLngToContainerPoint([p.lat,p.lon]),map.getSize(),area.mapRect,sheet.getBoundingClientRect(),area.desktop,visible,visiblePlacementToolRects());
+ if(nudge.x||nudge.y)map.panBy([nudge.x,nudge.y],{animate:false});
 }
 function routeHitIndices(all,project,target,distance,tolerance=14){
  const hits=[];
@@ -1407,6 +1470,7 @@ function refresh(){
   renderRoadCheck(all);
  el('count').textContent=String(trip.waypoints.length);
  el('point-list-count').textContent='Punkty: '+trip.waypoints.length;
+ el('point-list-section').querySelector(':scope > summary > span').textContent=routeReadOnly()?'Punkty trasy':'Edycja punktów'; // UI26-1: nazwa zależna od trybu
  el('route-results').hidden=all.length===0;
  el('start-pick').hidden=trip.waypoints.length>0;
  el('toggle-trip-editor').disabled=busy||trip.waypoints.length===0;

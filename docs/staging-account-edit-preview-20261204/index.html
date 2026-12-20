@@ -534,20 +534,27 @@ body:has(#nt-library-layer:not([hidden])) #workspace{visibility:hidden}
 </style>
 <style>
 /* NORTYR: north-up Leaflet maps. Let all gestures reach the map. */
-.nt-north{position:absolute;pointer-events:none;left:0;top:calc(100% + 8px);width:48px;height:45px}
-.nt-north svg{display:block;position:absolute;left:50%;transform:translateX(-50%)}
-.nt-north-letter{width:8px;height:10px;top:0}
-.nt-north-needle{width:13px;height:32px;top:13px}
-.nt-north .nt-north-face{display:none}
+/* UI26-2: jasnoszałwiowa tarcza (nieruchoma) + warstwa obrotu z oryginalną igłą runiczną i literą N nad tarczą.
+   Przyszły obrót: ustawienie --nt-bearing na .nt-north obraca igłę i położenie N wokół środka tarczy;
+   --nt-n-upright:1 utrzymuje literę N w pionie (0 = litera obraca się razem z warstwą). Dziś nic nie ustawia --nt-bearing.
+   Oś x = 48 px (telefon) / 56 px (komputer) od lewej krawędzi ekranu: przy pełnym obrocie litera z konturem
+   i cieniem zostaje co najmniej 4 px od krawędzi. */
+.nt-north{--nt-dial:46px;--nt-n-w:12px;--nt-n-h:15px;--nt-n-gap:4px;--nt-c-gap:14px;--nt-axis:48px;--nt-needle-w:13px;--nt-needle-h:32px;--nt-pivot-y:14.4px;--nt-host-left:10px;
+ position:absolute;pointer-events:none;left:calc(var(--nt-axis) - var(--nt-host-left) - var(--nt-dial) / 2);top:calc(100% + var(--nt-c-gap));
+ width:var(--nt-dial);height:calc(var(--nt-n-h) + var(--nt-n-gap) + var(--nt-dial))}
+.nt-integrated-route-head .nt-north{--nt-host-left:12px}
+.nt-north .nt-north-face,.nt-north .nt-north-rotor{position:absolute;left:0;top:calc(var(--nt-n-h) + var(--nt-n-gap));width:var(--nt-dial);height:var(--nt-dial)}
+.nt-north .nt-north-face{display:block;filter:drop-shadow(0 1.5px 2px rgba(0,0,0,.35))}
+.nt-north .nt-north-rotor{display:block;transform:rotate(var(--nt-bearing,0deg));transform-origin:50% 50%}
+.nt-north .nt-north-needle{display:block;position:absolute;width:var(--nt-needle-w);height:var(--nt-needle-h);left:calc(50% - var(--nt-needle-w) / 2);top:calc(50% - var(--nt-pivot-y))}
+.nt-north .nt-north-letter{display:block;position:absolute;width:var(--nt-n-w);height:var(--nt-n-h);left:calc(50% - var(--nt-n-w) / 2);top:calc(-1 * (var(--nt-n-gap) + var(--nt-n-h)));
+ transform:rotate(calc(-1 * var(--nt-n-upright,1) * var(--nt-bearing,0deg)));transform-origin:50% 50%;filter:drop-shadow(0 1px 1.2px rgba(0,0,0,.45))}
 .nt-integrated-route-head button{position:relative;min-height:32px;padding:4px 10px;font-size:13px;line-height:18px;border-radius:14px}
 /* Keep the 48px touch target without covering the north indicator. */
 #nt-close-planner-btn::before{content:"";position:absolute;inset:-9px -1px;border-radius:inherit}
 @media(min-width:801px) and (hover:hover) and (pointer:fine){
   .nt-integrated-route-head button{min-height:30px;padding:4px 10px;font-size:12px}
-  .nt-north{top:calc(100% + 17px);width:56px;height:70px}
-  .nt-north-letter{width:11px;height:13px}
-  .nt-north .nt-north-face{display:block;width:56px;height:56px;top:14px}
-  .nt-north-needle{width:16px;height:40px;top:24px}
+  .nt-north{--nt-dial:56px;--nt-n-w:14px;--nt-n-h:17.5px;--nt-c-gap:18px;--nt-axis:56px;--nt-needle-w:16px;--nt-needle-h:40px;--nt-pivot-y:18px}
 }
 </style>
 <link rel="stylesheet" href="../library-b4.3/nt-ui-surfaces.css?v=ui24-1">
@@ -557,12 +564,11 @@ body:has(#nt-library-layer:not([hidden])) #workspace{visibility:hidden}
 <svg width="0" height="0" aria-hidden="true" style="position:absolute;pointer-events:none">
  <defs>
   <linearGradient id="nt-silver" x2=".4" y2="1"><stop stop-color="#fff"/><stop offset=".48" stop-color="#a7afb4"/><stop offset=".8" stop-color="#fafafa"/><stop offset="1" stop-color="#929da3"/></linearGradient>
-  <radialGradient id="nt-graphite"><stop stop-color="#60676c"/><stop offset="1" stop-color="#41484d"/></radialGradient>
   <linearGradient id="nt-red" x2="0" y2="1"><stop stop-color="#ff7070"/><stop offset=".4" stop-color="#ff3038"/><stop offset="1" stop-color="#c00"/></linearGradient>
   <g id="nt-dial">
-   <circle cx="28" cy="28" r="27" fill="url(#nt-silver)" stroke="#343a3d"/>
-   <circle cx="28" cy="28" r="25.4" fill="url(#nt-graphite)"/>
-   <circle cx="28" cy="28" r="23" fill="none" stroke="#eef3f6" stroke-width="2.4" pathLength="120" stroke-dasharray="1 9" transform="rotate(-1.5 28 28)"/>
+   <circle cx="28" cy="28" r="27.5" fill="#F2F5EF" fill-opacity=".92"/>
+   <circle cx="28" cy="28" r="27.5" fill="none" stroke="#3b4347" stroke-width="1"/>
+   <circle cx="28" cy="28" r="24.9" fill="none" stroke="#3b4347" stroke-width=".8"/>
   </g>
   <g id="nt-pointer" stroke-linejoin="round">
    <path d="M8 0.6 15.5 8 13.3 10.1 10 7.1 11.6 18 8 39.4 4.4 18 6 7.1 2.7 10.1 .5 8Z" fill="#fff" stroke="#252934" stroke-width="1.1"/>
@@ -576,8 +582,10 @@ body:has(#nt-library-layer:not([hidden])) #workspace{visibility:hidden}
 </svg>
 <header><strong>NORDIC TRAIL</strong><small>STAGING</small><span class="nt-north" role="img" aria-label="Północ u góry mapy">
  <svg class="nt-north-face" viewBox="0 0 56 56" aria-hidden="true"><use href="#nt-dial"/></svg>
- <svg class="nt-north-letter" viewBox="0 0 8 10" aria-hidden="true"><path d="M.45 .6 5.5 5.2V1.8L7.55 .4V9.6L2.5 5v3L.45 9.4Z" fill="white" stroke="#293138" stroke-width=".8" stroke-linejoin="round"/></svg>
- <svg class="nt-north-needle" viewBox="0 0 16 40" aria-hidden="true"><use href="#nt-pointer"/></svg>
+ <span class="nt-north-rotor" aria-hidden="true">
+  <svg class="nt-north-needle" viewBox="0 0 16 40" aria-hidden="true"><use href="#nt-pointer"/></svg>
+  <svg class="nt-north-letter" viewBox="0 0 8 10" aria-hidden="true"><path d="M.45 .6 5.5 5.2V1.8L7.55 .4V9.6L2.5 5v3L.45 9.4Z" fill="#DFEBD8" stroke="#2f363a" stroke-width=".6" stroke-linejoin="round"/></svg>
+ </span>
 </span></header>
 <main>
 <section id="map-section" aria-label="Pełnoekranowa mapa NORDIC TRAIL">
@@ -811,10 +819,12 @@ body:has(#nt-library-layer:not([hidden])) #workspace{visibility:hidden}
 <section id="nt-integrated-route-overlay" role="dialog" aria-modal="true" aria-label="Planowanie trasy NORDIC TRAIL" hidden>
 <div class="nt-integrated-route-head"><div><strong>Planowanie trasy</strong><small>Test integracyjny · zapis lokalny · dostępność niepotwierdzona</small></div><button type="button" id="nt-close-planner-btn" aria-label="Zamknij planer i wróć do mapy">✕ Zamknij planer</button><span class="nt-north" role="img" aria-label="Północ u góry mapy">
  <svg class="nt-north-face" viewBox="0 0 56 56" aria-hidden="true"><use href="#nt-dial"/></svg>
- <svg class="nt-north-letter" viewBox="0 0 8 10" aria-hidden="true"><path d="M.45 .6 5.5 5.2V1.8L7.55 .4V9.6L2.5 5v3L.45 9.4Z" fill="white" stroke="#293138" stroke-width=".8" stroke-linejoin="round"/></svg>
- <svg class="nt-north-needle" viewBox="0 0 16 40" aria-hidden="true"><use href="#nt-pointer"/></svg>
+ <span class="nt-north-rotor" aria-hidden="true">
+  <svg class="nt-north-needle" viewBox="0 0 16 40" aria-hidden="true"><use href="#nt-pointer"/></svg>
+  <svg class="nt-north-letter" viewBox="0 0 8 10" aria-hidden="true"><path d="M.45 .6 5.5 5.2V1.8L7.55 .4V9.6L2.5 5v3L.45 9.4Z" fill="#DFEBD8" stroke="#2f363a" stroke-width=".6" stroke-linejoin="round"/></svg>
+ </span>
 </span></div>
-<iframe id="nt-integrated-route-iframe" title="Planer tras NORDIC TRAIL" data-src="./planner.html?theme=graphite&amp;v=20261219-nav01-p1" referrerpolicy="same-origin" allow="geolocation"></iframe>
+<iframe id="nt-integrated-route-iframe" title="Planer tras NORDIC TRAIL" data-src="./planner.html?theme=graphite&amp;v=20261220-ui26" referrerpolicy="same-origin" allow="geolocation"></iframe>
 </section>
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script><script src="./place-search.js?v=7c999ca0"></script><script src="./position-marker.js?v=20261219-nav01-e2-3-1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.min.js"></script>

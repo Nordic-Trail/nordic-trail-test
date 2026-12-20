@@ -345,7 +345,7 @@ test('E2.2.2 planer: szara pozycja po utracie GPS bez koła dokładności; aktyw
 });
 test('E2.2.2 wersja zasobów i kopie docs/ identyczne', () => {
   for (const f of ['nav-core.js', 'nav-texts.js', 'nav-ui.js']) assert.ok(planner.includes('<script src="./' + f + '?v=' + (f === 'nav-texts.js' ? '20261219-nav01-p1' : '20261218-nav01-e2-2-2') + '"></script>'), f); // NAV-01 P1: nowe teksty
-  assert.ok(index.includes('planner.html?theme=graphite&amp;v=20261219-nav01-p1"'));
+  assert.ok(index.includes('planner.html?theme=graphite&amp;v=20261220-ui26"'));
   for (const f of ['planner.html', 'index.html', 'nav-core.js', 'nav-texts.js', 'nav-ui.js', 'nav-ui.css'])
     assert.equal(read(f, '../docs/staging-account-edit-preview-20261204/'), read(f), f);
 });
