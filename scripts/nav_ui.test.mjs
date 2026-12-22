@@ -351,11 +351,13 @@ test('POSITION_UNAVAILABLE przed pierwszym pomiarem: komunikat, obserwator dzia�
 });
 
 // ---------- sygnał GPS ----------
-test('przerwa GPS 15 s: bez komunikatu; 45 s: „Brak sygnału GPS · N s” bez prognozy czasu; powrót sygnału', () => {
+// NAV-02A.2 D-1 (zmiana zamierzona): przerwa krótsza niż 30 s nie jest utratą sygnału, ale po przekroczeniu limitu aktualności
+// (jazda 5 s, marsz 15 s) panel pokazuje „Pozycja sprzed X s” zamiast statusu trasy.
+test('przerwa GPS 15 s: „Pozycja sprzed 15 s” (bez utraty sygnału); 45 s: „Brak sygnału GPS · N s” bez prognozy czasu; powrót sygnału', () => {
   const s = sim(), { c, view, log } = controller(s), pts = densify([[0, 0], [3000, 0]], 5);
   c.start(straight(3000));
   travel(s, pts, { to: 200 });
-  s.advance(15_000); assert.equal(view().state, 'onRoute', '15 s < 30 s');
+  s.advance(15_000); assert.equal(view().state, 'aged', '15 s < 30 s: pozycja nieaktualna, nie utrata'); assert.match(view().status, /^Pozycja sprzed 1[56] s$/); assert.equal(view().time, '');
   travel(s, pts, { from: 350, to: 500, v: 10 });
   s.advance(45_000);
   assert.equal(view().state, 'noSignal'); assert.equal(view().status, 'Brak sygnału GPS · 45 s'); assert.equal(view().time, '');
@@ -368,7 +370,8 @@ test('odczyt sprzed 29 s + 15 s oczekiwania: przyjęty, potem „Brak sygnału G
   const s = sim(), { c, view } = controller(s);
   c.start(straight(1000));
   s.emit(ll(0, 0), { age: 29_000 });
-  assert.equal(view().state, 'onRoute');
+  // NAV-02A.2 D-1: odczyt przyjęty przez silnik (poza promieniem celu), wyświetlany jako nieaktualny.
+  assert.equal(view().state, 'aged'); assert.equal(view().status, 'Pozycja sprzed 29 s'); assert.equal(c.info().position, 'aged');
   s.advance(15_000);
   assert.equal(view().state, 'noSignal'); assert.equal(view().status, 'Brak sygnału GPS · 44 s');
 });

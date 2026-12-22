@@ -91,7 +91,8 @@
   gap:'Luka na trasie',incomplete:'dystans niepełny',sketch:'Szkic ręczny',approx:'orientacyjnie',
   arrivedTitle:'Dotarłeś do celu',arrivedStatus:'Nawigacja zakończona',
   gapJoin:'luka',direct:'w linii prostej',
-  end:'Zakończ',endAria:'Zakończ nawigację',start:'Nawiguj',recenter:'Wróć do pozycji',recenterTitle:'Mapa przesunięta'
+  end:'Zakończ',endAria:'Zakończ nawigację',start:'Nawiguj',recenter:'Wróć do pozycji',recenterTitle:'Mapa przesunięta',
+  aged:'Pozycja sprzed' // NAV-02A.2 D-1: „Pozycja sprzed 12 s” (decyzja właściciela 21.12)
  });
  // Informacja o kaflach mapy i historii GPS (prywatność). E2.2: tekst pod przyciskiem „Nawiguj”, bez dodatkowego okna (decyzja 18.12).
  // NAV-01 P1 (19.12): zatwierdzone brzmienie; naturalne zawijanie na małych ekranach.
@@ -125,6 +126,7 @@
  /* panel(snapshot, ctx) → {state, distance, time, status, dot, showRecenter, end, endAria}
   * ctx.phase: 'active' (domyślnie) | 'denied' | 'unavailable' — stan uprawnień/urządzenia z nav-ui;
   * ctx.now: ms (licznik braku sygnału); ctx.recenter: true, gdy mapa przesunięta ręcznie.
+  * ctx.aged: NAV-02A.2 — pozycja nieaktualna (nav-ui); stan 'aged', status „Pozycja sprzed X s”.
   */
  function panel(snap,ctx){
   ctx=ctx||{};
@@ -143,6 +145,14 @@
   }
   const complete=snap.distanceComplete!==false;
   out.distance=complete?formatPanelDistance(snap.remainingMeters):gapDistance(snap);
+  // NAV-02A.2 D-1: pozycja nieaktualna (wiek > limit, sygnał nieutracony) — komunikat ma pierwszeństwo przed statusem trasy;
+  // bez prognozy czasu i bez zielonej kropki. Utrata sygnału (> 30 s) pozostaje „Brak sygnału GPS · X s”.
+  if(ctx.aged&&snap.status!=='noSignal'&&typeof snap.lastFixTimestamp==='number'){
+   out.state='aged';
+   const age=typeof ctx.now==='number'?formatAge(ctx.now-snap.lastFixTimestamp):'';
+   out.status=PANEL.aged+(age?' '+age:'');
+   return done();
+  }
   if(snap.status==='noSignal'){
    if(snap.signal==='waiting'||snap.lastFixTimestamp==null){out.state='waiting';out.status=PANEL.waiting;return done();}
    out.state='noSignal';

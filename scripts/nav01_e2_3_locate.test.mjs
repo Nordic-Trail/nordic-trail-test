@@ -256,7 +256,7 @@ test('prywatność modułu: bez pamięci przeglądarki, sieci, logów, postMessa
 // ---------- integracja ----------
 test('mapa główna: moduł załadowany, stary jasny okrąg usunięty, blokada podczas nawigacji, czyszczenie przy zmianie konta', () => {
   assert.ok(index.includes('<script src="./position-marker.js?v=20261219-nav01-e2-3-1"></script>'));
-  assert.ok(index.includes('planner.html?theme=graphite&amp;v=20261220-nav02a1"'), 'odświeżenie adresu planera (Samsung: pamięć podręczna)');
+  assert.ok(index.includes('planner.html?theme=graphite&amp;v=20261221-nav02a21"'), 'odświeżenie adresu planera (Samsung: pamięć podręczna)');
   assert.ok(!index.includes('ntPositionLayer'), 'stary okrąg #def2bd usunięty');
   assert.ok(!index.includes("color:'#def2bd'"));
   assert.ok(index.includes("window.NTPositionMarker.createLocator({map,L,button:el('nt-main-locate-btn'),blocked:ntPlannerNavOn})"));
@@ -266,7 +266,7 @@ test('mapa główna: moduł załadowany, stary jasny okrąg usunięty, blokada p
 });
 
 test('planer: moduł załadowany po nav-ui, czyszczenie przy zamknięciu planera i zmianie konta; start/koniec nawigacji bez zmian', () => {
-  assert.ok(planner.includes('<script src="./nav-ui.js?v=20261220-nav02a"></script><script src="./nav-motion.js?v=20261220-nav02a1"></script><script src="./position-marker.js?v=20261219-nav01-e2-3-1"></script>'));
+  assert.ok(planner.includes('<script src="./nav-ui.js?v=20261221-nav02a21"></script><script src="./nav-motion.js?v=20261220-nav02a1"></script><script src="./position-marker.js?v=20261219-nav01-e2-3-1"></script>'));
   assert.ok(planner.includes("createLocator({map,L,button:el('nt-plan-locate-btn'),blocked:()=>document.documentElement.dataset.ntNav==='on'})"));
   assert.ok(!planner.includes('planLocateToken'));
   assert.ok(!planner.includes('enableHighAccuracy:false'));

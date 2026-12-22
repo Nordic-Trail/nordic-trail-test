@@ -14,6 +14,14 @@
  * E2.2.2: po utracie sygnału (snapshot.signal === 'lost', ta sama reguła co „Brak sygnału GPS” w panelu) ostatnia
  *  znana pozycja jest przekazywana raz jako {stale:true} (bez dokładności i bez centrowania); pierwszy pomiar przyjęty
  *  przez silnik po odzyskaniu sygnału przywraca zwykły znacznik. Ostatnia pozycja tylko w pamięci sesji.
+ * NAV-02A.2 (D-1): aktualność pozycji = wiek ostatniego pomiaru przyjętego przez silnik (czas pomiaru GPS, nie odbioru).
+ *  Wiek > limit (jazda 5 s, marsz 15 s; nieznany tryb i brak prędkości: 5 s), ale sygnał nie utracony (≤ 30 s, nav-core)
+ *  = pozycja nieaktualna: hooks.freshness(true), position({…, aged:true}) dla pomiaru opóźnionego, panel „Pozycja sprzed X s”.
+ *  Pomiar opóźniony w promieniu celu (arrivalMeters silnika) nie trafia do silnika: nieaktualny pomiar nie potwierdza
+ *  dotarcia do celu i nie kończy nawigacji. nav-core.js bez zmian.
+ * NAV-02A.2.1: prędkość urządzenia zapamiętywana wyłącznie z pomiaru PRZYJĘTEGO przez silnik (brak prędkości w pomiarze = brak
+ *  prędkości); odczyt odrzucony lub pominięty nie zmienia stanu aktualności. Pomiar w promieniu celu kwalifikowany limitem trybu
+ *  odcinka celu (tam rozstrzyga się dotarcie) — spójnie przy zmianie trybu jazda ↔ marsz.
  */
 (function(root,factory){
  'use strict';
@@ -27,6 +35,10 @@
   tickMs:1000,               // cykliczny tick także bez nowych odczytów
   followStartZoom:16,        // zoom po starcie nawigacji
   followMaxZoom:16,          // MVP: maksymalny zoom podczas nawigacji (prywatność kafli, zasady OSM); tylko tryb nawigacji
+  // NAV-02A.2 D-1: limit aktualności pozycji (wiek pomiaru). Utrata sygnału > 30 s pozostaje w nav-core (signalLostSeconds).
+  freshDriveSeconds:5,       // jazda
+  freshWalkSeconds:15,       // marsz
+  freshDriveSpeed:3,         // m/s: nieznany tryb (brak dopasowania, poza trasą) — prędkość z ostatniego PRZYJĘTEGO pomiaru ≥ 3 m/s = jazda, mniejsza = marsz
   gpsOptions:Object.freeze({enableHighAccuracy:true,maximumAge:0})
  });
  // E2.1.1: znany błąd starszego WebKit — timestamp liczony od 2001-01-01 zamiast od 1970-01-01.
@@ -96,7 +108,7 @@
   let token=0;                  // rośnie przy każdym starcie i zakończeniu → unieważnia spóźnione zdarzenia
   let s=null;                   // bieżąca sesja albo null
   let lastKey='';
-  const stats={sessions:0,readings:0,ignoredLate:0,epochCorrected:0,renders:0,staleMarks:0}; // tylko liczniki, bez współrzędnych
+  const stats={sessions:0,readings:0,ignoredLate:0,epochCorrected:0,renders:0,staleMarks:0,delayed:0,heldNearDestination:0}; // tylko liczniki, bez współrzędnych
   let unVis=null,unHide=null;
 
   function call(name,...args){const f=hooks[name];if(typeof f==='function'){try{f(...args);}catch(_){}}}
@@ -106,7 +118,24 @@
    lastKey=key;stats.renders++;call('render',view);
   }
   function ctx(){return {phase:s.deviceIssue&&s.lastSnap&&s.lastSnap.lastFixTimestamp==null?s.deviceIssue:s.phase==='active'?'active':s.phase,
-   now:env.now(),recenter:s.recenter};}
+   now:env.now(),recenter:s.recenter,aged:!!s.aged};}
+  // NAV-02A.2 D-1: limit aktualności (ms). Tryb z dopasowanego odcinka trasy; poza trasą i przed dopasowaniem — prędkość z ostatniego
+  // przyjętego pomiaru; bez trybu i bez prędkości — limit jazdy (najkrótszy).
+  function modeLimitMs(mode){return (mode==='walk'?cfg.freshWalkSeconds:cfg.freshDriveSeconds)*1000;}
+  function freshLimitMs(snap){
+   const known=!!snap&&snap.pieceKind!==null&&snap.pieceKind!==undefined&&snap.status!=='offRoute'&&(snap.mode==='drive'||snap.mode==='walk');
+   const mode=known?snap.mode:typeof s.speed==='number'?(s.speed>=cfg.freshDriveSpeed?'drive':'walk'):'drive';
+   return modeLimitMs(mode);
+  }
+  function isAged(now){
+   const snap=s&&s.lastSnap;
+   if(!snap||s.phase!=='active'||snap.signal!=='ok'||typeof snap.lastFixTimestamp!=='number')return false;
+   return now-snap.lastFixTimestamp>freshLimitMs(snap);
+  }
+  function syncFresh(){
+   const aged=isAged(env.now());
+   if(aged!==s.aged){s.aged=aged;call('freshness',aged);}
+  }
   // E2.2.2: znacznik ostatniej znanej pozycji po utracie sygnału — jednorazowo przy przejściu do stanu utraty.
   function syncStale(){
    if(!s||s.phase!=='active'||!s.pos||s.posStale||!s.lastSnap||s.lastSnap.signal!=='lost')return;
@@ -116,6 +145,7 @@
   function render(){
    if(!s)return;
    syncStale();
+   if(s.phase==='active')syncFresh();
    if(s.phase==='arrived'||s.phase==='denied'||s.phase==='unavailable'){emitView(s.frozenView);return;}
    emitView(texts.panel(s.lastSnap,ctx()));
   }
@@ -149,6 +179,8 @@
    wakeRelease(sess);
    if(sess.tracker){try{sess.tracker.dispose();}catch(_){}sess.tracker=null;}
    sess.pos=null;sess.posStale=false;
+   if(sess.aged){sess.aged=false;call('freshness',false);}
+   sess.speed=null;
    call('position',null); // usunięcie warstwy lokalizacji
   }
   // Odczyt → silnik. Zachowany timestamp rzeczywistego pomiaru.
@@ -163,6 +195,11 @@
    const ts=fixed.ts;
    if(fixed.corrected)stats.epochCorrected++;
    const reading={lat:c.latitude,lon:c.longitude,accuracy:c.accuracy,timestamp:ts};
+   // NAV-02A.2 D-1 / NAV-02A.2.1: pomiar w promieniu celu (warunek dotarcia w silniku) kwalifikowany limitem trybu odcinka celu.
+   // Opóźniony — nie trafia do silnika (brak dotarcia i brak zakończenia); nie zmienia też prędkości ani stanu aktualności.
+   let nearDest=false;
+   try{nearDest=core.metersBetween({lat:reading.lat,lon:reading.lon},s.destination)<=s.tracker.config.arrivalMeters;}catch(_){nearDest=false;}
+   if(nearDest&&now-ts>modeLimitMs(s.destinationMode)){stats.delayed++;stats.heldNearDestination++;render();return;}
    let snap;
    try{snap=s.tracker.update(reading,now);}catch(_){return;}
    s.lastSnap=snap;
@@ -172,7 +209,12 @@
     s.pos={lat:reading.lat,lon:reading.lon};s.posStale=false;
     // NAV-02 A: kurs i prędkość z urządzenia (jeżeli podane) wyłącznie do wyświetlania; odczyt silnika (reading) bez zmian.
     const fin=v=>typeof v==='number'&&Number.isFinite(v)?v:null;
-    call('position',{lat:reading.lat,lon:reading.lon,accuracy:reading.accuracy,heading:fin(c.heading),speed:fin(c.speed),timestamp:ts,follow:!s.recenter,stale:false});
+    // NAV-02A.2.1 A/B: prędkość tylko z przyjętego pomiaru; pomiar bez prędkości kasuje poprzednią (nieznany tryb → limit 5 s).
+    s.speed=fin(c.speed)!==null&&c.speed>=0?c.speed:null;
+    // NAV-02A.2 D-1: jedno źródło stanu aktualności — ten sam czas i ta sama migawka dla znacznika (aged) i panelu (s.aged);
+    // późniejsza zmiana (tick) trafia do widoku przez hooks.freshness.
+    const aged=isAged(now);s.aged=aged;if(aged)stats.delayed++;
+    call('position',{lat:reading.lat,lon:reading.lon,accuracy:reading.accuracy,heading:fin(c.heading),speed:fin(c.speed),timestamp:ts,follow:!s.recenter,stale:false,aged});
    }
    if(snap.status==='arrived'){arrive();return;}
    render();
@@ -217,7 +259,8 @@
    token++;stats.sessions++;lastKey='';
    const my=token;
    s={phase:'active',ref:ref===undefined?null:ref,tracker:null,watchId:null,timer:null,sentinel:null,wake:'off',
-    recenter:false,lastSnap:null,deviceIssue:null,frozenView:null,pos:null,posStale:false};
+    recenter:false,lastSnap:null,deviceIssue:null,frozenView:null,pos:null,posStale:false,aged:false,speed:null,destination:path.destination||null,
+    destinationMode:(()=>{const last=path.pieces&&path.pieces[path.pieces.length-1];return last&&(last.mode==='walk'||last.mode==='drive')?last.mode:'drive';})()};
    if(!unVis)unVis=env.onVisibility(onVisible);
    if(!unHide)unHide=env.onPageHide(()=>stop(END.PAGEHIDE));
    s.tracker=core.createTracker(path);
@@ -251,8 +294,9 @@
    following:()=>!!s&&s.phase==='active'&&!s.recenter,
    // Stan techniczny bez współrzędnych (testy, E2.2): faza, obserwator, timer, Wake Lock.
    // E2.2.2: position = 'none' | 'live' | 'stale' (bez współrzędnych).
+   // NAV-02A.2: position = 'none' | 'live' | 'aged' | 'stale'.
    info:()=>Object.freeze(s?{phase:s.phase,watching:s.watchId!==null,ticking:s.timer!==null,wake:s.wake,recenter:s.recenter,hasRef:s.ref!==null,
-     position:!s.pos?'none':s.posStale?'stale':'live'}:
+     position:!s.pos?'none':s.posStale?'stale':s.aged?'aged':'live'}:
     {phase:'idle',watching:false,ticking:false,wake:'off',recenter:false,hasRef:false,position:'none'}),
    stats:()=>Object.freeze({...stats}),
    config:cfg

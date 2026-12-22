@@ -612,7 +612,8 @@ const VIEWS = [
       await t.shot('E222-02-pozycja-nad-startem');
       // 3. Utrata GPS: > 30 s bez pomiaru (rzeczywisty czas) → „Brak sygnału GPS” i szara kropka bez koła dokładności.
       await sleep(29_000);
-      m = await t.measure(); assert.equal(m.state, 'onRoute', '< 30 s: bez utraty');
+      // NAV-02A.2 D-1 (zmiana zamierzona): po 29 s bez pomiaru pozycja nieaktualna („Pozycja sprzed 29 s”), jeszcze bez utraty sygnału.
+      m = await t.measure(); assert.equal(m.state, 'aged', '< 30 s: bez utraty, pozycja nieaktualna'); assert.match(m.status, /^Pozycja sprzed (29|30) s$/);
       await sleep(3_000);
       m = await t.measure(); assertPanel(m, view, 'utrata');
       assert.equal(m.state, 'noSignal'); assert.match(m.status, /^Brak sygnału GPS · 3\d s$/);

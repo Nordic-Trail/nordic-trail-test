@@ -167,7 +167,7 @@ test('E2.2.2 pierwszy pomiar NA trasie: od razu „Na trasie” z kropką i zwyk
   const { s, c, log, view } = startNav();
   s.advance(1000); s.emit(ON(100));
   assert.equal(view().state, 'onRoute'); assert.equal(view().status, 'Na trasie'); assert.equal(view().dot, true);
-  assert.deepEqual(lastPos(log), { lat: ON(100).lat, lon: ON(100).lon, accuracy: 8, follow: true, stale: false });
+  assert.deepEqual(lastPos(log), { lat: ON(100).lat, lon: ON(100).lon, accuracy: 8, follow: true, stale: false, aged: false });
   assert.equal(c.info().position, 'live');
 });
 for (const [label, y] of [['300 m', 300], ['tuż za progiem (65 m)', 65]]) {
@@ -226,7 +226,8 @@ test('E2.2.2 utrata GPS: po > 30 s od ostatniego przyjętego pomiaru panel „Br
   travel(s, ROUTE, { to: 100 });
   const last = lastPos(log), count = log.positions.length;
   s.advance(30_000);
-  assert.equal(view().state, 'onRoute', 'dokładnie 30 s — jeszcze bez utraty (reguła „ponad 30 s”)');
+  // NAV-02A.2 D-1: po 30 s pozycja nieaktualna („Pozycja sprzed 30 s”), ale jeszcze bez utraty sygnału (reguła „ponad 30 s”).
+  assert.equal(view().state, 'aged', 'dokładnie 30 s — jeszcze bez utraty (reguła „ponad 30 s”)'); assert.equal(view().status, 'Pozycja sprzed 30 s');
   assert.equal(log.positions.length, count);
   s.advance(1000);
   assert.equal(view().state, 'noSignal'); assert.match(view().status, /^Brak sygnału GPS · 31 s$/);
@@ -250,7 +251,7 @@ test('E2.2.2 odzyskanie GPS NA trasie: pierwszy przyjęty pomiar przywraca niebi
   s.advance(40_000);
   assert.equal(lastPos(log).stale, true);
   s.emit(ON(150));
-  assert.deepEqual(lastPos(log), { lat: ON(150).lat, lon: ON(150).lon, accuracy: 8, follow: true, stale: false });
+  assert.deepEqual(lastPos(log), { lat: ON(150).lat, lon: ON(150).lon, accuracy: 8, follow: true, stale: false, aged: false });
   assert.equal(view().state, 'onRoute'); assert.equal(view().dot, true);
   assert.equal(c.info().position, 'live');
 });
@@ -334,7 +335,7 @@ test('E2.2.2 planer: osobna warstwa pozycji (z-index 640, bez dotyku) dla kropki
   assert.ok(navBlock.includes("const NAV_POSITION_PANE='ntNavPositionPane';"));
   assert.ok(navBlock.includes("pane=map.createPane(NAV_POSITION_PANE);pane.style.zIndex='640';pane.style.pointerEvents='none';"));
   const draws = navBlock.match(/L\.(circle|circleMarker)\(at,\{[^}]*\}\)/g);
-  assert.equal(draws.length, 3);
+  assert.equal(draws.length, 3); // NAV-02A.2.1: pozycja nieaktualna używa tej samej szarej kropki co utrata sygnału
   for (const d of draws) assert.ok(d.includes('{pane,'), 'warstwa pozycji: ' + d);
 });
 test('E2.2.2 planer: szara pozycja po utracie GPS bez koła dokładności; aktywna pozycja jak w E2.2', () => {
@@ -342,13 +343,13 @@ test('E2.2.2 planer: szara pozycja po utracie GPS bez koła dokładności; aktyw
   const i = navBlock.indexOf('if(p.stale){'), stale = navBlock.slice(i, navBlock.indexOf('return;', i) + 7);
   assert.ok(i > 0 && stale.includes('NAV.motion.stale(now,p)') && stale.endsWith('return;'));
   assert.ok(navBlock.includes("NAV.grey=L.circleMarker(at,{pane,radius:8,color:'#ffffff',weight:3,fillColor:'#8a948f',fillOpacity:1,interactive:false,className:'nt-nav-position nt-nav-position-stale'});"));
-  assert.ok(navBlock.includes("navShow(NAV.grey,stale);navShow(NAV.acc,!stale);"), 'bez koła dokładności');
+  assert.ok(navBlock.includes("navShow(NAV.grey,stale||aged);navShow(NAV.acc,!stale&&!aged);"), 'bez koła dokładności (NAV-02A.2.1: szara kropka także dla pozycji nieaktualnej)');
   assert.ok(navBlock.includes("L.circle(at,{pane,radius:Math.max(5,p.accuracy||0),color:'#7fb2ff',weight:1,fillColor:'#2f80ed',fillOpacity:.12"));
   assert.ok(navBlock.includes("L.circleMarker(at,{pane,radius:8,color:'#ffffff',weight:3,fillColor:'#2f80ed',fillOpacity:1"));
 });
 test('E2.2.2 wersja zasobów i kopie docs/ identyczne', () => {
-  for (const f of ['nav-core.js', 'nav-texts.js', 'nav-ui.js']) assert.ok(planner.includes('<script src="./' + f + '?v=' + (f === 'nav-texts.js' ? '20261219-nav01-p1' : f === 'nav-ui.js' ? '20261220-nav02a' : '20261218-nav01-e2-2-2') + '"></script>'), f); // NAV-01 P1: nowe teksty
-  assert.ok(index.includes('planner.html?theme=graphite&amp;v=20261220-nav02a1"'));
+  for (const f of ['nav-core.js', 'nav-texts.js', 'nav-ui.js']) assert.ok(planner.includes('<script src="./' + f + '?v=' + (f === 'nav-texts.js' ? '20261221-nav02a2' : f === 'nav-ui.js' ? '20261221-nav02a21' : '20261218-nav01-e2-2-2') + '"></script>'), f); // NAV-01 P1: nowe teksty
+  assert.ok(index.includes('planner.html?theme=graphite&amp;v=20261221-nav02a21"'));
   for (const f of ['planner.html', 'index.html', 'nav-core.js', 'nav-texts.js', 'nav-ui.js', 'nav-ui.css'])
     assert.equal(read(f, '../docs/staging-account-edit-preview-20261204/'), read(f), f);
 });

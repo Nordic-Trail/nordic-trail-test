@@ -686,7 +686,7 @@ body input,body select,body textarea{font-weight:400}
 <script src="../staging-trips/route-model.js"></script>
 <script src="../staging-trips/routing-core.js"></script>
 <script src="../staging-trips-integrated/integration-model.js"></script>
-<script src="../staging-trips-integrated/marker-groups.js"></script><script src="../staging-road-access-audit-20261124/road-access-core.js?v=local-access2"></script><script src="./planner-road-audit.js?v=2"></script><script src="./detour-audit.js?v=1940247e"></script><script src="./nav-core.js?v=20261218-nav01-e2-2-2"></script><script src="./nav-texts.js?v=20261219-nav01-p1"></script><script src="./nav-ui.js?v=20261220-nav02a"></script><script src="./nav-motion.js?v=20261220-nav02a1"></script><script src="./position-marker.js?v=20261219-nav01-e2-3-1"></script>
+<script src="../staging-trips-integrated/marker-groups.js"></script><script src="../staging-road-access-audit-20261124/road-access-core.js?v=local-access2"></script><script src="./planner-road-audit.js?v=2"></script><script src="./detour-audit.js?v=1940247e"></script><script src="./nav-core.js?v=20261218-nav01-e2-2-2"></script><script src="./nav-texts.js?v=20261221-nav02a2"></script><script src="./nav-ui.js?v=20261221-nav02a21"></script><script src="./nav-motion.js?v=20261220-nav02a1"></script><script src="./position-marker.js?v=20261219-nav01-e2-3-1"></script>
 <script>
 'use strict';
 (()=>{
@@ -1098,6 +1098,7 @@ function updateFitVisibility(){
 }
 function fit(){
  if(!map||!trip.waypoints.length)return false;
+ if(!navActive())navViewFromGps=false; // NAV-02A.2 I-1: widok trasy zastępuje widok z nawigacji
  const bounds=routeOverviewBounds();
  if(trip.waypoints.length===1)map.setView([trip.waypoints[0].lat,trip.waypoints[0].lon],Math.max(10,map.getZoom()),{animate:false});
  else {overviewBounds=bounds;map.fitBounds(bounds,{paddingTopLeft:[36,36],paddingBottomRight:[36+overviewRightInset(),90],maxZoom:15,animate:false});}
@@ -3575,7 +3576,6 @@ try{
   function readOsmVisibility(){return Object.fromEntries(Object.entries(osmChecks).map(([kind,input])=>[kind,input.checked]));}
 
 function preparePlannerClose(){
- if(navActive())NAV.ctrl.stop('plannerClosed'); // NAV-01 E2.2: zamknięcie planera kończy nawigację (GPS, timery, Wake Lock)
  if(busy){showToast('Trwa obliczanie. Zakończ obliczenia przed zamknięciem planera.',true);return false;}
  if(el('route-removal').open||el('nt-insert-point-dialog').open||el('working-recovery-dialog').open||el('unsaved-exit-dialog').open||el('save-dialog').open||el('gap-sketch-close-dialog').open||el('account-conflict-dialog').open||el('edit-close-dialog').open)return false;
  let dirty=!!selected;
@@ -3585,6 +3585,8 @@ function preparePlannerClose(){
   el('unsaved-exit-dialog').showModal();return false;
  }
  exitApproved=false;exitAfterSave=false;
+ // NAV-02A.2 D-3: nawigacja kończy się dopiero, gdy zamknięcie planera nie zostało odrzucone (obliczenia, okna, niezapisane zmiany).
+ if(navActive())NAV.ctrl.stop('plannerClosed'); // NAV-01 E2.2: zamknięcie planera kończy nawigację (GPS, timery, Wake Lock)
  cancelMapTap();closeOsmDetail();closeOsmSpiderfy();
  if(el('nt-library-dialog').open)el('nt-library-dialog').close();
  if(el('trips-dialog').open)el('trips-dialog').close();
@@ -3618,6 +3620,9 @@ if(window.parent===window)el('nt-planner-return').addEventListener('click',event
 // Jedna sesja (nav-ui.js), pozycje tylko w pamięci, bez zapisu i bez zmian trasy. Zakończenia: „Zakończ”, cel (panel do „Zakończ”),
 // zamknięcie planera, zmiana konta, wylogowanie, pagehide. Po „Zakończ” powrót do podglądu tej samej trasy, gdy konto i trasa są ważne.
 var NAV=null;
+// NAV-02A.2 I-1: widok mapy planera pochodzi z nawigacji (pozycja GPS) od startu sesji do dopasowania widoku do trasy.
+// Wtedy NTPlannerViewport.read() zwraca fromNavigation:true i mapa główna zachowuje wcześniejszy widok (bez przenoszenia pozycji GPS).
+var navViewFromGps=false;
 function navActive(){return !!(NAV&&NAV.ctrl&&NAV.ctrl.isActive());}
 function navAvailable(){return !!(map&&window.NordicNavUI&&window.NordicNavCore&&window.NordicNavTexts);}
 // E2.2.1: co najmniej jeden poprawnie wyznaczony odcinek (routed) z geometrią; same szkice/luki nie uruchamiają GPS.
@@ -3636,11 +3641,12 @@ function ensureNav(){
  if(NAV)return NAV;
  const U=window.NordicNavUI;
  NAV={ctrl:null,panel:null,layer:null,maxZoom:null,firstFix:false,last:null,ref:null,owner:null,restoreCheck:false,fingerprint:'',programmatic:false,
-  motion:null,acc:null,dot:null,grey:null,arrow:null,raf:null,lastFrame:null,rawPan:false,panAcc:0,lastMoveEnd:0,touch:new Set(),gesture:false,catchUp:null,unbind:null,shownAt:null,size:null,moveEnds:0};
+  motion:null,acc:null,dot:null,grey:null,arrow:null,raf:null,lastFrame:null,rawPan:false,panAcc:0,lastMoveEnd:0,touch:new Set(),gesture:false,catchUp:null,zoomCheck:null,aged:false,bounce:null,unbind:null,shownAt:null,size:null,moveEnds:0};
  NAV.panel=U.createPanel(document,document.body);
  NAV.ctrl=U.createController({core:window.NordicNavCore,texts:window.NordicNavTexts,hooks:{
   render:v=>{NAV.panel.render(v);document.documentElement.style.setProperty('--nt-nav-dock-h',NAV.panel.panel.offsetHeight+'px');},
   position:navPosition,
+  freshness:navFreshness,
   ended:navEnded
  }});
  NAV.panel.end.addEventListener('click',()=>{if(NAV.ctrl.isActive())NAV.ctrl.stop('user');});
@@ -3657,7 +3663,21 @@ function ensureNav(){
 }
 function navDrag(){if(navActive()){NAV.gesture=true;NAV.catchUp=null;NAV.ctrl.userMovedMap();}}
 // E2.2.1: ręczna zmiana zoomu (przyciski, kółko, gest, klawiatura) = stan D; zmiany programowe (centrowanie, limit zoomu) nie.
-function navZoom(){if(navActive()&&!NAV.programmatic){NAV.gesture=true;NAV.catchUp=null;NAV.ctrl.userMovedMap();}}
+// NAV-02A.2 D-2: decyzja po zakończeniu zmiany zoomu. Do tego czasu kamera wstrzymana (jak przy dotyku).
+// Stan D tylko przy rzeczywistej zmianie widoku: inny poziom zoomu albo przesunięcie środka mapy > NAV_ZOOM_SHIFT_PX.
+// Próba przybliżenia przy limicie zoomu bez zmiany widoku nie wyłącza centrowania.
+const NAV_ZOOM_SHIFT_PX=8;
+function navZoom(){if(navActive()&&!NAV.programmatic&&!NAV.zoomCheck)NAV.zoomCheck={zoom:map.getZoom(),center:map.getCenter()};}
+function navZoomDecide(){
+ const c=NAV.zoomCheck;NAV.zoomCheck=null;
+ if(!c||!navActive())return;
+ const a=map.latLngToContainerPoint(c.center),b=map.latLngToContainerPoint(map.getCenter());
+ if(Math.abs(map.getZoom()-c.zoom)>1e-6||a.distanceTo(b)>NAV_ZOOM_SHIFT_PX){NAV.gesture=true;NAV.catchUp=null;NAV.ctrl.userMovedMap();}
+ else if(!NAV.touch.size&&NAV.ctrl.following()&&!NAV.catchUp){
+  const now=performance.now();NAV.catchUp={last:now,until:now+300};
+  if(!NAV.rawPan){const d=NAV.motion&&NAV.motion.displayed(now);if(d)navFallbackPan(d,300);}
+ }
+}
 function navView(fn){NAV.programmatic=true;try{fn();}finally{NAV.programmatic=false;}}
 // E2.2.1: start i koniec sesji unieważniają oczekujące jednorazowe lokalizacje planera i mapy głównej.
 function navInvalidateLocate(){try{window.NTPlannerLocateInvalidate?.();}catch(_){}try{window.parent!==window&&window.parent.NTMainLocateInvalidate?.();}catch(_){}}
@@ -3695,6 +3715,17 @@ function navEnsureLayers(at,p){
  NAV.grey=L.circleMarker(at,{pane,radius:8,color:'#ffffff',weight:3,fillColor:'#8a948f',fillOpacity:1,interactive:false,className:'nt-nav-position nt-nav-position-stale'});
  NAV.arrow=L.marker(at,{pane,interactive:false,keyboard:false,icon:L.divIcon({className:'nt-nav-position nt-nav-position-live nt-nav-arrow',html:NAV_ARROW_SVG,iconSize:[36,36],iconAnchor:[18,18]})});
 }
+// NAV-02A.2 D-1 / NAV-02A.2.1: zmiana aktualności z nav-ui (tick lub pomiar). Pozycja nieaktualna = zatwierdzona szara kropka
+// (#8a948f, ta sama warstwa co utrata sygnału), bez strzałki i koła dokładności; kamera za nią nie podąża (navFollowing).
+function navFreshness(aged){
+ if(!NAV||!NAV.layer)return;
+ aged=!!aged;
+ if(NAV.aged===aged)return;
+ NAV.aged=aged;NAV.shownAt=null;
+ // Powrót do pozycji aktualnej: następny odcinek przeskokiem (bez animacji z pozycji nieaktualnej).
+ if(!aged&&NAV.motion)NAV.motion.discontinuity();
+ navLoopStart();
+}
 function navShow(layer,on){if(!layer||!NAV.layer)return;const has=NAV.layer.hasLayer(layer);if(on&&!has)NAV.layer.addLayer(layer);else if(!on&&has)NAV.layer.removeLayer(layer);}
 function navArrowSize(){
  const pane=map.getPane(NAV_POSITION_PANE);if(!pane||!window.NordicNavMotion)return;
@@ -3717,10 +3748,11 @@ function navFrame(){
 }
 function navRender(f){
  const at=L.latLng(f.lat,f.lon),stale=f.state==='stale',arrow=f.state==='moving'||f.state==='held';
- navShow(NAV.grey,stale);navShow(NAV.acc,!stale);navShow(NAV.dot,!stale&&!arrow);navShow(NAV.arrow,!stale&&arrow);
+ const aged=NAV.aged&&!stale; // NAV-02A.2.1 C: pozycja nieaktualna i utracona — ta sama szara kropka
+ navShow(NAV.grey,stale||aged);navShow(NAV.acc,!stale&&!aged);navShow(NAV.dot,!stale&&!aged&&!arrow);navShow(NAV.arrow,!stale&&!aged&&arrow);
  for(const l of [NAV.grey,NAV.acc,NAV.dot,NAV.arrow])if(NAV.layer.hasLayer(l)&&(!NAV.shownAt||!l.getLatLng().equals(at)))l.setLatLng(at);
  NAV.shownAt=at;
- if(arrow){
+ if(arrow&&!aged){
   const svg=NAV.arrow.getElement()&&NAV.arrow.getElement().firstChild;
   if(svg)svg.style.transform='rotate('+f.rotation.toFixed(2)+'deg)';
   NAV.arrow.getElement().dataset.state=f.state;
@@ -3733,7 +3765,8 @@ function navPan(dx,dy,now){
  if(NAV.panAcc>=128||now-NAV.lastMoveEnd>=1000)navMoveEnd(now);
 }
 function navMoveEnd(now){if(NAV.panAcc>0){NAV.panAcc=0;NAV.lastMoveEnd=now;map.fire('moveend');}}
-function navFollowing(){return NAV.ctrl.following()&&NAV.firstFix&&!NAV.touch.size;}
+// NAV-02A.2.1 D: kamera nie podąża za pozycją nieaktualną; wraca przy świeżym pomiarze (o ile centrowanie nie jest wyłączone ręcznie).
+function navFollowing(){return NAV.ctrl.following()&&NAV.firstFix&&!NAV.touch.size&&!NAV.zoomCheck&&!NAV.aged;}
 // Kamera w pętli (tryb podstawowy, _rawPanBy). Zwraca true, gdy potrzebne są kolejne klatki.
 function navCamera(f,now){
  if(!NAV.rawPan)return false;
@@ -3776,7 +3809,7 @@ function navBindGestures(){
   if(NAV.motion){NAV.motion.discontinuity();NAV.lastFrame=null;navLoopStart();}
  };
  const zoom=()=>{navArrowSize();};
- const zoomEnd=()=>{navArrowSize();NAV.shownAt=null;navLoopStart();};
+ const zoomEnd=()=>{navZoomDecide();navArrowSize();NAV.shownAt=null;navLoopStart();};
  const moved=()=>{NAV.moveEnds++;}; // licznik techniczny (testy): aktualizacje kafli i znaczników trasy
  box.addEventListener('pointerdown',down,opt);
  window.addEventListener('pointerup',up,opt);window.addEventListener('pointercancel',up,opt);
@@ -3794,7 +3827,7 @@ function navMotionStop(){
  if(!NAV)return;
  if(NAV.raf!==null){cancelAnimationFrame(NAV.raf);NAV.raf=null;}
  if(NAV.motion)NAV.motion.reset();
- NAV.lastFrame=null;NAV.catchUp=null;NAV.shownAt=null;NAV.panAcc=0;NAV.touch.clear();NAV.gesture=false;
+ NAV.lastFrame=null;NAV.catchUp=null;NAV.shownAt=null;NAV.panAcc=0;NAV.touch.clear();NAV.gesture=false;NAV.zoomCheck=null;NAV.aged=false;
  if(!NAV.rawPan&&map)map.stop();
 }
 function navPosition(p){
@@ -3805,8 +3838,12 @@ function navPosition(p){
  navEnsureLayers(at,p);
  if(p.stale){NAV.motion.stale(now,p);if(!NAV.rawPan)map.stop();navLoopStart();return;}
  NAV.acc.setRadius(Math.max(5,p.accuracy||0));
+ // NAV-02A.2 D-1 / NAV-02A.2.1 D: pomiar opóźniony — szara kropka przeskokiem (bez animacji); kamera stoi (navFollowing),
+ // także przy pierwszym pomiarze sesji. Pierwszy świeży pomiar po pozycji nieaktualnej — znacznik i kamera przeskokiem.
+ if(p.aged){if(!NAV.aged){NAV.aged=true;NAV.shownAt=null;}NAV.motion.discontinuity();}
+ else if(NAV.aged){NAV.aged=false;NAV.shownAt=null;NAV.motion.discontinuity();}
  const seg=NAV.motion.fix({lat:p.lat,lon:p.lon,accuracy:p.accuracy,heading:p.heading,speed:p.speed,timestamp:p.timestamp},now);
- if(p.follow&&!NAV.firstFix){NAV.firstFix=true;navView(()=>map.setView(at,window.NordicNavUI.followZoom(NAV.ctrl.config.followStartZoom,NAV.ctrl.config),{animate:false}));navArrowSize();}
+ if(p.follow&&!NAV.firstFix&&!p.aged){NAV.firstFix=true;navView(()=>map.setView(at,window.NordicNavUI.followZoom(NAV.ctrl.config.followStartZoom,NAV.ctrl.config),{animate:false}));navArrowSize();}
  else if(seg&&!NAV.rawPan){
   if(seg.snap&&navFollowing())navView(()=>map.setView([seg.target.lat,seg.target.lon],map.getZoom(),{animate:false}));
   else navFallbackPan(seg.target,seg.d);
@@ -3822,6 +3859,8 @@ function enterNavMode(){
  // Limit zoomu tylko w trybie nawigacji (przywracany przy zakończeniu). Zejście z wyższego zoomu bez animacji,
  // aby zdarzenie zoomstart było synchroniczne i oznaczone jako programowe (nie stan D).
  navView(()=>{const max=NAV.ctrl.config.followMaxZoom;if(map.getZoom()>max)map.setView(map.getCenter(),max,{animate:false});map.setMaxZoom(max);});
+ // NAV-02A.2 D-2: bez „odbicia” przy limicie zoomu (Leaflet bounceAtZoomLimits) — rozsunięcie palców przy limicie nie przesuwa widoku.
+ NAV.bounce=map.options.bounceAtZoomLimits;map.options.bounceAtZoomLimits=false;
  NAV.layer=L.layerGroup().addTo(map);
  NAV.motion=window.NordicNavMotion.createMotion();
  // NAV-02 A: _rawPanBy (Leaflet 1.9.4, prywatne) z kontrolą dostępności; brak → publiczne animowane panBy.
@@ -3841,6 +3880,7 @@ function exitNavMode(){
  if(NAV.layer){NAV.layer.clearLayers();map.removeLayer(NAV.layer);NAV.layer=null;}
  NAV.last=null;NAV.firstFix=false;
  if(NAV.maxZoom!==null){map.setMaxZoom(NAV.maxZoom);NAV.maxZoom=null;}
+ if(NAV.bounce!==undefined&&NAV.bounce!==null){map.options.bounceAtZoomLimits=NAV.bounce;NAV.bounce=null;}
  NAV.panel.hide();
  delete document.documentElement.dataset.ntNav;
  document.documentElement.style.removeProperty('--nt-nav-dock-h');
@@ -3873,6 +3913,7 @@ function startNavigation(){
  catch(_){showToast('Nie można rozpocząć nawigacji dla tej trasy.',true);return;}
  const ref=Object.freeze({source:accountRouteOwner?'account':'device',routeId:currentRouteId,owner:accountRouteOwner,epoch:accountEpoch});
  NAV.fingerprint=navRouteFingerprint();
+ navViewFromGps=true; // I-1
  enterNavMode();
  const result=NAV.ctrl.start(input,ref);
  if(!result.ok){exitNavMode();showToast(result.reason==='busy'?'Nawigacja już trwa.':'Nie można rozpocząć nawigacji dla tej trasy.',true);updateQuick();return;}
@@ -3893,7 +3934,8 @@ window.addEventListener('pageshow',event=>{
 // Tylko do testów i audytu: stan techniczny nawigacji bez współrzędnych.
 window.NTPlannerNavState=function(){
  const info=NAV?NAV.ctrl.info():{phase:'idle',watching:false,ticking:false,wake:'off',recenter:false,hasRef:false};
- return Object.freeze({...info,mode:document.documentElement.dataset.ntNav==='on',maxZoom:map?map.getMaxZoom():null,
+ return Object.freeze({...info,mode:document.documentElement.dataset.ntNav==='on',maxZoom:map?map.getMaxZoom():null,zoom:map?map.getZoom():null, // NAV-02A.2: poziom zoomu (bez współrzędnych) do testów D-2
+  aged:!!(NAV&&NAV.aged),
   routeUnchanged:!NAV||!NAV.fingerprint||NAV.fingerprint===navRouteFingerprint(),layer:!!(NAV&&NAV.layer),
   // NAV-02 A: stan techniczny znacznika bez współrzędnych.
   marker:NAV&&NAV.motion?(()=>{const i=NAV.motion.info();return {moving:i.moving,still:i.still,frozen:i.frozen,hasHeading:i.hasHeading,animating:i.animating};})():null,
@@ -3903,12 +3945,14 @@ refresh();fit();updateQuick();offerWorkingRecovery();
  // Local same-origin viewport bridge; no route edits, storage or routing requests.
  if(map&&window.parent!==window){
   window.NTPlannerViewport=Object.freeze({
-   read(){const p=map.getCenter();return {lat:p.lat,lon:p.lng,zoom:map.getZoom(),osmLayers:readOsmVisibility()};},
+   // NAV-02A.2 I-1: fromNavigation=true — widok pochodzi z nawigacji (pozycja GPS); strona główna go nie stosuje.
+   read(){const p=map.getCenter();return {lat:p.lat,lon:p.lng,zoom:map.getZoom(),osmLayers:readOsmVisibility(),fromNavigation:navActive()||navViewFromGps};},
    prepareClose:preparePlannerClose,
    apply(view){
     if(!view||![view.lat,view.lon,view.zoom].every(Number.isFinite)||Math.abs(view.lat)>85.051129||Math.abs(view.lon)>180||view.zoom<0||view.zoom>19)return false;
     map.invalidateSize({pan:false,animate:false});
     map.setView([view.lat,view.lon],view.zoom,{animate:false});
+    if(!navActive())navViewFromGps=false;
     void applyOsmVisibility(view.osmLayers);
     return true;
    }

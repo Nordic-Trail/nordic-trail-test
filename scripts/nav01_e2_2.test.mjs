@@ -10,9 +10,9 @@ const planner = read('planner.html'), index = read('index.html'), css = read('na
 const navBlock = planner.slice(planner.indexOf('// ---------- NAV-01 E2.2: nawigacja po zapisanej trasie'), planner.indexOf('refresh();fit();updateQuick();offerWorkingRecovery();'));
 
 test('planer wczytuje silnik, teksty, kontroler i style nawigacji (z wersją zasobów)', () => {
-  for (const f of ['nav-core.js', 'nav-texts.js', 'nav-ui.js']) assert.ok(planner.includes('<script src="./' + f + '?v=' + (f === 'nav-texts.js' ? '20261219-nav01-p1' : f === 'nav-ui.js' ? '20261220-nav02a' : '20261218-nav01-e2-2-2') + '"></script>'), f); // NAV-01 P1: nowe teksty
+  for (const f of ['nav-core.js', 'nav-texts.js', 'nav-ui.js']) assert.ok(planner.includes('<script src="./' + f + '?v=' + (f === 'nav-texts.js' ? '20261221-nav02a2' : f === 'nav-ui.js' ? '20261221-nav02a21' : '20261218-nav01-e2-2-2') + '"></script>'), f); // NAV-01 P1: nowe teksty
   assert.ok(planner.includes('<link rel="stylesheet" href="./nav-ui.css?v=20261218-nav01-e2-2-2">'));
-  assert.ok(index.includes('planner.html?theme=graphite&amp;v=20261220-nav02a1"'));
+  assert.ok(index.includes('planner.html?theme=graphite&amp;v=20261221-nav02a21"'));
 });
 test('ramka planera: allow="geolocation"; pozostałe atrybuty bez zmian', () => {
   assert.match(index, /<iframe id="nt-integrated-route-iframe" title="Planer tras NORDIC TRAIL" data-src="[^"]+" referrerpolicy="same-origin" allow="geolocation"><\/iframe>/);
@@ -35,7 +35,12 @@ test('blokady i zakończenia podłączone w planerze', () => {
   assert.match(planner, /el\('quick-remove-account'\)\.addEventListener\('click',async\(\)=>\{\n if\(navActive\(\)\)return;/);
   assert.match(planner, /async function clearCurrentRoute\(\)\{\n if\(navActive\(\)\)return;/);
   assert.match(planner, /function directOpenBlocked\(\)\{\n if\(navActive\(\)\)return 'Zakończ nawigację, aby otworzyć inną trasę\.';/);
-  assert.match(planner, /function preparePlannerClose\(\)\{\n if\(navActive\(\)\)NAV\.ctrl\.stop\('plannerClosed'\);/);
+  // NAV-02A.2 D-3: zatrzymanie nawigacji dopiero po wszystkich warunkach odmowy zamknięcia (obliczenia, okna, niezapisane zmiany).
+  { const i = planner.indexOf('function preparePlannerClose(){'), body = planner.slice(i, planner.indexOf('\nfunction requestPlannerExit', i));
+    const stop = body.indexOf("if(navActive())NAV.ctrl.stop('plannerClosed');");
+    assert.ok(i > 0 && stop > 0, 'zatrzymanie nawigacji przy zamknięciu planera');
+    for (const refusal of ['if(busy){', "el('unsaved-exit-dialog').showModal();return false;"]) assert.ok(body.indexOf(refusal) > 0 && body.indexOf(refusal) < stop, 'odmowa przed zatrzymaniem: ' + refusal);
+    assert.equal(body.slice(0, stop).includes('NAV.ctrl.stop'), false); }
   assert.match(planner, /accountLibraryRequest\+\+;directOpenRequest\+\+;\n if\(navActive\(\)\)NAV\.ctrl\.stop\(owner\?'accountChanged':'signedOut'\);/);
   assert.ok(planner.includes("if(document.documentElement.dataset.ntNav==='on')return; // NAV-01 E2.2: jednorazowa lokalizacja"));
 });
@@ -68,7 +73,10 @@ test('E2.2.1: jednorazowa lokalizacja (planer i mapa główna) zabezpieczona tok
 });
 test('E2.2.1: ręczny zoom → stan D; zmiany programowe oznaczone (navView)', () => {
   assert.ok(navBlock.includes("map.on('zoomstart',navZoom)") && navBlock.includes("map.off('zoomstart',navZoom)"));
-  assert.ok(navBlock.includes('function navZoom(){if(navActive()&&!NAV.programmatic){NAV.gesture=true;NAV.catchUp=null;NAV.ctrl.userMovedMap();}}')) // NAV-02 A: dodatkowo przerwanie wznowienia po dotyku;
+  // NAV-02A.2 D-2: ręczny zoom zapamiętuje widok przy zoomstart; stan D przy zoomend tylko przy rzeczywistej zmianie widoku.
+  assert.ok(navBlock.includes('function navZoom(){if(navActive()&&!NAV.programmatic&&!NAV.zoomCheck)NAV.zoomCheck={zoom:map.getZoom(),center:map.getCenter()};}'));
+  assert.ok(navBlock.includes('if(Math.abs(map.getZoom()-c.zoom)>1e-6||a.distanceTo(b)>NAV_ZOOM_SHIFT_PX){NAV.gesture=true;NAV.catchUp=null;NAV.ctrl.userMovedMap();}'));
+  assert.ok(navBlock.includes('const zoomEnd=()=>{navZoomDecide();'));
   const code = navBlock.replace(/\/\/[^\n]*/g, '');
   for (const m of code.matchAll(/map\.(setView|setMaxZoom)\(/g)) {
     const before = code.slice(Math.max(0, m.index - 140), m.index);
