@@ -10,7 +10,7 @@ const planner = readFileSync(new URL('planner.html', DIR), 'utf8');
 const index = readFileSync(new URL('index.html', DIR), 'utf8');
 const remover = readFileSync(new URL('account-route-remove.js', DIR), 'utf8');
 
-test('UI24-6B odświeżenie adresu planera', () => assert.ok(index.includes('planner.html?theme=graphite&amp;v=20261221-nav02a21"')));
+test('UI24-6B odświeżenie adresu planera', () => assert.ok(index.includes('planner.html?theme=graphite&amp;v=20261222-route01"')));
 
 test('UI24-6B kopia docs/ identyczna z katalogiem aplikacji', () => {
   for (const f of ['planner.html', 'index.html', 'account-route-remove.js'])

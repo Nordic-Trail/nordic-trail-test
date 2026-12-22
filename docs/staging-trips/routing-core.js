@@ -10,6 +10,8 @@
 })(typeof globalThis!=='undefined'?globalThis:this,function(){
  'use strict';
  const MAX_POLYLINE_BYTES=500000,MAX_POINTS=30000;
+ // ROUTE-01: dokładniejsze wyszukiwanie tylko dla samochodu i do 100 km w linii prostej (włącznie) na odcinek.
+ const FULL_SEARCH_MAX_KM=100;
  function coord(p){
   if(!p||typeof p!=='object'||typeof p.lat!=='number'||typeof p.lon!=='number'||
    !Number.isFinite(p.lat)||!Number.isFinite(p.lon)||Math.abs(p.lat)>90||Math.abs(p.lon)>180){
@@ -27,9 +29,23 @@
   profile(mode);
   return mode+':'+a.lat.toFixed(6)+','+a.lon.toFixed(6)+':'+b.lat.toFixed(6)+','+b.lon.toFixed(6);
  }
- function request(from,to,mode){
+ function withinFullSearch(km){return typeof km==='number'&&Number.isFinite(km)&&km>=0&&km<=FULL_SEARCH_MAX_KM;}
+ function fullSearchAllowed(from,to,mode){return profile(mode)==='auto'&&withinFullSearch(kmBetween(from,to));}
+ // Bez options zapytanie jest identyczne jak przed ROUTE-01 (starsze podglądy korzystają z tego samego pliku).
+ function request(from,to,mode,options){
   const a=coord(from),b=coord(to);
-  return {locations:[a,b],costing:profile(mode),units:'kilometers',directions_options:{units:'kilometers'}};
+  const payload={locations:[a,b],costing:profile(mode),units:'kilometers',directions_options:{units:'kilometers'}};
+  if(options&&options.fullSearch===true&&fullSearchAllowed(a,b,mode))payload.costing_options={auto:{disable_hierarchy_pruning:true}};
+  return payload;
+ }
+ // Krótki znacznik przebiegu do porównań w pamięci strony. Nie jest zapisywany ani wysyłany.
+ function geometryMark(points,km){
+  let h1=2166136261,h2=5381;
+  for(const raw of points){
+   const p=coord(raw);
+   for(const v of [Math.round(p.lat*1e6),Math.round(p.lon*1e6)]){h1=Math.imul(h1^v,16777619);h1^=h1>>>13;h2=(Math.imul(h2,33)+v)|0;}
+  }
+  return points.length+':'+km+':'+(h1>>>0).toString(16)+':'+(h2>>>0).toString(16);
  }
  function decodePolyline6(encoded){
   if(typeof encoded!=='string'||!encoded.length||encoded.length>MAX_POLYLINE_BYTES)throw Error('Nieprawidłowa geometria trasy.');
@@ -96,5 +112,5 @@
   }
   return list;
  }
- return Object.freeze({coord,profile,routeKey,request,decodePolyline6,parseValhallaResponse,displaySegments});
+ return Object.freeze({coord,profile,routeKey,withinFullSearch,fullSearchAllowed,request,geometryMark,decodePolyline6,parseValhallaResponse,displaySegments});
 });

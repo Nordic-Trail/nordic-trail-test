@@ -684,7 +684,7 @@ body input,body select,body textarea{font-weight:400}
 </div></div><div id="nt-route-remove-bar" role="group" aria-label="Usuwanie trasy" hidden><button id="quick-delete-route" type="button" class="secondary" hidden disabled><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/></g></svg>Usuń z mapy</button><button id="quick-remove-account" type="button" class="secondary" hidden disabled>Usuń z konta</button></div></div></main>
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script><script src="./place-search.js?v=7c999ca0"></script>
 <script src="../staging-trips/route-model.js"></script>
-<script src="../staging-trips/routing-core.js"></script>
+<script src="../staging-trips/routing-core.js?v=20261222-route01"></script>
 <script src="../staging-trips-integrated/integration-model.js"></script>
 <script src="../staging-trips-integrated/marker-groups.js"></script><script src="../staging-road-access-audit-20261124/road-access-core.js?v=local-access2"></script><script src="./planner-road-audit.js?v=2"></script><script src="./detour-audit.js?v=1940247e"></script><script src="./nav-core.js?v=20261218-nav01-e2-2-2"></script><script src="./nav-texts.js?v=20261221-nav02a2"></script><script src="./nav-ui.js?v=20261221-nav02a21"></script><script src="./nav-motion.js?v=20261220-nav02a1"></script><script src="./position-marker.js?v=20261219-nav01-e2-3-1"></script>
 <script>
@@ -725,6 +725,8 @@ let exitAfterSave=false,exitApproved=false;
 let spiderOpen=false;
  let roadCheckKey=null,roadCheckReport=null;
  let autoAttemptKey=null;
+ // ROUTE-01: klucz odcinka → znacznik przebiegu obliczonego w tej sesji. Tylko pamięć strony; część historii Cofnij/Ponów.
+ let sessionRouted=Object.create(null);
  let busy=false,calls=0,lastRequestTime=0,pendingMode='drive',pendingKind='stop',activeMode=null,showResults=false;
 const history=[],redoHistory=[];
 const manualGapDrafts=Object.create(null); // Serialized with named route only after explicit save
@@ -772,7 +774,7 @@ function showToast(text,error=false){
 }
 function captureHistory(){
  return {trip:JSON.parse(JSON.stringify(trip)),routes:JSON.parse(JSON.stringify(routes)),showResults,
-  manualGaps:JSON.parse(JSON.stringify(manualGapDrafts)),firstAttempt,currentRouteId,editingRouteId,activeMode,pendingMode};
+  manualGaps:JSON.parse(JSON.stringify(manualGapDrafts)),firstAttempt,currentRouteId,editingRouteId,activeMode,pendingMode,sessionRouted:{...sessionRouted}};
 }
 function pushHistory(stack,state){stack.push(state);if(stack.length>25)stack.shift();}
 function remember(){pushHistory(history,captureHistory());redoHistory.length=0;}
@@ -781,6 +783,7 @@ function restoreHistory(state){
  trip=syncReturnNames(state.trip,state.trip);routes=state.routes;firstAttempt=state.firstAttempt||null;showResults=state.showResults;currentRouteId=state.currentRouteId;editingRouteId=state.editingRouteId;
  activeMode=state.activeMode;pendingMode=state.pendingMode;pendingKind='stop';autoAttemptKey=routeGeometryKey();
  clearManualGapDrafts();Object.assign(manualGapDrafts,state.manualGaps);
+ sessionRouted=Object.assign(Object.create(null),state.sessionRouted);
  el('auto-route-status').hidden=true;el('routing-status').hidden=true;
  // Undo/redo restore route data, not the user's current viewport.
  closeEditor();pick(false);refresh();
@@ -814,6 +817,12 @@ function sheetHasMore(){
 }
 // UI26-1.1: aktywna edycja zapisanej trasy (nie podgląd, nie zwykłe planowanie).
 function routeEditActive(){return !routeReadOnly()&&(accountEditing||!el('trip-edit-section').hidden);}
+// ROUTE-01: obliczone odcinki samochodowe (do 100 km), których obecny przebieg nie pochodzi z tej sesji. Tylko w edycji.
+function recalculableSegments(all=segments()){
+ if(!routeEditActive())return [];
+ return [...new Map(all.filter(s=>s.status==='routed'&&R.fullSearchAllowed(s.from,s.to,s.mode)&&
+  sessionRouted[s.key]!==R.geometryMark(s.points,s.km)).map(s=>[s.key,s])).values()];
+}
 // UI26-1.1: otwarcie uchwytem prowadzi wprost do „expanded” w aktywnej edycji albo po „Pokaż na mapie”.
 function sheetOpensExpanded(){return routeEditActive()||!!showPointReturnTarget();}
 function nextSheetLevel(level,hasMore,direct=false){
@@ -911,15 +920,16 @@ function updateQuick(){
  // UI24-6A: „Przywróć szkic trasy” ukryte w interfejsie do czasu map offline; mechanizm #clear-routes pozostaje w kodzie.
  el('advanced-route').hidden=true;
  if(!segs.length)el('save-export-section').open=false;
- el('route-compute-options').hidden=!segs.length||(done&&!gaps);
  const available=Math.max(0,MAX_CALLS-calls),exhausted=available===0;
- routeBtn.disabled=busy||!segs.length||(done&&!gaps)||(!done&&exhausted);
+ const recalc=done&&!(exhausted&&gaps)&&recalculableSegments(segs).length>0;
+ el('route-compute-options').hidden=!segs.length||(done&&!gaps&&!recalc);
+ routeBtn.disabled=busy||!segs.length||(done&&!gaps&&!recalc)||((!done||recalc)&&exhausted);
  const budget=el('route-budget-status');
  budget.textContent='Pozostałe zapytania testowe: '+available+' z '+MAX_CALLS+'.';
  budget.classList.toggle('warning',exhausted);
- routeBtn.classList.toggle('done',done&&!gaps);
- routeBtn.classList.toggle('gap-warning',done&&gaps);
- el('route-button-label').textContent=busy?'Obliczanie…':done&&gaps?'Zobacz brakujące fragmenty':done?'Trasa obliczona':exhausted?'Wykorzystano limit zapytań':'Przelicz ponownie';
+ routeBtn.classList.toggle('done',done&&!gaps&&!recalc);
+ routeBtn.classList.toggle('gap-warning',done&&gaps&&!recalc);
+ el('route-button-label').textContent=busy?'Obliczanie…':recalc?(exhausted?'Wykorzystano limit zapytań':'Przelicz ponownie'):done&&gaps?'Zobacz brakujące fragmenty':done?'Trasa obliczona':exhausted?'Wykorzystano limit zapytań':'Przelicz ponownie';
  for(const [id,kind] of [['quick-start','start'],['quick-point','stop'],['quick-goal','finish']]){
   el(id).classList.toggle('active',picking&&(pendingKind===kind||kind==='stop'&&pendingKind==='insert'));
  }
@@ -1668,10 +1678,10 @@ function download(filename,data){
  if(previous)setTimeout(()=>URL.revokeObjectURL(previous),60000);
  link.click();
 }
-async function requestRoute(s,strictRadius=null){
+async function requestRoute(s,strictRadius=null,fullSearch=false){
  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),14000);
  try{
-  const payload=R.request(s.from,s.to,s.mode);
+  const payload=R.request(s.from,s.to,s.mode,{fullSearch});
   if(strictRadius!==null)payload.locations=payload.locations.map(p=>({...p,radius:strictRadius}));
   const response=await fetch(ROUTER,{
    method:'POST',mode:'cors',headers:{'Content-Type':'application/json','X-Client-Id':'nordic-trail.github.io'},
@@ -1941,17 +1951,66 @@ async function autoCalculate(){
  const focus=placementFocus?.key===key&&placementFocus.epoch===accountEpoch?placementFocus:null;
  autoAttemptKey=key;await calculate({automatic:true,focus});
 }
+function routeErrorText(error){
+ return error&&error.name==='AbortError'?'Limit czasu.':
+  error instanceof TypeError?'Błąd połączenia lub CORS.':String(error&&error.message||'Brak trasy.');
+}
+// Jedyne miejsce, w którym odcinek zostaje oznaczony jako obliczony w tej sesji: po poprawnej odpowiedzi.
+function storeRoute(key,result){routes[key]=result;sessionRouted[key]=R.geometryMark(result.points,result.km);}
+async function recalculate(stale,available,epoch,owner){
+ const kept='Dotychczasowy przebieg pozostaje bez zmian.';
+ if(!available){routeStatus('Wykorzystano limit zapytań w tej sesji testowej. '+kept,true);updateQuick();return;}
+ if(!ensureRouteConsent()){routeStatus(kept+' Obliczenia online możesz włączyć w „O aplikacji”.',true);return;}
+ if(navigator.onLine===false){routeStatus('Brak internetu. '+kept,true);return;}
+ const batch=stale.slice(0,Math.min(MAX_SEGMENTS,available)),valid=()=>epoch===accountEpoch&&(!owner||accountContextValid(epoch,owner));
+ let done=0,changed=0,reason='';
+ setBusy(true);
+ try{
+  for(let i=0;i<batch.length;i++){
+   const s=batch[i],wait=Math.max(0,MIN_INTERVAL-(Date.now()-lastRequestTime));
+   if(wait)await delay(wait);
+   if(!valid())return;
+   if(!el('route-consent').checked){reason='Zgoda została wycofana.';break;}
+   routeStatus('Obliczanie odcinka '+(i+1)+' z '+batch.length+'…');
+   calls++;lastRequestTime=Date.now();
+   try{
+    const result=await requestRoute(s,null,true);if(!valid())return;
+    if(!done)remember(); // Jeden krok Cofnij na całe przeliczenie; bez sukcesu historia się nie zmienia.
+    if(R.geometryMark(result.points,result.km)!==R.geometryMark(s.points,s.km))changed++;
+    storeRoute(s.key,result);done++;showResults=true;refresh();
+   }catch(error){
+    if(!valid())return;
+    reason=routeErrorText(error);
+    if(reason.includes('429'))break;
+   }
+  }
+ }finally{setBusy(false);refresh();if(epoch===accountEpoch&&done)fit();}
+ if(!valid())return;
+ const left=stale.length-done;
+ if(!done){routeStatus('Nie udało się przeliczyć trasy. '+kept+' '+reason,true);return;}
+ if(left){
+  routeStatus('Przeliczono odcinki samochodowe: '+done+' z '+stale.length+'. Pozostałe zachowują dotychczasowy przebieg. '+
+   (reason?reason+' ':'')+(calls>=MAX_CALLS?'Wykorzystano limit zapytań w tej sesji testowej.':'Wybierz „Przelicz ponownie”, aby dokończyć.'),true);
+  return;
+ }
+ if(endpointAudit().some(x=>x.warning)){routeStatus('Trasa przeliczona, ale nie dochodzi do wybranego punktu. Sprawdź „Brakujące fragmenty trasy”.',true);return;}
+ routeStatus(changed?'✓ Trasa przeliczona. Sprawdź mapę i wybierz Zapisz. Dostępność dróg niezweryfikowana.':
+  '✓ Sprawdzono ponownie. Przebieg bez zmian. Dostępność dróg niezweryfikowana.');
+}
 async function calculate({automatic=false,focus=null}={}){
  if(routeReadOnly()||busy||activeGapDraft)return;
  const epoch=accountEpoch,owner=accountRouteOwner;
- const current=segments();
+ const current=segments(),available=Math.max(0,MAX_CALLS-calls);
+ // ROUTE-01: ponowne obliczenie omija bufor, ale stary przebieg zostaje do chwili otrzymania nowego.
+ const stale=!automatic&&current.every(x=>x.status==='routed')?recalculableSegments(current):[];
+ const gapsNow=current.length>0&&current.every(x=>x.status==='routed')&&endpointAudit(current).some(x=>x.warning);
+ if(stale.length&&(available||!gapsNow)){await recalculate(stale,available,epoch,owner);return;}
  if(current.length&&current.every(x=>x.status==='routed')&&endpointAudit(current).some(x=>x.warning)){
   openGapAudit();
   return;
  }
  const missing=[...new Map(current.filter(s=>s.status==='draft').map(s=>[s.key,s])).values()];
  if(!missing.length){routeStatus('Trasa jest już obliczona.');return;}
- const available=Math.max(0,MAX_CALLS-calls);
  if(!available){routeStatus('Wykorzystano limit zapytań w tej sesji testowej. Nieobliczone odcinki pozostają szkicem.',true);updateQuick();return;}
  if(!ensureRouteConsent(!automatic)){
   routeStatus('Trasa pozostaje szkicem. Obliczenia online możesz włączyć w „O aplikacji”.',true);return;
@@ -1969,12 +2028,11 @@ async function calculate({automatic=false,focus=null}={}){
    if(!el('route-consent').checked){errors++;reason='Zgoda została wycofana.';break;}
    routeStatus('Obliczanie odcinka '+(i+1)+' z '+batch.length+'…');
    calls++;lastRequestTime=Date.now();
-   try{const result=await requestRoute(s);if(epoch!==accountEpoch||(owner&&!accountContextValid(epoch,owner)))return;routes[s.key]=result;done++;refresh();}
+   try{const result=await requestRoute(s,null,true);if(epoch!==accountEpoch||(owner&&!accountContextValid(epoch,owner)))return;storeRoute(s.key,result);done++;refresh();}
    catch(error){
     if(epoch!==accountEpoch||(owner&&!accountContextValid(epoch,owner)))return;
      errors++;
-    reason=error&&error.name==='AbortError'?'Limit czasu.':
-     error instanceof TypeError?'Błąd połączenia lub CORS.':String(error&&error.message||'Brak trasy.');
+    reason=routeErrorText(error);
     if(reason.includes('429'))break;
    }
   }
