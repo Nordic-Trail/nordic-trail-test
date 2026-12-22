@@ -547,7 +547,7 @@ body strong,body b{font-weight:600}
 body button strong,body button b{font-weight:500}
 body input,body select,body textarea{font-weight:400}
 </style>
-<link rel="stylesheet" href="../library-b4.3/nt-ui-surfaces.css?v=ui24-1"><link rel="stylesheet" href="./nav-ui.css?v=20261218-nav01-e2-2-2">
+<link rel="stylesheet" href="../library-b4.3/nt-ui-surfaces.css?v=ui24-1"><link rel="stylesheet" href="./nav-ui.css?v=20261222-nav02b1">
 </head>
 <body><svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true">
 <symbol id="nt-car" viewBox="0 0 64 64"><path fill="currentColor" fill-rule="evenodd" d="M4.9,18.9 L4.9,22.7 L9.7,23.2 L10.2,26.1 L9.2,28.4 L6.4,28.9 L4.5,30.3 L4.5,37.0 L14,37 L15.4,39.8 L18.2,39.8 L19.2,40.8 L18.7,43.2 L14.9,43.2 L13.5,41.7 L13,39.4 L4.5,39.4 L4,51.7 L4.5,54.5 L5.9,56 L12.1,56 L13.5,54.5 L14,47.4 L50,47.4 L50.5,54.5 L51.9,56 L57.6,56 L59.5,54.5 L59.5,39.4 L51,39.4 L50.5,42.2 L49.1,43.2 L45.8,43.2 L44.8,42.2 L44.8,40.8 L45.8,39.8 L48.6,39.8 L48.6,38.4 L50,37 L59.5,37 L59.5,30.3 L57.6,28.9 L54.8,28.4 L53.8,25.6 L54.3,23.2 L59.1,22.7 L59.1,18.9 L54.3,18.5 L53.4,21.3 L52.4,20.4 L50.5,10.4 L49.1,8.5 L46.7,7.6 L17.3,7.6 L14.9,8.5 L13.5,10.9 L11.6,19.9 L10.6,21.3 L9.7,20.8 L9.7,18.5 Z M47.7,26.5 L50,26.5 L51.5,27.5 L52.9,30.3 L52.4,32.2 L49.1,34.6 L46.2,33.7 L44.8,31.8 L45.3,28.4 Z M39.6,26.5 L41.5,27.5 L41.5,36.5 L40.5,37.5 L38.6,36.5 L38.6,27.5 Z M36.3,26.5 L38.2,27.5 L38.2,36.5 L37.2,37.5 L35.3,36.5 L35.3,28 Z M33.4,26.5 L34.8,27.5 L34.8,36.5 L33.9,37.5 L32.9,37.5 L32,36 L32.5,27.5 Z M30.1,26.5 L31.5,27.5 L31.5,36.5 L30.6,37.5 L28.7,36 L29.2,27.5 Z M27.3,26.5 L28.7,27.5 L28.7,36.5 L27.7,37.5 L25.8,36.5 L26.3,27.5 Z M23.5,26.5 L25.4,27.5 L25.4,36.5 L24.4,37.5 L22.5,36.5 L22.5,27.5 Z M14,26.5 L17.3,27 L19.2,29.4 L18.7,32.7 L16.3,34.6 L13.5,34.1 L11.1,30.8 L12.1,28 Z M13,20.8 L14.9,12.8 L16.3,10.9 L47.7,10.9 L49.1,12.8 L51,21.8 L13.5,22.3 Z"/></symbol>
@@ -686,7 +686,7 @@ body input,body select,body textarea{font-weight:400}
 <script src="../staging-trips/route-model.js"></script>
 <script src="../staging-trips/routing-core.js?v=20261222-route01"></script>
 <script src="../staging-trips-integrated/integration-model.js"></script>
-<script src="../staging-trips-integrated/marker-groups.js"></script><script src="../staging-road-access-audit-20261124/road-access-core.js?v=local-access2"></script><script src="./planner-road-audit.js?v=2"></script><script src="./detour-audit.js?v=1940247e"></script><script src="./nav-core.js?v=20261218-nav01-e2-2-2"></script><script src="./nav-texts.js?v=20261221-nav02a2"></script><script src="./nav-ui.js?v=20261221-nav02a21"></script><script src="./nav-motion.js?v=20261220-nav02a1"></script><script src="./position-marker.js?v=20261219-nav01-e2-3-1"></script>
+<script src="../staging-trips-integrated/marker-groups.js"></script><script src="../staging-road-access-audit-20261124/road-access-core.js?v=local-access2"></script><script src="./planner-road-audit.js?v=2"></script><script src="./detour-audit.js?v=1940247e"></script><script src="./nav-core.js?v=20261218-nav01-e2-2-2"></script><script src="./nav-texts.js?v=20261221-nav02a2"></script><script src="./nav-ui.js?v=20261222-nav02b1"></script><script src="./nav-motion.js?v=20261220-nav02a1"></script><script src="./position-marker.js?v=20261219-nav01-e2-3-1"></script><script src="./nav-orientation.js?v=20261222-nav02b1"></script>
 <script>
 'use strict';
 (()=>{
@@ -3699,7 +3699,7 @@ function ensureNav(){
  if(NAV)return NAV;
  const U=window.NordicNavUI;
  NAV={ctrl:null,panel:null,layer:null,maxZoom:null,firstFix:false,last:null,ref:null,owner:null,restoreCheck:false,fingerprint:'',programmatic:false,
-  motion:null,acc:null,dot:null,grey:null,arrow:null,raf:null,lastFrame:null,rawPan:false,panAcc:0,lastMoveEnd:0,touch:new Set(),gesture:false,catchUp:null,zoomCheck:null,aged:false,bounce:null,unbind:null,shownAt:null,size:null,moveEnds:0};
+  motion:null,acc:null,dot:null,grey:null,arrow:null,raf:null,lastFrame:null,rawPan:false,panAcc:0,lastMoveEnd:0,touch:new Set(),gesture:false,catchUp:null,zoomCheck:null,aged:false,bounce:null,unbind:null,shownAt:null,size:null,moveEnds:0,orient:null,rotator:null};
  NAV.panel=U.createPanel(document,document.body);
  NAV.ctrl=U.createController({core:window.NordicNavCore,texts:window.NordicNavTexts,hooks:{
   render:v=>{NAV.panel.render(v);document.documentElement.style.setProperty('--nt-nav-dock-h',NAV.panel.panel.offsetHeight+'px');},
@@ -3708,17 +3708,65 @@ function ensureNav(){
   ended:navEnded
  }});
  NAV.panel.end.addEventListener('click',()=>{if(NAV.ctrl.isActive())NAV.ctrl.stop('user');});
- NAV.panel.recenter.addEventListener('click',()=>{
+ NAV.panel.recenter.addEventListener('click',()=>{navRecenter();NAV.panel.end.focus();});
+ return NAV;
+}
+function navRecenter(){
   NAV.ctrl.recenter();
   // NAV-02 A: środek na WYŚWIETLANEJ pozycji (bez skoku znacznika); centrowanie od następnej klatki.
   const shown=NAV.motion&&NAV.motion.displayed(performance.now())||NAV.last;
   NAV.catchUp=null;
   if(shown)navView(()=>map.setView([shown.lat,shown.lon],window.NordicNavUI.followZoom(map.getZoom(),NAV.ctrl.config),{animate:false}));
   navLoopStart();
-  NAV.panel.end.focus();
- });
- return NAV;
 }
+// ---------- NAV-02B.1: orientacja mapy (nav-orientation.js). Tylko podczas nawigacji; awaria = zwykła mapa z północą u góry. ----------
+// Kompas jest w stronie nadrzędnej (nad ramką planera). Bez niego nie byłoby powrotu do północy — wtedy bez obrotu.
+function navCompass(){try{const c=window.parent!==window&&window.parent.NTPlannerCompass;return c&&typeof c.update==='function'?c:null;}catch(_){return null;}}
+function navCompassUpdate(){
+ try{
+  const c=navCompass();if(!c)return;
+  if(NAV&&NAV.orient)c.update({active:true,bearing:NAV.orient.bearing(),choice:NAV.orient.choice(),mode:NAV.orient.mode()});
+  else c.update({active:false});
+ }catch(_){}
+}
+function navTurnStop(){
+ const r=NAV.rotator;NAV.rotator=null;NAV.orient=null;
+ if(r)navView(()=>r.destroy());
+ navCompassUpdate();
+}
+function navTurnStart(){
+ const O=window.NordicNavOrientation;
+ NAV.rotator=null;NAV.orient=null;
+ if(!O||!navCompass())return;
+ try{
+  const rotator=O.createRotator({map,L,onFail:()=>{NAV.shownAt=null;navTurnStop();navLoopStart();}});
+  let on=false;navView(()=>{on=rotator.enable();});
+  if(!on)return;
+  NAV.rotator=rotator;
+  const first=segments()[0];
+  NAV.orient=O.createOrientation({motion:window.NordicNavMotion.createMotion(),mode:first&&first.mode,store:O.createStore()});
+  navTurn(performance.now());navCompassUpdate();
+ }catch(_){navTurnStop();}
+}
+// Jedna klatka obrotu. Zwraca true, gdy potrzebne są kolejne klatki.
+function navTurn(now){
+ if(!NAV.orient||!NAV.rotator)return false;
+ const held=NAV.touch.size>0||!!NAV.zoomCheck;
+ const r=NAV.orient.frame(now,{following:navFollowing(),held});
+ if(!held)navView(()=>NAV.rotator.widen(NAV.orient.choice()==='heading'||r.bearing!==0));
+ if(!NAV.rotator)return false; // awaria w widen(): obrót już zdjęty
+ NAV.rotator.set(r.bearing);
+ navCompassUpdate();
+ return !!NAV.rotator&&r.active;
+}
+// Dotknięcie kompasu (strona nadrzędna). Powrót do kierunku u góry przywraca też centrowanie.
+window.NTPlannerCompassTap=function(){
+ if(!navActive()||!NAV.orient)return null;
+ const choice=NAV.orient.toggle();
+ if(choice==='heading'&&!NAV.ctrl.following()&&NAV.ctrl.info().phase==='active')navRecenter();
+ navCompassUpdate();navLoopStart();
+ return {choice,mode:NAV.orient.mode(),waiting:choice==='heading'&&!NAV.orient.reliable()};
+};
 function navDrag(){if(navActive()){NAV.gesture=true;NAV.catchUp=null;NAV.ctrl.userMovedMap();}}
 // E2.2.1: ręczna zmiana zoomu (przyciski, kółko, gest, klawiatura) = stan D; zmiany programowe (centrowanie, limit zoomu) nie.
 // NAV-02A.2 D-2: decyzja po zakończeniu zmiany zoomu. Do tego czasu kamera wstrzymana (jak przy dotyku).
@@ -3780,6 +3828,7 @@ function navFreshness(aged){
  aged=!!aged;
  if(NAV.aged===aged)return;
  NAV.aged=aged;NAV.shownAt=null;
+ if(aged&&NAV.orient)NAV.orient.interrupt(); // NAV-02B.1: pozycja nieaktualna zatrzymuje obrót mapy
  // Powrót do pozycji aktualnej: następny odcinek przeskokiem (bez animacji z pozycji nieaktualnej).
  if(!aged&&NAV.motion)NAV.motion.discontinuity();
  navLoopStart();
@@ -3798,11 +3847,12 @@ function navFrame(){
  if(NAV.lastFrame!==null&&now-NAV.lastFrame<14){NAV.raf=requestAnimationFrame(navFrame);return;} // ≤ 60 kl./s także przy 120 Hz
  NAV.lastFrame=now;
  const f=NAV.motion.frame(now);
- if(!f){NAV.lastFrame=null;return;}
  if(map._animatingZoom){NAV.raf=requestAnimationFrame(navFrame);return;} // animację powiększenia prowadzi Leaflet
+ const turning=navTurn(now); // NAV-02B.1: przed kamerą — środek mapy jest osią obrotu
+ if(!f){if(turning)NAV.raf=requestAnimationFrame(navFrame);else NAV.lastFrame=null;return;}
  navRender(f);
  const cam=navCamera(f,now);
- if(f.active||cam)NAV.raf=requestAnimationFrame(navFrame);else NAV.lastFrame=null;
+ if(f.active||cam||turning)NAV.raf=requestAnimationFrame(navFrame);else NAV.lastFrame=null;
 }
 function navRender(f){
  const at=L.latLng(f.lat,f.lon),stale=f.state==='stale',arrow=f.state==='moving'||f.state==='held';
@@ -3864,6 +3914,7 @@ function navBindGestures(){
  };
  const vis=()=>{
   if(document.visibilityState!=='visible'){NAV.touch.clear();NAV.catchUp=null;return;}
+  if(NAV.orient)NAV.orient.interrupt();
   if(NAV.motion){NAV.motion.discontinuity();NAV.lastFrame=null;navLoopStart();}
  };
  const zoom=()=>{navArrowSize();};
@@ -3890,9 +3941,10 @@ function navMotionStop(){
 }
 function navPosition(p){
  if(!NAV||!NAV.layer)return;
- if(!p){navMotionStop();NAV.layer.clearLayers();NAV.last=null;return;}
+ if(!p){navMotionStop();if(NAV.orient)NAV.orient.interrupt();NAV.layer.clearLayers();NAV.last=null;return;}
  NAV.last={lat:p.lat,lon:p.lon};
  const at=[p.lat,p.lon],now=performance.now();
+ if(NAV.orient)NAV.orient.fix(p,now); // NAV-02B.1: tu trafiają wyłącznie pomiary przyjęte przez silnik; aged/stale zatrzymują obrót
  navEnsureLayers(at,p);
  if(p.stale){NAV.motion.stale(now,p);if(!NAV.rawPan)map.stop();navLoopStart();return;}
  NAV.acc.setRadius(Math.max(5,p.accuracy||0));
@@ -3927,12 +3979,14 @@ function enterNavMode(){
  navBindGestures();navArrowSize();
  map.on('dragstart',navDrag);map.on('zoomstart',navZoom);
  navView(()=>map.invalidateSize({pan:false,animate:false}));
+ navTurnStart();
  navInvalidateLocate();
 }
 function exitNavMode(){
  if(!NAV)return;
  map.off('dragstart',navDrag);map.off('zoomstart',navZoom);
  navInvalidateLocate();
+ navTurnStop(); // NAV-02B.1: północ u góry i zwykła mapa — każda droga zakończenia przechodzi przez exitNavMode()
  navMotionStop();if(NAV.unbind)NAV.unbind();NAV.motion=null;
  NAV.acc=NAV.dot=NAV.grey=NAV.arrow=null;NAV.size=null;
  if(NAV.layer){NAV.layer.clearLayers();map.removeLayer(NAV.layer);NAV.layer=null;}
@@ -3997,6 +4051,8 @@ window.NTPlannerNavState=function(){
   routeUnchanged:!NAV||!NAV.fingerprint||NAV.fingerprint===navRouteFingerprint(),layer:!!(NAV&&NAV.layer),
   // NAV-02 A: stan techniczny znacznika bez współrzędnych.
   marker:NAV&&NAV.motion?(()=>{const i=NAV.motion.info();return {moving:i.moving,still:i.still,frozen:i.frozen,hasHeading:i.hasHeading,animating:i.animating};})():null,
+  // NAV-02B.1: stan orientacji mapy bez współrzędnych.
+  turn:NAV&&NAV.orient&&NAV.rotator?{...NAV.orient.info(),...NAV.rotator.info()}:null,
   rawPan:!!(NAV&&NAV.rawPan),loop:!!(NAV&&NAV.raf!==null),moveEnds:NAV?NAV.moveEnds:0,touches:NAV?NAV.touch.size:0,bound:!!(NAV&&NAV.unbind)});
 };
 refresh();fit();updateQuick();offerWorkingRecovery();

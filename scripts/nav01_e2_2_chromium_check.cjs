@@ -699,7 +699,7 @@ const VIEWS = [
       // Start nawigacji: znacznik jednorazowy znika, pozycję pokazuje tylko NAV-01 (bez duplikatu).
       await t.start();
       L = await t.f().evaluate(LOC_INFO); assert.equal(L.total, 0, 'jednorazowy znacznik usunięty przy starcie nawigacji');
-      await t.emit(R1[0]);
+      await t.emit(R1[0]); await sleep(150); // znacznik rysowany w następnej klatce animacji
       L = await t.f().evaluate(LOC_INFO); assert.equal(L.total, 0); assert.equal(L.navDots, 2, 'NAV-01: kropka + koło');
       assert.equal(await t.f().evaluate(() => document.querySelectorAll('.leaflet-ntLocate-pane path, .leaflet-ntNavPosition-pane path').length), 2, 'jedna pozycja na mapie');
       // Celownik w trakcie nawigacji: bez odczytu GPS.

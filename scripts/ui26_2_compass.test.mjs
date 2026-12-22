@@ -38,11 +38,12 @@ test('litera N: jasna szałwia #DFEBD8, grafitowy kontur, cień; nad tarczą w w
   assert.ok(index.includes('filter:drop-shadow(0 1px 1.2px rgba(0,0,0,.45))'));
 });
 
-test('warstwa obrotu: igła i N w .nt-north-rotor, tarcza poza nią; --nt-bearing nigdzie nie ustawiane', () => {
+test('warstwa obrotu: igła i N w .nt-north-rotor, tarcza poza nią; --nt-bearing tylko z NTPlannerCompass (NAV-02B.1)', () => {
   const rotor = /<span class="nt-north-rotor" aria-hidden="true">\n  <svg class="nt-north-needle"[^\n]*\n  <svg class="nt-north-letter"[^\n]*\n <\/span>/g;
   assert.equal((index.match(rotor) || []).length, 2);
   assert.ok(index.includes('.nt-north .nt-north-rotor{display:block;transform:rotate(var(--nt-bearing,0deg));transform-origin:50% 50%}'));
-  assert.ok(!/--nt-bearing\s*:/.test(index), 'obrót nieaktywny: brak ustawienia --nt-bearing');
+  assert.ok(!/--nt-bearing\s*:/.test(index), 'brak stałego obrotu w stylach');
+  assert.equal((index.match(/setProperty\('--nt-bearing'/g) || []).length, 1, 'jedno miejsce ustawiania: kompas planera');
   assert.ok(index.includes('pointer-events:none'), 'kompas nie przechwytuje dotyku');
 });
 

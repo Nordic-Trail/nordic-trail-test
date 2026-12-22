@@ -32,6 +32,14 @@
 /* ---------- Pozycja użytkownika (warstwa tylko w trybie nawigacji) ---------- */
 .nt-nav-position{pointer-events:none}
 
+/* ---------- NAV-02B.1: obrót mapy (pojemnik istnieje tylko podczas nawigacji) ---------- */
+.nt-map-rotor{position:absolute;z-index:400;transform-origin:50% 50%;will-change:transform}
+/* Znaczniki stoją pionowo: treść obracana przeciwnie, wokół punktu zaczepienia ikony. Strzałka obraca się z mapą. */
+.nt-map-rotor .leaflet-marker-icon:not(.nt-nav-arrow)>*{rotate:var(--nt-map-bearing,0deg);transform-origin:18px 18px}
+.nt-map-rotor .leaflet-marker-icon>.nt-group-stack{transform-origin:18px 26px}
+.nt-map-rotor .leaflet-marker-icon>.nt-osm-cluster{transform-origin:21px 21px}
+.nt-map-rotor .leaflet-marker-icon>.nt-osm-pin{transform-origin:21px 37px}
+
 /* ---------- „Nawiguj” w podglądzie zapisanej trasy (osobny rząd nad „Edytuj / Eksport”) ---------- */
 #nt-nav-start-row{display:grid;gap:5px;margin-top:6px}
 #planner-sheet #nt-nav-start{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:44px;background:#3d7a4f;color:#fff;font-weight:600;font-size:14px}

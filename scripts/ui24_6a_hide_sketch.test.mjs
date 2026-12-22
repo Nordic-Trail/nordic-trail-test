@@ -32,4 +32,4 @@ test('UI24-6A obsługa braku internetu i błędów wyznaczania bez zmian', () =>
     "error instanceof TypeError?'Błąd połączenia lub CORS.'"
   ]) assert.ok(html.includes(text), text);
 });
-test('UI24-6A odświeżenie adresu planera', () => assert.ok(index.includes('planner.html?theme=graphite&amp;v=20261222-route01"')));
+test('UI24-6A odświeżenie adresu planera', () => assert.ok(index.includes('planner.html?theme=graphite&amp;v=20261222-nav02b1"')));

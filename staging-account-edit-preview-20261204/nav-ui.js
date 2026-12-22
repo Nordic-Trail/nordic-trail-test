@@ -9,6 +9,7 @@
  *  - zakończenie (przycisk, cel, zamknięcie planera, zmiana konta, wylogowanie, pagehide) zawsze:
  *    clearWatch → zatrzymanie timera → zwolnienie Wake Lock → dispose() → usunięcie warstwy pozycji → nowy token;
  *  - brak Wake Lock nigdy nie blokuje nawigacji.
+ * NAV-02B.1: position() niesie też tryb odcinka (mode: 'drive' | 'walk' | null) — wyłącznie do orientacji mapy.
  * Widok (panel, znacznik, mapa) podłącza E2.2 przez hooks: render(view), position(p|null), ended(reason, ref).
  * NAV-02 A: position() otrzymuje też heading, speed (null, gdy urządzenie ich nie podaje) i timestamp pomiaru — tylko do znacznika.
  * E2.2.2: po utracie sygnału (snapshot.signal === 'lost', ta sama reguła co „Brak sygnału GPS” w panelu) ostatnia
@@ -122,9 +123,12 @@
   // NAV-02A.2 D-1: limit aktualności (ms). Tryb z dopasowanego odcinka trasy; poza trasą i przed dopasowaniem — prędkość z ostatniego
   // przyjętego pomiaru; bez trybu i bez prędkości — limit jazdy (najkrótszy).
   function modeLimitMs(mode){return (mode==='walk'?cfg.freshWalkSeconds:cfg.freshDriveSeconds)*1000;}
+  function knownMode(snap){
+   return !!snap&&snap.pieceKind!==null&&snap.pieceKind!==undefined&&snap.status!=='offRoute'&&(snap.mode==='drive'||snap.mode==='walk')?snap.mode:null;
+  }
   function freshLimitMs(snap){
-   const known=!!snap&&snap.pieceKind!==null&&snap.pieceKind!==undefined&&snap.status!=='offRoute'&&(snap.mode==='drive'||snap.mode==='walk');
-   const mode=known?snap.mode:typeof s.speed==='number'?(s.speed>=cfg.freshDriveSpeed?'drive':'walk'):'drive';
+   const known=knownMode(snap);
+   const mode=known?known:typeof s.speed==='number'?(s.speed>=cfg.freshDriveSpeed?'drive':'walk'):'drive';
    return modeLimitMs(mode);
   }
   function isAged(now){
@@ -214,7 +218,7 @@
     // NAV-02A.2 D-1: jedno źródło stanu aktualności — ten sam czas i ta sama migawka dla znacznika (aged) i panelu (s.aged);
     // późniejsza zmiana (tick) trafia do widoku przez hooks.freshness.
     const aged=isAged(now);s.aged=aged;if(aged)stats.delayed++;
-    call('position',{lat:reading.lat,lon:reading.lon,accuracy:reading.accuracy,heading:fin(c.heading),speed:fin(c.speed),timestamp:ts,follow:!s.recenter,stale:false,aged});
+    call('position',{lat:reading.lat,lon:reading.lon,accuracy:reading.accuracy,heading:fin(c.heading),speed:fin(c.speed),timestamp:ts,follow:!s.recenter,stale:false,aged,mode:knownMode(snap)});
    }
    if(snap.status==='arrived'){arrive();return;}
    render();

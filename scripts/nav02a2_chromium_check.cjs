@@ -108,7 +108,9 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
     await context.addInitScript(FAKE_DEVICE);
     await context.route('https://tile.openstreetmap.org/**', (r) => r.fulfill({ status: 404, body: '' }));
     await h.signIn(page, A);
+    // NAV-02B.1: pomiary tego testu liczone są w układzie z północą u góry (obrót: nav02b1_chromium_check.cjs).
     await page.evaluate(([a, r]) => {
+      localStorage.setItem('nt-account-edit-preview-20261204:nt-nav-orientation-v1', '{"drive":"north","walk":"north"}');
       const M = window.NordicTripModel, R = window.NordicRoutingCore, I = window.NordicIntegratedTrip;
       const legs = r.legs || [{ mode: r.mode, pts: r.pts }];
       let t = M.renameTrip(M.emptyTrip(), r.name);

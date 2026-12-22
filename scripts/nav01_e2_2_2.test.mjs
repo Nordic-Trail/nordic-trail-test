@@ -167,7 +167,7 @@ test('E2.2.2 pierwszy pomiar NA trasie: od razu „Na trasie” z kropką i zwyk
   const { s, c, log, view } = startNav();
   s.advance(1000); s.emit(ON(100));
   assert.equal(view().state, 'onRoute'); assert.equal(view().status, 'Na trasie'); assert.equal(view().dot, true);
-  assert.deepEqual(lastPos(log), { lat: ON(100).lat, lon: ON(100).lon, accuracy: 8, follow: true, stale: false, aged: false });
+  assert.deepEqual(lastPos(log), { lat: ON(100).lat, lon: ON(100).lon, accuracy: 8, follow: true, stale: false, aged: false, mode: 'drive' });
   assert.equal(c.info().position, 'live');
 });
 for (const [label, y] of [['300 m', 300], ['tuż za progiem (65 m)', 65]]) {
@@ -251,7 +251,7 @@ test('E2.2.2 odzyskanie GPS NA trasie: pierwszy przyjęty pomiar przywraca niebi
   s.advance(40_000);
   assert.equal(lastPos(log).stale, true);
   s.emit(ON(150));
-  assert.deepEqual(lastPos(log), { lat: ON(150).lat, lon: ON(150).lon, accuracy: 8, follow: true, stale: false, aged: false });
+  assert.deepEqual(lastPos(log), { lat: ON(150).lat, lon: ON(150).lon, accuracy: 8, follow: true, stale: false, aged: false, mode: 'drive' });
   assert.equal(view().state, 'onRoute'); assert.equal(view().dot, true);
   assert.equal(c.info().position, 'live');
 });
@@ -348,8 +348,8 @@ test('E2.2.2 planer: szara pozycja po utracie GPS bez koła dokładności; aktyw
   assert.ok(navBlock.includes("L.circleMarker(at,{pane,radius:8,color:'#ffffff',weight:3,fillColor:'#2f80ed',fillOpacity:1"));
 });
 test('E2.2.2 wersja zasobów i kopie docs/ identyczne', () => {
-  for (const f of ['nav-core.js', 'nav-texts.js', 'nav-ui.js']) assert.ok(planner.includes('<script src="./' + f + '?v=' + (f === 'nav-texts.js' ? '20261221-nav02a2' : f === 'nav-ui.js' ? '20261221-nav02a21' : '20261218-nav01-e2-2-2') + '"></script>'), f); // NAV-01 P1: nowe teksty
-  assert.ok(index.includes('planner.html?theme=graphite&amp;v=20261222-route01"'));
+  for (const f of ['nav-core.js', 'nav-texts.js', 'nav-ui.js']) assert.ok(planner.includes('<script src="./' + f + '?v=' + (f === 'nav-texts.js' ? '20261221-nav02a2' : f === 'nav-ui.js' ? '20261222-nav02b1' : '20261218-nav01-e2-2-2') + '"></script>'), f); // NAV-01 P1: nowe teksty
+  assert.ok(index.includes('planner.html?theme=graphite&amp;v=20261222-nav02b1"'));
   for (const f of ['planner.html', 'index.html', 'nav-core.js', 'nav-texts.js', 'nav-ui.js', 'nav-ui.css'])
     assert.equal(read(f, '../docs/staging-account-edit-preview-20261204/'), read(f), f);
 });

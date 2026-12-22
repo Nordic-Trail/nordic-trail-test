@@ -371,8 +371,8 @@ test('NAV-02A.2.1 C/D planer: pozycja nieaktualna = zatwierdzona szara kropka #8
   assert.ok(planner.includes('freshness:navFreshness,'));
 });
 test('wersje zasobów NAV-02A.2.1 (Samsung: pamięć podręczna)', () => {
-  assert.ok(index.includes('planner.html?theme=graphite&amp;v=20261222-route01"'));
-  assert.ok(planner.includes('<script src="./nav-texts.js?v=20261221-nav02a2"></script>') && planner.includes('<script src="./nav-ui.js?v=20261221-nav02a21"></script>'));
+  assert.ok(index.includes('planner.html?theme=graphite&amp;v=20261222-nav02b1"'));
+  assert.ok(planner.includes('<script src="./nav-texts.js?v=20261221-nav02a2"></script>') && planner.includes('<script src="./nav-ui.js?v=20261222-nav02b1"></script>'));
 });
 test('kopie docs/: cały katalog aplikacji identyczny', () => {
   const dir = new URL(APP, import.meta.url), docs = new URL('../docs/staging-account-edit-preview-20261204/', import.meta.url);

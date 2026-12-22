@@ -143,7 +143,8 @@ function analyse(samples, em, plan, { truth, fromMs = 2500 } = {}) {
     const tiles = { n: 0 };
     if (TILE) await context.route('https://tile.openstreetmap.org/**', (route) => { tiles.n++; route.fulfill({ status: 200, contentType: 'image/png', body: TILE }); });
     await h.signIn(page, A);
-    await page.evaluate((a) => { window.__ntFake.routes[a] = [window.mkRoute('acc-1', 'Konto Gnesta', 59.2)]; }, A.id);
+    // NAV-02B.1: pomiary tego testu liczone są w układzie z północą u góry (obrót: nav02b1_chromium_check.cjs).
+    await page.evaluate((a) => { localStorage.setItem('nt-account-edit-preview-20261204:nt-nav-orientation-v1', '{"drive":"north","walk":"north"}'); window.__ntFake.routes[a] = [window.mkRoute('acc-1', 'Konto Gnesta', 59.2)]; }, A.id);
     const f = () => h.plannerFrame(page);
     await h.openPanel(page);
     await page.waitForSelector('#nt-library-layer .lp__more[aria-label="Otwórz Konto Gnesta"]'); await page.locator('#nt-library-layer .lp__more[aria-label="Otwórz Konto Gnesta"]').first().click();

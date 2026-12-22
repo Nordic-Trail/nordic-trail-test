@@ -536,7 +536,7 @@ body:has(#nt-library-layer:not([hidden])) #workspace{visibility:hidden}
 /* NORTYR: north-up Leaflet maps. Let all gestures reach the map. */
 /* UI26-2: jasnoszałwiowa tarcza (nieruchoma) + warstwa obrotu z oryginalną igłą runiczną i literą N nad tarczą.
    Przyszły obrót: ustawienie --nt-bearing na .nt-north obraca igłę i położenie N wokół środka tarczy;
-   --nt-n-upright:1 utrzymuje literę N w pionie (0 = litera obraca się razem z warstwą). Dziś nic nie ustawia --nt-bearing.
+   --nt-n-upright:1 utrzymuje literę N w pionie (0 = litera obraca się razem z warstwą). NAV-02B.1: --nt-bearing planera ustawia NTPlannerCompass podczas nawigacji.
    Oś x = 48 px (telefon) / 56 px (komputer) od lewej krawędzi ekranu: przy pełnym obrocie litera z konturem
    i cieniem zostaje co najmniej 4 px od krawędzi. */
 .nt-north{--nt-dial:46px;--nt-n-w:12px;--nt-n-h:15px;--nt-n-gap:4px;--nt-c-gap:14px;--nt-axis:48px;--nt-needle-w:13px;--nt-needle-h:32px;--nt-pivot-y:14.4px;--nt-host-left:10px;
@@ -550,11 +550,19 @@ body:has(#nt-library-layer:not([hidden])) #workspace{visibility:hidden}
 .nt-north .nt-north-letter{display:block;position:absolute;width:var(--nt-n-w);height:var(--nt-n-h);left:calc(50% - var(--nt-n-w) / 2);top:calc(-1 * (var(--nt-n-gap) + var(--nt-n-h)));
  transform:rotate(calc(-1 * var(--nt-n-upright,1) * var(--nt-bearing,0deg)));transform-origin:50% 50%;filter:drop-shadow(0 1px 1.2px rgba(0,0,0,.45))}
 .nt-integrated-route-head button{position:relative;min-height:32px;padding:4px 10px;font-size:13px;line-height:18px;border-radius:14px}
+/* NAV-02B.1: kompas planera jako przycisk (tylko podczas nawigacji) i krótka podpowiedź. Sam kompas bez zmian wyglądu. */
+#nt-compass-btn,#nt-compass-tip{position:absolute;margin:0;box-sizing:border-box}
+#nt-compass-btn{left:8px;top:calc(100% + 10px);width:56px;min-width:56px;max-width:none;height:73px;min-height:73px;padding:0;background:transparent;border:0;border-radius:28px;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;pointer-events:auto;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#nt-compass-btn:focus-visible{outline:3px solid #fff;outline-offset:0}
+#nt-compass-tip{left:72px;top:calc(100% + 42px);padding:6px 12px;border-radius:12px;border:1px solid rgba(133,150,140,.78);background:rgba(9,24,17,.86);color:#fff;font-size:13.5px;line-height:1.3;font-weight:600;width:max-content;max-width:min(250px,calc(100vw - 150px));pointer-events:none}
+#nt-compass-btn[hidden],#nt-compass-tip[hidden]{display:none!important}
 /* Keep the 48px touch target without covering the north indicator. */
 #nt-close-planner-btn::before{content:"";position:absolute;inset:-9px -1px;border-radius:inherit}
 @media(min-width:801px) and (hover:hover) and (pointer:fine){
   .nt-integrated-route-head button{min-height:30px;padding:4px 10px;font-size:12px}
   .nt-north{--nt-dial:56px;--nt-n-w:14px;--nt-n-h:17.5px;--nt-c-gap:18px;--nt-axis:56px;--nt-needle-w:16px;--nt-needle-h:40px;--nt-pivot-y:18px}
+  #nt-compass-btn{left:12px;top:calc(100% + 13px);width:64px;min-width:64px;height:88px;min-height:88px;border-radius:32px}
+  #nt-compass-tip{left:84px;top:calc(100% + 54px)}
 }
 </style>
 <link rel="stylesheet" href="../library-b4.3/nt-ui-surfaces.css?v=ui24-1">
@@ -823,8 +831,8 @@ body:has(#nt-library-layer:not([hidden])) #workspace{visibility:hidden}
   <svg class="nt-north-needle" viewBox="0 0 16 40" aria-hidden="true"><use href="#nt-pointer"/></svg>
   <svg class="nt-north-letter" viewBox="0 0 8 10" aria-hidden="true"><path d="M.45 .6 5.5 5.2V1.8L7.55 .4V9.6L2.5 5v3L.45 9.4Z" fill="#DFEBD8" stroke="#2f363a" stroke-width=".6" stroke-linejoin="round"/></svg>
  </span>
-</span></div>
-<iframe id="nt-integrated-route-iframe" title="Planer tras NORDIC TRAIL" data-src="./planner.html?theme=graphite&amp;v=20261222-route01" referrerpolicy="same-origin" allow="geolocation"></iframe>
+</span><button type="button" id="nt-compass-btn" hidden></button><span id="nt-compass-tip" role="status" aria-live="polite" hidden></span></div>
+<iframe id="nt-integrated-route-iframe" title="Planer tras NORDIC TRAIL" data-src="./planner.html?theme=graphite&amp;v=20261222-nav02b1" referrerpolicy="same-origin" allow="geolocation"></iframe>
 </section>
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script><script src="./place-search.js?v=7c999ca0"></script><script src="./position-marker.js?v=20261219-nav01-e2-3-1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.min.js"></script>
@@ -2523,6 +2531,31 @@ body:has(#nt-library-layer:not([hidden])) #workspace{visibility:hidden}
  const open=document.getElementById('nt-open-planner-btn'),close=document.getElementById('nt-close-planner-btn');
  const overlay=document.getElementById('nt-integrated-route-overlay'),frame=document.getElementById('nt-integrated-route-iframe');
  let wasFocused=null,oldOverflow='',pendingView=null,pendingLibrary=null,pendingRoute=null,rootScrollX=0,rootScrollY=0;
+ // NAV-02B.1: kompas planera. Kąt i wybór przekazuje planer (ta sama domena); poza nawigacją kompas jest nieruchomy i nieklikalny.
+ const compass=document.querySelector('.nt-integrated-route-head .nt-north'),compassBtn=document.getElementById('nt-compass-btn'),compassTip=document.getElementById('nt-compass-tip');
+ let compassTimer=null;
+ function compassReset(){
+  compass.style.removeProperty('--nt-bearing');compass.setAttribute('aria-label','Północ u góry mapy');
+  clearTimeout(compassTimer);compassTimer=null;compassTip.hidden=true;compassTip.textContent='';
+  if(document.activeElement===compassBtn)close.focus();
+  compassBtn.hidden=true;
+ }
+ function headingText(mode){return mode==='walk'?'Kierunek marszu u góry':'Kierunek jazdy u góry';}
+ window.NTPlannerCompass=Object.freeze({update(v){
+  if(!v||!v.active||overlay.hidden||!Number.isFinite(v.bearing)){compassReset();return;}
+  compass.style.setProperty('--nt-bearing',(-v.bearing).toFixed(2)+'deg');
+  const north=v.choice==='north',text=north?'Północ u góry':headingText(v.mode),next=north?headingText(v.mode):'Północ u góry';
+  const label='Kompas. Teraz: '+text+'. Zmień na: '+next;
+  if(compassBtn.getAttribute('aria-label')!==label){compassBtn.setAttribute('aria-label',label);compassBtn.title=next;compass.setAttribute('aria-label',text);}
+  compassBtn.hidden=false;
+ }});
+ compassBtn.addEventListener('click',()=>{
+  let r=null;try{r=frame.contentWindow?.NTPlannerCompassTap?.()||null;}catch(_){}
+  if(!r)return;
+  compassTip.textContent=r.choice==='north'?'Północ u góry':headingText(r.mode)+(r.waiting?' – gdy ruszysz':'');
+  compassTip.hidden=false;clearTimeout(compassTimer);
+  compassTimer=setTimeout(()=>{compassTip.hidden=true;compassTip.textContent='';compassTimer=null;},2500);
+ });
  function plannerViewport(){try{return frame.contentWindow?.NTPlannerViewport||null;}catch(_){return null;}}
  function syncToPlanner(){
   if(overlay.hidden||!pendingView)return;
@@ -2554,7 +2587,7 @@ body:has(#nt-library-layer:not([hidden])) #workspace{visibility:hidden}
   if(request.source==='account'&&request.owner!==(window.NTPrivateRouteLibrary?.account?.()||null))return;
   try{open(request);}catch(_){}
  }
- frame.addEventListener('load',()=>{syncToPlanner();openPendingLibrary();openPendingRoute();});
+ frame.addEventListener('load',()=>{compassReset();syncToPlanner();openPendingLibrary();openPendingRoute();});
  function showPlanner(library=false){
   if(!window.NTPlannerAccess?.request())return false;
   if(library==='local'||library==='account')pendingLibrary=library;
@@ -2574,6 +2607,7 @@ body:has(#nt-library-layer:not([hidden])) #workspace{visibility:hidden}
   // NAV-02A.2 I-1: widok z nawigacji (pozycja GPS) nie trafia do mapy głównej — zostaje jej wcześniejszy widok.
   const read=pendingView?null:bridge?.read(),view=read&&!read.fromNavigation?read:null;
   if(bridge?.prepareClose&&!bridge.prepareClose())return;
+  compassReset();
   pendingView=null;pendingLibrary=false;
   cancelPlannerOpen(); // zamknięcie planera unieważnia oczekujące otwarcie trasy
   overlay.hidden=true;open.setAttribute('aria-expanded','false');
@@ -2610,6 +2644,7 @@ body:has(#nt-library-layer:not([hidden])) #workspace{visibility:hidden}
   // i oczekujące otwarcie konkretnej trasy (etap 4c).
   pendingLibrary=false;pendingRoute=null;
   if(window.NTPlannerAccess?.allowed())return;
+  compassReset();
   pendingView=null;pendingLibrary=false;
   if(!overlay.hidden){
    overlay.hidden=true;open.setAttribute('aria-expanded','false');
