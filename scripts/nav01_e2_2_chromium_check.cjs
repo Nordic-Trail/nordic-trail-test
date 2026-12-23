@@ -518,7 +518,7 @@ const VIEWS = [
   });
 
   for (const view of [VIEWS[0], VIEWS[2]]) {
-    await check('E2.2.1 ' + view.name + ': ręczny zoom włącza stan D; centrowanie i programowy zoom nie', async () => {
+    await check('E2.2.1 ' + view.name + ': zoom kółkiem włącza stan D; przycisk „−”, centrowanie i programowy zoom nie', async () => {
       const t = await setup(view);
       await t.open('Konto Gnesta', 'acc-1');
       // start z zoomu powyżej limitu (18): programowe zejście do 16 bez stanu D
@@ -528,11 +528,9 @@ const VIEWS = [
       assert.equal(await t.f().evaluate(() => window.NTPlannerViewport.read().zoom), 16);
       // przycisk „−”
       await t.f().click('.leaflet-control-zoom-out'); await sleep(450);
-      m = await t.measure(); assert.equal(m.recenter, true, 'ręczny zoom (przycisk) → „Wróć do pozycji”'); assert.equal(m.state, 'onRoute', 'nawigacja działa');
+      m = await t.measure(); assert.equal(m.recenter, false, 'NAV-02B.1.1: przycisk „−” zachowuje podążanie'); assert.equal(m.state, 'onRoute', 'nawigacja działa');
       await t.travel(P1, { from: 7, to: 9 });
-      m = await t.measure(); assert.equal(m.recenter, true, 'kolejne odczyty nie kasują stanu D');
-      await t.f().click('#nt-nav-recenter'); await sleep(200);
-      m = await t.measure(); assert.equal(m.recenter, false);
+      m = await t.measure(); assert.equal(m.recenter, false, 'kolejne odczyty: podążanie trwa');
       await t.travel(P1, { from: 10, to: 14 });
       m = await t.measure(); assert.equal(m.recenter, false, 'centrowanie po powrocie bez stanu D');
       // kółko myszy / gest
@@ -540,6 +538,8 @@ const VIEWS = [
       await t.page.mouse.move(box.x + box.width / 2, box.y + box.height * 0.4);
       await t.page.mouse.wheel(0, 400); await sleep(600);
       m = await t.measure(); assert.equal(m.recenter, true, 'ręczny zoom (kółko) → „Wróć do pozycji”');
+      await t.travel(P1, { from: 15, to: 17 }); m = await t.measure(); assert.equal(m.recenter, true, 'kolejne odczyty nie kasują stanu D');
+      await t.f().click('#nt-nav-recenter'); await sleep(200); m = await t.measure(); assert.equal(m.recenter, false);
       await t.end();
       assert.equal((await t.nav()).maxZoom, 19);
       await t.context.close();

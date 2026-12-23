@@ -1442,6 +1442,8 @@ function groupMarkerHtml(indices,waypoints){
 }
 function drawMarkers(){
  if(!map||!pins)return;
+ // NAV-02B.1.1: podczas nawigacji znacznik nie znika spod palca — przerysowanie po podniesieniu ostatniego palca (navRedrawFlush).
+ if(NAV&&NAV.touch.size&&navActive()){NAV.redrawPending=true;return;}
  spiderOpen=false; pins.clearLayers();
  if(!el('nt-plan-layer-points').checked)return;
  const groups=G.group(trip.waypoints,p=>map.latLngToContainerPoint([p.lat,p.lon]),46);
@@ -3699,7 +3701,7 @@ function ensureNav(){
  if(NAV)return NAV;
  const U=window.NordicNavUI;
  NAV={ctrl:null,panel:null,layer:null,maxZoom:null,firstFix:false,last:null,ref:null,owner:null,restoreCheck:false,fingerprint:'',programmatic:false,
-  motion:null,acc:null,dot:null,grey:null,arrow:null,raf:null,lastFrame:null,rawPan:false,panAcc:0,lastMoveEnd:0,touch:new Set(),gesture:false,catchUp:null,zoomCheck:null,aged:false,bounce:null,unbind:null,shownAt:null,size:null,moveEnds:0,orient:null,rotator:null};
+  motion:null,acc:null,dot:null,grey:null,arrow:null,raf:null,lastFrame:null,rawPan:false,panAcc:0,lastMoveEnd:0,touch:new Map(),buttonZoom:null,redrawPending:false,gesture:false,catchUp:null,zoomCheck:null,aged:false,bounce:null,unbind:null,shownAt:null,size:null,moveEnds:0,orient:null,rotator:null};
  NAV.panel=U.createPanel(document,document.body);
  NAV.ctrl=U.createController({core:window.NordicNavCore,texts:window.NordicNavTexts,hooks:{
   render:v=>{NAV.panel.render(v);document.documentElement.style.setProperty('--nt-nav-dock-h',NAV.panel.panel.offsetHeight+'px');},
@@ -3711,8 +3713,43 @@ function ensureNav(){
  NAV.panel.recenter.addEventListener('click',()=>{navRecenter();NAV.panel.end.focus();});
  return NAV;
 }
+// ---------- NAV-02B.1.1: dotyk na mapie. NAV.touch: pointerId → zdjęcie nasłuchów z elementu pod palcem. ----------
+function navTouchDrop(id){const off=NAV.touch.get(id);if(!off)return false;NAV.touch.delete(id);off();return true;}
+function navTouchClear(){for(const id of [...NAV.touch.keys()])navTouchDrop(id);}
+function navRedrawFlush(){if(NAV.redrawPending&&!NAV.touch.size){NAV.redrawPending=false;drawMarkers();}}
+// Czy przeglądarka nadal zna ten dotyk? Próba na elemencie spoza dokumentu niczego nie przechwytuje: zakończony dotyk daje
+// NotFoundError, trwający — InvalidStateError. Każdy inny wynik = dotyk trwa (nigdy nie kończymy go na podstawie domysłu).
+const NAV_POINTER_PROBE=document.createElement('i');
+function navPointerActive(id){try{NAV_POINTER_PROBE.setPointerCapture(id);return true;}catch(e){return !(e&&e.name==='NotFoundError');}}
+function navTouchPrune(){for(const id of [...NAV.touch.keys()])if(!navPointerActive(id))navTouchDrop(id);}
+// „Wróć do pozycji” i kompas: usunięcie wyłącznie ZALEGŁYCH blokad. Trwający dotyk i trwająca zmiana zoomu zostają.
+function navReleaseStale(){
+ navTouchPrune();
+ const pinching=()=>!!(map.touchZoom&&map.touchZoom._zooming);
+ if(!NAV.touch.size&&pinching())document.dispatchEvent(new Event('touchend')); // gest bez palców: Leaflet kończy go zwykłą drogą
+ if(NAV.zoomCheck&&!map._animatingZoom&&!pinching())NAV.zoomCheck=null;
+ navRedrawFlush();
+}
+// Wznowienie kamery po dotyku lub zmianie zoomu: doganianie w 300 ms; pozycja daleko poza środkiem — od razu na środek.
+function navResume(){
+ if(NAV.touch.size||NAV.zoomCheck||!NAV.ctrl.following())return;
+ const now=performance.now(),d=NAV.motion&&NAV.motion.displayed(now);
+ if(d&&!NAV.aged){
+  const size=map.getSize(),p=map.latLngToContainerPoint([d.lat,d.lon]);
+  if(p.distanceTo(size.divideBy(2))>Math.min(size.x,size.y)/2){NAV.catchUp=null;navView(()=>map.setView([d.lat,d.lon],map.getZoom(),{animate:false}));navLoopStart();return;}
+ }
+ NAV.catchUp={last:now,until:now+300};
+ if(!NAV.rawPan&&d)navFallbackPan(d,300);
+ navLoopStart();
+}
 function navRecenter(){
+  navReleaseStale();
   NAV.ctrl.recenter();
+  NAV.gesture=false;
+  // NAV-02B.1.1: trwająca zmiana zoomu — jej późniejsze zakończenie nie wyłączy podążania (navZoomDecide).
+  if(NAV.zoomCheck)NAV.zoomCheck.returned=true;
+  // Palec na mapie lub zoom w toku: środek ustawia navResume() po ich zakończeniu, bez wyrywania mapy spod palca.
+  if(NAV.touch.size||NAV.zoomCheck){NAV.catchUp=null;navLoopStart();return;}
   // NAV-02 A: środek na WYŚWIETLANEJ pozycji (bez skoku znacznika); centrowanie od następnej klatki.
   const shown=NAV.motion&&NAV.motion.displayed(performance.now())||NAV.last;
   NAV.catchUp=null;
@@ -3762,6 +3799,7 @@ function navTurn(now){
 // Dotknięcie kompasu (strona nadrzędna). Powrót do kierunku u góry przywraca też centrowanie.
 window.NTPlannerCompassTap=function(){
  if(!navActive()||!NAV.orient)return null;
+ navReleaseStale(); // NAV-02B.1.1
  const choice=NAV.orient.toggle();
  if(choice==='heading'&&!NAV.ctrl.following()&&NAV.ctrl.info().phase==='active')navRecenter();
  navCompassUpdate();navLoopStart();
@@ -3773,16 +3811,23 @@ function navDrag(){if(navActive()){NAV.gesture=true;NAV.catchUp=null;NAV.ctrl.us
 // Stan D tylko przy rzeczywistej zmianie widoku: inny poziom zoomu albo przesunięcie środka mapy > NAV_ZOOM_SHIFT_PX.
 // Próba przybliżenia przy limicie zoomu bez zmiany widoku nie wyłącza centrowania.
 const NAV_ZOOM_SHIFT_PX=8;
-function navZoom(){if(navActive()&&!NAV.programmatic&&!NAV.zoomCheck)NAV.zoomCheck={zoom:map.getZoom(),center:map.getCenter()};}
+// NAV-02B.1.1: button — przyciski + i − nie zmieniają stanu podążania; returned — „Wróć do pozycji” w trakcie tej zmiany zoomu.
+function navZoom(){
+ if(!navActive()||NAV.programmatic||NAV.zoomCheck)return;
+ const button=NAV.buttonZoom!==null&&performance.now()-NAV.buttonZoom<1000;NAV.buttonZoom=null;
+ NAV.zoomCheck={zoom:map.getZoom(),center:map.getCenter(),button,returned:false};
+}
+// Zoom animowany zaczyna się dopiero w następnej klatce po kliknięciu. Kliknięcie w trakcie innej zmiany zoomu Leaflet pomija.
+function navZoomButton(e){
+ if(!navActive()||map._animatingZoom||NAV.zoomCheck)return;
+ if(e.target instanceof Element&&e.target.closest('.leaflet-control-zoom a:not(.leaflet-disabled)'))NAV.buttonZoom=performance.now();
+}
 function navZoomDecide(){
  const c=NAV.zoomCheck;NAV.zoomCheck=null;
  if(!c||!navActive())return;
  const a=map.latLngToContainerPoint(c.center),b=map.latLngToContainerPoint(map.getCenter());
- if(Math.abs(map.getZoom()-c.zoom)>1e-6||a.distanceTo(b)>NAV_ZOOM_SHIFT_PX){NAV.gesture=true;NAV.catchUp=null;NAV.ctrl.userMovedMap();}
- else if(!NAV.touch.size&&NAV.ctrl.following()&&!NAV.catchUp){
-  const now=performance.now();NAV.catchUp={last:now,until:now+300};
-  if(!NAV.rawPan){const d=NAV.motion&&NAV.motion.displayed(now);if(d)navFallbackPan(d,300);}
- }
+ if(!c.button&&!c.returned&&(Math.abs(map.getZoom()-c.zoom)>1e-6||a.distanceTo(b)>NAV_ZOOM_SHIFT_PX)){NAV.gesture=true;NAV.catchUp=null;NAV.ctrl.userMovedMap();}
+ else if(!NAV.catchUp)navResume();
 }
 function navView(fn){NAV.programmatic=true;try{fn();}finally{NAV.programmatic=false;}}
 // E2.2.1: start i koniec sesji unieważniają oczekujące jednorazowe lokalizacje planera i mapy głównej.
@@ -3903,29 +3948,46 @@ function navFallbackPan(target,d){
 // Gesty: dotyk wstrzymuje kamerę; przeciągnięcie lub ręczny zoom wyłączają centrowanie (E2.2.1); dotknięcie bez nich wznawia.
 function navBindGestures(){
  const box=map.getContainer(),opt={capture:true,passive:true};
- const down=e=>{if(!navActive())return;if(!NAV.touch.size)NAV.gesture=false;NAV.touch.add(e.pointerId);NAV.catchUp=null;if(!NAV.rawPan)map.stop();};
+ const down=e=>{
+  if(!navActive())return;
+  navTouchPrune();
+  if(!NAV.touch.size)NAV.gesture=false;
+  if(!(e.target instanceof Element&&e.target.closest('.leaflet-control-zoom')))NAV.buttonZoom=null;
+  hold(e);NAV.catchUp=null;if(!NAV.rawPan)map.stop();
+ };
+ // NAV-02B.1.1: koniec dotyku trafia do elementu, od którego dotyk się zaczął. Gdy element usunięto z mapy, zdarzenie nie
+ // dociera do okna — dlatego nasłuch także na samym elemencie, osobno dla każdego palca. relay przekazuje ten koniec Leafletowi.
+ const hold=e=>{
+  const target=e.target,id=e.pointerId;
+  const end=x=>{if(x.pointerId===id)up(x);};
+  const relay=x=>{
+   target.removeEventListener('touchend',relay);target.removeEventListener('touchcancel',relay);
+   if(!target.isConnected)document.dispatchEvent(new Event(x.type));
+  };
+  navTouchDrop(id);
+  target.addEventListener('pointerup',end);target.addEventListener('pointercancel',end);
+  if(e.pointerType==='touch'){target.addEventListener('touchend',relay);target.addEventListener('touchcancel',relay);}
+  NAV.touch.set(id,()=>{target.removeEventListener('pointerup',end);target.removeEventListener('pointercancel',end);});
+ };
  const up=e=>{
-  if(!NAV.touch.delete(e.pointerId)||NAV.touch.size)return;
-  if(!NAV.gesture&&NAV.ctrl.following()){
-   const now=performance.now();NAV.catchUp={last:now,until:now+300};
-   if(!NAV.rawPan){const d=NAV.motion&&NAV.motion.displayed(now);if(d)navFallbackPan(d,300);}
-   navLoopStart();
-  }
+  if(!navTouchDrop(e.pointerId)||NAV.touch.size)return;
+  navRedrawFlush();
+  if(!NAV.gesture)navResume();
  };
  const vis=()=>{
-  if(document.visibilityState!=='visible'){NAV.touch.clear();NAV.catchUp=null;return;}
+  if(document.visibilityState!=='visible'){navTouchClear();navRedrawFlush();NAV.catchUp=null;return;}
   if(NAV.orient)NAV.orient.interrupt();
   if(NAV.motion){NAV.motion.discontinuity();NAV.lastFrame=null;navLoopStart();}
  };
  const zoom=()=>{navArrowSize();};
  const zoomEnd=()=>{navZoomDecide();navArrowSize();NAV.shownAt=null;navLoopStart();};
  const moved=()=>{NAV.moveEnds++;}; // licznik techniczny (testy): aktualizacje kafli i znaczników trasy
- box.addEventListener('pointerdown',down,opt);
+ box.addEventListener('pointerdown',down,opt);box.addEventListener('click',navZoomButton,true);
  window.addEventListener('pointerup',up,opt);window.addEventListener('pointercancel',up,opt);
  document.addEventListener('visibilitychange',vis);
  map.on('zoom',zoom);map.on('zoomend',zoomEnd);map.on('moveend',moved);
  NAV.unbind=()=>{
-  box.removeEventListener('pointerdown',down,opt);
+  box.removeEventListener('pointerdown',down,opt);box.removeEventListener('click',navZoomButton,true);
   window.removeEventListener('pointerup',up,opt);window.removeEventListener('pointercancel',up,opt);
   document.removeEventListener('visibilitychange',vis);
   map.off('zoom',zoom);map.off('zoomend',zoomEnd);map.off('moveend',moved);
@@ -3936,7 +3998,8 @@ function navMotionStop(){
  if(!NAV)return;
  if(NAV.raf!==null){cancelAnimationFrame(NAV.raf);NAV.raf=null;}
  if(NAV.motion)NAV.motion.reset();
- NAV.lastFrame=null;NAV.catchUp=null;NAV.shownAt=null;NAV.panAcc=0;NAV.touch.clear();NAV.gesture=false;NAV.zoomCheck=null;NAV.aged=false;
+ NAV.lastFrame=null;NAV.catchUp=null;NAV.shownAt=null;NAV.panAcc=0;navTouchClear();NAV.gesture=false;NAV.zoomCheck=null;NAV.buttonZoom=null;NAV.aged=false;
+ navRedrawFlush();
  if(!NAV.rawPan&&map)map.stop();
 }
 function navPosition(p){
@@ -4053,7 +4116,7 @@ window.NTPlannerNavState=function(){
   marker:NAV&&NAV.motion?(()=>{const i=NAV.motion.info();return {moving:i.moving,still:i.still,frozen:i.frozen,hasHeading:i.hasHeading,animating:i.animating};})():null,
   // NAV-02B.1: stan orientacji mapy bez współrzędnych.
   turn:NAV&&NAV.orient&&NAV.rotator?{...NAV.orient.info(),...NAV.rotator.info()}:null,
-  rawPan:!!(NAV&&NAV.rawPan),loop:!!(NAV&&NAV.raf!==null),moveEnds:NAV?NAV.moveEnds:0,touches:NAV?NAV.touch.size:0,bound:!!(NAV&&NAV.unbind)});
+  rawPan:!!(NAV&&NAV.rawPan),loop:!!(NAV&&NAV.raf!==null),moveEnds:NAV?NAV.moveEnds:0,touches:NAV?NAV.touch.size:0,zoomHeld:!!(NAV&&NAV.zoomCheck),bound:!!(NAV&&NAV.unbind)});
 };
 refresh();fit();updateQuick();offerWorkingRecovery();
  // Local same-origin viewport bridge; no route edits, storage or routing requests.
