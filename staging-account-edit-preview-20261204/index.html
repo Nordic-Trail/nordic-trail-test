@@ -1208,7 +1208,8 @@ body:has(#nt-library-layer:not([hidden])) #workspace{visibility:hidden}
     map=L.map('map',{zoomControl:false}).setView([62.2,15.2],5);
     L.control.zoom({position:'topright'}).addTo(map);
     map.attributionControl.setPrefix('');
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);
+    // NAV-02C.3: jak w planerze (NAV-02C.2) — kafle zamawiane już podczas gestu, nie częściej niż co 200 ms, a nie dopiero po puszczeniu palca.
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors',updateWhenIdle:false,updateInterval:200}).addTo(map);
     markers=L.layerGroup().addTo(map);
   }catch(_error){message('map-status','Nie udało się uruchomić mapy. Sprawdź połączenie z Internetem.',true);}
   async function publicPoints(){
