@@ -11,7 +11,7 @@ test('UI25-1.3 obie kopie identyczne', () => {
 });
 
 test('UI25-1.3 planer i moduł C+ bez zmian (wersje UI25-1.2)', () => {
-  assert.ok(index.includes('planner.html?theme=graphite&amp;v=20261225-nav02c2"'));
+  assert.ok(index.includes('planner.html?theme=graphite&amp;v=20261225-nav02c4"'));
   assert.ok(index.includes('scroll-rail.js?v=20261218-ui25-1-2"'));
 });
 

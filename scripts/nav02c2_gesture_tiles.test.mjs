@@ -11,5 +11,5 @@ test('gest nie przerysowuje znaczników ani trasy: nadal tylko moveend / zoomend
   assert.ok(planner.includes("map.on('zoomend moveend',drawMarkers);")); assert.doesNotMatch(planner, /map\.on\('[^']*\bmove\b[^']*',\s*drawMarkers/); assert.ok(planner.includes('if(NAV.panAcc>=128||now-NAV.lastMoveEnd>=1000)navMoveEnd(now);')); assert.equal((planner.match(/NAV\.tiles\.pan\(/g) || []).length, 1);
 });
 test('kopia docs/ i numer wersji adresu planera', () => {
-  for (const f of ['planner.html', 'index.html']) assert.equal(read(APP + f), read('docs/' + APP + f), f); assert.ok(read(APP + 'index.html').includes('graphite&amp;v=20261225-nav02c2"'));
+  for (const f of ['planner.html', 'index.html']) assert.equal(read(APP + f), read('docs/' + APP + f), f); assert.ok(read(APP + 'index.html').includes('graphite&amp;v=20261225-nav02c4"'));
 });

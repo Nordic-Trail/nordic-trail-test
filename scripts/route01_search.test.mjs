@@ -77,6 +77,6 @@ test('ROUTE-01 odcinek oznaczany tylko po poprawnej odpowiedzi; stan w historii 
 test('ROUTE-01 limity bez zmian, pliki odświeżane, kopie Pages zgodne', () => {
   assert.ok(planner.includes('MAX_CALLS=6,MAX_SEGMENTS=4,MIN_INTERVAL=1650'));
   for (const html of [planner, index]) assert.ok(html.includes('<script src="../staging-trips/routing-core.js?v=20261222-route01"></script>'));
-  assert.ok(index.includes('planner.html?theme=graphite&amp;v=20261225-nav02c2"'));
+  assert.ok(index.includes('planner.html?theme=graphite&amp;v=20261225-nav02c4"'));
   for (const f of [APP + 'planner.html', APP + 'index.html', 'staging-trips/routing-core.js']) assert.equal(read(f), read('docs/' + f), f);
 });

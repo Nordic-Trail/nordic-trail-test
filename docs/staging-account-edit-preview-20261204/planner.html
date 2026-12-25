@@ -3266,7 +3266,8 @@ if(window.parent===window)try{
 }
 try{
  if(!M||!R||!I||!G||!window.L)throw Error('Brak wymaganych modułów');
- map=L.map('map',{zoomControl:false,doubleClickZoom:false,touchZoom:true,scrollWheelZoom:true}).setView([62.2,15.2],5);
+ // NAV-02C.4: bez „odbicia” poza zakres zoomu. Powyżej 19 (i poniżej 0) Leaflet usuwał wszystkie kafle do czasu puszczenia palców.
+ map=L.map('map',{zoomControl:false,doubleClickZoom:false,touchZoom:true,scrollWheelZoom:true,bounceAtZoomLimits:false}).setView([62.2,15.2],5);
  map.attributionControl.setPrefix('');
  initMapTapGuard();
   L.control.zoom({position:'topright'}).addTo(map);
