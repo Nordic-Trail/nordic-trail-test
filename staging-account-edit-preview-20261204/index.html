@@ -556,6 +556,12 @@ body:has(#nt-library-layer:not([hidden])) #workspace{visibility:hidden}
 #nt-compass-btn:focus-visible{outline:3px solid #fff;outline-offset:0}
 #nt-compass-tip{left:72px;top:calc(100% + 42px);padding:6px 12px;border-radius:12px;border:1px solid rgba(133,150,140,.78);background:rgba(9,24,17,.86);color:#fff;font-size:13.5px;line-height:1.3;font-weight:600;width:max-content;max-width:min(250px,calc(100vw - 150px));pointer-events:none}
 #nt-compass-btn[hidden],#nt-compass-tip[hidden]{display:none!important}
+/* NAV-02C: przycisk panelu „Znacznik pozycji” pod kompasem planera (tylko podczas nawigacji). */
+#nt-marker-btn{position:absolute;box-sizing:border-box;margin:0;left:14px;top:calc(100% + 91px);width:44px;min-width:44px;max-width:none;height:44px;min-height:44px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:12px;border:1px solid rgba(247,249,246,.90);background:rgba(40,60,53,.72);color:#fff;pointer-events:auto;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#nt-marker-btn svg{display:block;width:26px;height:26px}
+#nt-marker-btn[aria-expanded="true"]{background:rgba(61,122,79,.95)}
+#nt-marker-btn:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#nt-marker-btn[hidden]{display:none!important}
 /* Keep the 48px touch target without covering the north indicator. */
 #nt-close-planner-btn::before{content:"";position:absolute;inset:-9px -1px;border-radius:inherit}
 @media(min-width:801px) and (hover:hover) and (pointer:fine){
@@ -563,6 +569,7 @@ body:has(#nt-library-layer:not([hidden])) #workspace{visibility:hidden}
   .nt-north{--nt-dial:56px;--nt-n-w:14px;--nt-n-h:17.5px;--nt-c-gap:18px;--nt-axis:56px;--nt-needle-w:16px;--nt-needle-h:40px;--nt-pivot-y:18px}
   #nt-compass-btn{left:12px;top:calc(100% + 13px);width:64px;min-width:64px;height:88px;min-height:88px;border-radius:32px}
   #nt-compass-tip{left:84px;top:calc(100% + 54px)}
+  #nt-marker-btn{left:22px;top:calc(100% + 109px)}
 }
 </style>
 <link rel="stylesheet" href="../library-b4.3/nt-ui-surfaces.css?v=ui24-1">
@@ -831,8 +838,8 @@ body:has(#nt-library-layer:not([hidden])) #workspace{visibility:hidden}
   <svg class="nt-north-needle" viewBox="0 0 16 40" aria-hidden="true"><use href="#nt-pointer"/></svg>
   <svg class="nt-north-letter" viewBox="0 0 8 10" aria-hidden="true"><path d="M.45 .6 5.5 5.2V1.8L7.55 .4V9.6L2.5 5v3L.45 9.4Z" fill="#DFEBD8" stroke="#2f363a" stroke-width=".6" stroke-linejoin="round"/></svg>
  </span>
-</span><button type="button" id="nt-compass-btn" hidden></button><span id="nt-compass-tip" role="status" aria-live="polite" hidden></span></div>
-<iframe id="nt-integrated-route-iframe" title="Planer tras NORDIC TRAIL" data-src="./planner.html?theme=graphite&amp;v=20261223-nav02b11" referrerpolicy="same-origin" allow="geolocation"></iframe>
+</span><button type="button" id="nt-compass-btn" hidden></button><button type="button" id="nt-marker-btn" aria-label="Znacznik pozycji" title="Znacznik pozycji" aria-haspopup="dialog" aria-expanded="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3 18.4 16.4 12 13.6 5.6 16.4Z" fill="#70D5FF"/><path d="M6 21h12"/></svg></button><span id="nt-compass-tip" role="status" aria-live="polite" hidden></span></div>
+<iframe id="nt-integrated-route-iframe" title="Planer tras NORDIC TRAIL" data-src="./planner.html?theme=graphite&amp;v=20261225-nav02c1" referrerpolicy="same-origin" allow="geolocation"></iframe>
 </section>
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script><script src="./place-search.js?v=7c999ca0"></script><script src="./position-marker.js?v=20261219-nav01-e2-3-1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.min.js"></script>
@@ -2556,6 +2563,15 @@ body:has(#nt-library-layer:not([hidden])) #workspace{visibility:hidden}
   compassTip.hidden=false;clearTimeout(compassTimer);
   compassTimer=setTimeout(()=>{compassTip.hidden=true;compassTip.textContent='';compassTimer=null;},2500);
  });
+ // NAV-02C: przycisk „Znacznik pozycji”. Panel i wybór należą do planera.
+ const markerBtn=document.getElementById('nt-marker-btn');
+ function markerReset(){if(document.activeElement===markerBtn)close.focus();markerBtn.hidden=true;markerBtn.setAttribute('aria-expanded','false');}
+ function markerClose(){try{return !!frame.contentWindow?.NTPlannerMarkerClose?.();}catch(_){return false;}}
+ window.NTPlannerMarkerButton=Object.freeze({
+  update(v){if(!v||!v.active||overlay.hidden){markerReset();return;}markerBtn.hidden=false;markerBtn.setAttribute('aria-expanded',String(!!v.open));},
+  focus(){if(!markerBtn.hidden)markerBtn.focus({preventScroll:true});}
+ });
+ markerBtn.addEventListener('click',()=>{try{frame.contentWindow?.NTPlannerMarkerOpen?.();}catch(_){}});
  function plannerViewport(){try{return frame.contentWindow?.NTPlannerViewport||null;}catch(_){return null;}}
  function syncToPlanner(){
   if(overlay.hidden||!pendingView)return;
@@ -2587,7 +2603,7 @@ body:has(#nt-library-layer:not([hidden])) #workspace{visibility:hidden}
   if(request.source==='account'&&request.owner!==(window.NTPrivateRouteLibrary?.account?.()||null))return;
   try{open(request);}catch(_){}
  }
- frame.addEventListener('load',()=>{compassReset();syncToPlanner();openPendingLibrary();openPendingRoute();});
+ frame.addEventListener('load',()=>{compassReset();markerReset();syncToPlanner();openPendingLibrary();openPendingRoute();});
  function showPlanner(library=false){
   if(!window.NTPlannerAccess?.request())return false;
   if(library==='local'||library==='account')pendingLibrary=library;
@@ -2607,7 +2623,7 @@ body:has(#nt-library-layer:not([hidden])) #workspace{visibility:hidden}
   // NAV-02A.2 I-1: widok z nawigacji (pozycja GPS) nie trafia do mapy głównej — zostaje jej wcześniejszy widok.
   const read=pendingView?null:bridge?.read(),view=read&&!read.fromNavigation?read:null;
   if(bridge?.prepareClose&&!bridge.prepareClose())return;
-  compassReset();
+  compassReset();markerReset();
   pendingView=null;pendingLibrary=false;
   cancelPlannerOpen(); // zamknięcie planera unieważnia oczekujące otwarcie trasy
   overlay.hidden=true;open.setAttribute('aria-expanded','false');
@@ -2644,7 +2660,7 @@ body:has(#nt-library-layer:not([hidden])) #workspace{visibility:hidden}
   // i oczekujące otwarcie konkretnej trasy (etap 4c).
   pendingLibrary=false;pendingRoute=null;
   if(window.NTPlannerAccess?.allowed())return;
-  compassReset();
+  compassReset();markerReset();
   pendingView=null;pendingLibrary=false;
   if(!overlay.hidden){
    overlay.hidden=true;open.setAttribute('aria-expanded','false');
@@ -2652,7 +2668,7 @@ body:has(#nt-library-layer:not([hidden])) #workspace{visibility:hidden}
   }
   if(frame.getAttribute('src'))frame.src='about:blank';
  });
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!overlay.hidden){e.preventDefault();hidePlanner();}});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!overlay.hidden){e.preventDefault();if(!markerClose())hidePlanner();}});
  window.addEventListener('message',e=>{
   if(e.origin!==window.location.origin||e.source!==frame.contentWindow)return;
   if(!e.data||e.data.kind!=='nt:planner:close'||e.data.version!==1)return;

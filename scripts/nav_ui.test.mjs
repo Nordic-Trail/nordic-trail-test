@@ -603,8 +603,9 @@ test('powrót z tła: natychmiastowa kontrola aktualności (bez czekania na tick
 });
 
 // ---------- zoom i kafle ----------
-test('zoom nawigacji: maks. 16 (konfigurowalny); szerokość kafla zależna od szerokości geograficznej', () => {
-  assert.equal(U.followZoom(18), 16); assert.equal(U.followZoom(14), 14); assert.equal(U.followZoom(undefined), 16);
+test('NAV-02C zoom nawigacji: start 17, maks. 19 (konfigurowalny); szerokość kafla zależna od szerokości geograficznej', () => {
+  for (const z of [14, 17, 18, 19]) assert.equal(U.followZoom(z), z, 'wybrany zoom zachowany');
+  assert.equal(U.followZoom(20), 19); assert.equal(U.followZoom(undefined), 17);
   assert.equal(U.followZoom(18, { ...U.UI_CONFIG, followMaxZoom: 15 }), 15);
   assert.ok(Math.abs(U.tileWidthMeters(0, 16) - 611.5) < 1);
   assert.ok(Math.abs(U.tileWidthMeters(59.3, 16) - 312.5) < 1.5);

@@ -61,9 +61,9 @@ test('NAV-02 A: wszystkie progi w jednym obiekcie CONFIG (zamrożony), nadpisywa
   assert.ok(!/localStorage|sessionStorage|fetch\(|XMLHttpRequest|sendBeacon|console\./.test(src), 'bez zapisu, sieci i logów');
 });
 
-test('NAV-02 A: rozmiar strzałki z12–z16 = 16/18/20/22/24 px, płynnie, poza zakresem wartości graniczne', () => {
-  assert.deepEqual([12, 13, 14, 15, 16].map((z) => arrowSize(z)), [16, 18, 20, 22, 24]);
-  assert.equal(arrowSize(14.5), 21); assert.equal(arrowSize(10), 16); assert.equal(arrowSize(18), 24);
+test('NAV-02C: rozmiar strzałki z12–z16 = 28/30/32/34/36 px, płynnie, poza zakresem wartości graniczne', () => {
+  assert.deepEqual([12, 13, 14, 15, 16].map((z) => arrowSize(z)), [28, 30, 32, 34, 36]);
+  assert.equal(arrowSize(14.5), 33); assert.equal(arrowSize(10), 28); for (const z of [17, 18, 19]) assert.equal(arrowSize(z), 36);
 });
 
 test('NAV-02 A: 359° → 1° najkrótszą drogą (+2°), obrót ciągły bez skoku o 360°', () => {

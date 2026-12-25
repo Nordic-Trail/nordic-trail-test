@@ -34,8 +34,8 @@
 
  const UI_CONFIG=Object.freeze({
   tickMs:1000,               // cykliczny tick także bez nowych odczytów
-  followStartZoom:16,        // zoom po starcie nawigacji
-  followMaxZoom:16,          // MVP: maksymalny zoom podczas nawigacji (prywatność kafli, zasady OSM); tylko tryb nawigacji
+  followStartZoom:17,        // NAV-02C: zoom po starcie nawigacji (do sprawdzenia w terenie)
+  followMaxZoom:19,          // NAV-02C: maksymalny zoom podczas nawigacji = najwyższy poziom kafli OSM; tylko tryb nawigacji
   // NAV-02A.2 D-1: limit aktualności pozycji (wiek pomiaru). Utrata sygnału > 30 s pozostaje w nav-core (signalLostSeconds).
   freshDriveSeconds:5,       // jazda
   freshWalkSeconds:15,       // marsz

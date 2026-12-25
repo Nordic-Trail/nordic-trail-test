@@ -54,8 +54,8 @@
   stillCount:3,            // … w 3 kolejnych pomiarach, albo:
   stillWindowMs:20000,     // wszystkie pomiary z 20 s w promieniu max(3 m, 0,3 × dokładność), 3 razy z rzędu
   stillRadiusMin:3, stillRadiusAccFactor:0.3,
-  // Strzałka: 16 px przy z12 … 24 px przy z16, liniowo; poza zakresem wartości graniczne
-  arrowMinZoom:12, arrowMaxZoom:16, arrowMinPx:16, arrowMaxPx:24
+  // NAV-02C: widoczna strzałka 28 px przy z12 … 36 px przy z16, liniowo; poza zakresem wartości graniczne
+  arrowMinZoom:12, arrowMaxZoom:16, arrowMinPx:28, arrowMaxPx:36
  });
 
  const R_EARTH=6371008.8, D2R=Math.PI/180;

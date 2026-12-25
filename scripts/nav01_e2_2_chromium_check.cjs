@@ -399,7 +399,7 @@ const VIEWS = [
     const coordRe = /5\d\.\d{3,}|17\.\d{3,}/;
     assert.ok(t.requests.every((r) => !coordRe.test(r.url + r.body)), 'brak współrzędnych w adresach i treści żądań');
     const tiles = during.map((r) => r.url.match(/tile\.openstreetmap\.org\/(\d+)\//)).filter(Boolean).map((x) => +x[1]);
-    assert.ok(tiles.every((z) => z <= 16), 'kafle w nawigacji ≤ z16: ' + JSON.stringify([...new Set(tiles)]));
+    assert.ok(tiles.every((z) => z <= 19), 'kafle w nawigacji ≤ z19: ' + JSON.stringify([...new Set(tiles)]));
     const refs = [...new Set(t.requests.filter((r) => host(r.url) === 'tile.openstreetmap.org').map((r) => r.referer))];
     assert.deepEqual(refs, ['https://nordic.test/'], 'Referer kafli: tylko domena (zasady OSMF)');
     assert.equal(await storage(), s0, 'pamięć przeglądarki planera bez zmian'); assert.equal(await t.page.evaluate(() => window.storageSnapshot()), p0, 'pamięć aplikacji bez zmian');
@@ -521,11 +521,11 @@ const VIEWS = [
     await check('E2.2.1 ' + view.name + ': zoom kółkiem włącza stan D; przycisk „−”, centrowanie i programowy zoom nie', async () => {
       const t = await setup(view);
       await t.open('Konto Gnesta', 'acc-1');
-      // start z zoomu powyżej limitu (18): programowe zejście do 16 bez stanu D
+      // start z zoomu 18: programowe ustawienie zoomu startowego 17 bez stanu D
       await t.f().evaluate(() => { const v = window.NTPlannerViewport.read(); window.NTPlannerViewport.apply({ ...v, zoom: 18 }); });
       await t.start(); await t.travel(P1, { to: 6 });
       let m = await t.measure(); assert.equal(m.recenter, false, 'programowy limit zoomu i centrowanie bez stanu D');
-      assert.equal(await t.f().evaluate(() => window.NTPlannerViewport.read().zoom), 16);
+      assert.equal(await t.f().evaluate(() => window.NTPlannerViewport.read().zoom), 17);
       // przycisk „−”
       await t.f().click('.leaflet-control-zoom-out'); await sleep(450);
       m = await t.measure(); assert.equal(m.recenter, false, 'NAV-02B.1.1: przycisk „−” zachowuje podążanie'); assert.equal(m.state, 'onRoute', 'nawigacja działa');

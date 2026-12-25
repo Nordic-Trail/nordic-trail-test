@@ -3,7 +3,7 @@
 // regresja błędów z audytu (A: odczyt odrzucony, B: prędkość bez pomiaru), zmiana trybu jazda ↔ marsz przy celu,
 // zamknięcie planera w nawigacji (I-1, D-3) — PRAWDZIWY index.html + planner.html (Chromium),
 // Supabase i GPS podstawione. Przejazdy po geometrii trasy (jazda i marsz) oraz w pobliżu celu. Trasy testowe fikcyjne.
-// Pomiary pozycji znacznika wyłącznie z DOM (warstwa mapy + znacznik), kalibracja na pierwszym pomiarze; zoom stały 16.
+// Pomiary pozycji znacznika wyłącznie z DOM (warstwa mapy + znacznik), kalibracja na pierwszym pomiarze; zoom stały 17 (start NAV-02C).
 // Zmienne: CHROME_PATH, LEAFLET_DIR, METRICS_OUT (JSON wyników macierzy D-1), ONLY (filtr), POOL (równoległe przebiegi macierzy, domyślnie 3),
 // MATRIX=tryb,X,seria (jeden przebieg macierzy, np. jazda,10,B), DBG=1 (szczegóły pozycji w metrach — tylko trasy testowe).
 'use strict';
@@ -152,7 +152,7 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
     });
     return { context, page, f, P, v, route, emit, nav, probe, mainBefore, mainOpen, start: async () => { await f().click('#nt-nav-start', { timeout: 15000 }); await sleep(150); }, end: () => f().click('#nt-nav-end') };
   }
-  const MPP = (lat) => 156543.03392 * Math.cos(lat * Math.PI / 180) / Math.pow(2, 16);
+  const MPP = (lat) => 156543.03392 * Math.cos(lat * Math.PI / 180) / Math.pow(2, 17);
   // Przeliczenie położenia znacznika (px warstwy) na metry względem punktu kalibracji (pierwszy pomiar = przeskok).
   // Kotwica: znacznik startu trasy (niezależna od przesunięć układu pikseli Leaflet przy długim przejeździe).
 const geo = (t, cal, p) => ({ x: cal.p.x + (p.ax - cal.ax) * MPP(cal.p.lat), y: cal.p.y - (p.ay - cal.ay) * MPP(cal.p.lat) });
@@ -194,7 +194,7 @@ const geo = (t, cal, p) => ({ x: cal.p.x + (p.ax - cal.ax) * MPP(cal.p.lat), y: 
       if (p1.drawn) assert.ok(r.od_pomiaru_m <= 3, 'szara kropka w miejscu pomiaru opóźnionego: ' + r.od_pomiaru_m);
     } else { assert.ok(['strzałka', 'niebieska'].includes(p1.kind)); assert.notEqual(p1.state, 'aged'); assert.ok(r.od_pomiaru_m <= 3); }
     assert.ok(['strzałka', 'niebieska'].includes(p2.kind), 'świeży pomiar przywraca zwykły znacznik'); assert.notEqual(p2.state, 'aged'); assert.equal(p2.recenter, false);
-    assert.ok(p2.kind === 'strzałka' ? p2.fill === '#FF6500' : p2.fill === '#2f80ed', 'kolor pozycji aktualnej: ' + p2.fill);
+    assert.ok(p2.kind === 'strzałka' ? p2.fill === '#70D5FF' : p2.fill === '#2f80ed', 'kolor pozycji aktualnej: ' + p2.fill);
     assert.ok(r.środek_po_świeżym_px <= 3, 'kamera wraca na pozycję (centrowanie włączone): ' + r.środek_po_świeżym_px);
     assert.equal(p2.phase, 'active');
     await t.end(); await t.context.close();

@@ -4,7 +4,7 @@
 // Sekcje:
 //  A. zakończenia sesji — asercje stanu GPS, zasobów i pamięci aplikacji dopasowane do zdarzenia (Zakończ, cel, zamknięcie planera,
 //     zmiana konta, wylogowanie, pagehide w nawigacji, celownik + pagehide/bfcache) oraz spóźnione odpowiedzi GPS;
-//  B. brak wycieków współrzędnych (osobny kontekst): żądania, konsola, postMessage, pamięć przeglądarki, fetch/XHR, inne kanały; kafle ≤ z16, Referer;
+//  B. brak wycieków współrzędnych (osobny kontekst): żądania, konsola, postMessage, pamięć przeglądarki, fetch/XHR, inne kanały; kafle ≤ z19, Referer;
 //  C. kontrola pozytywna monitora (osobny kontekst): celowe wpisy muszą zostać wykryte;
 //  D. czytelność tekstu pod „Nawiguj”: 360/390/1440 px × 100% i 110% (SYMULACJA UKŁADU: szerokość CSS ÷ 1,1 i deviceScaleFactor × 1,1;
 //     rzeczywiste powiększenie przeglądarki wymaga osobnego testu ręcznego).
@@ -498,7 +498,7 @@ const VIEWS = [
         const hosts = [...new Set(reqs.map((r) => host(r.url)))];
         assert.ok(hosts.every((x) => x === 'tile.openstreetmap.org'), label + ': tylko kafle — ' + JSON.stringify(hosts));
         const z = reqs.map((r) => tileZ(r.url)).filter((x) => x !== null);
-        assert.ok(z.every((x) => x <= 16), label + ': zoom kafli ≤ 16 — ' + JSON.stringify([...new Set(z)]));
+        assert.ok(z.every((x) => x <= 19), label + ': zoom kafli ≤ 19 — ' + JSON.stringify([...new Set(z)]));
       }
       const refs = [...new Set(t.requests.filter((r) => host(r.url) === 'tile.openstreetmap.org').map((r) => r.referer))];
       assert.deepEqual(refs, ['https://nordic.test/'], 'Referer kafli: sama domena');

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // NAV-02 A: płynny znacznik i strzałka — PRAWDZIWY index.html + planner.html (Chromium), Supabase i GPS podstawione.
 // Pomiary w ramce planera wyłącznie z DOM (pozycja znacznika na ekranie, przesunięcie warstwy mapy, obrót strzałki) — bez odczytu współrzędnych z aplikacji.
-// Przeliczenie pikseli na metry: zoom 16, szerokość 59,2° (Web Mercator). Raport bez rzeczywistych pozycji (trasy testowe fikcyjne).
+// Przeliczenie pikseli na metry: zoom 17 (NAV-02C), szerokość 59,2° (Web Mercator). Raport bez rzeczywistych pozycji (trasy testowe fikcyjne).
 // Zmienne: CHROME_PATH, LEAFLET_DIR, SHOTS_DIR (zrzuty), VIDEO_DIR (nagranie), METRICS_OUT (JSON metryk), ONLY (filtr), COMPARE=1 (tylko pomiar płynności — także dla bazy b588ae0).
 'use strict';
 const assert = require('node:assert/strict');
@@ -80,7 +80,7 @@ const SAMPLER = () => {
 // ---------- geometria testowa (płaska Ziemia lokalnie) ----------
 const LAT0 = 59.185, LON0 = 17.42, K = Math.cos(LAT0 * Math.PI / 180), MPD = 111194.93;
 const ll = (e, n) => [LAT0 + n / MPD, LON0 + e / (MPD * K)];
-const MPP = 156543.03392 * Math.cos(LAT0 * Math.PI / 180) / Math.pow(2, 16); // m/px przy z16
+const MPP = 156543.03392 * Math.cos(LAT0 * Math.PI / 180) / Math.pow(2, 17); // m/px przy z17 (zoom startowy NAV-02C)
 function rng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 function gauss(r) { const u = Math.max(1e-12, r()), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
 // Trasa jako funkcja czasu → {e, n, h (kurs), v}; kroki pomiarów z odstępami `gaps` (ms), wiek `age`.
@@ -525,27 +525,27 @@ function analyse(samples, em, plan, { truth, fromMs = 2500 } = {}) {
   });
 
   // ---------- 9. Strzałka przy z12–z16 (zrzuty), wygląd ----------
-  await check('NAV-02 A strzałka „Skrzydła”: geometria i kolory zatwierdzone, rozmiar 16/18/20/22/24 px przy z12–z16, nad warstwami (640), bez dotyku', async () => {
+  await check('NAV-02 A strzałka „Skrzydła”: geometria i kolory zatwierdzone, rozmiar 28/30/32/34/36/36 px przy z12–z17 (NAV-02C), nad warstwami (640), bez dotyku', async () => {
     const t = await setup({ dpr: 3 }); await t.start();
     const plan = steps(straight(40, 60), Array.from({ length: 6 }, (_, i) => i ? 1000 : 300), { age: 200 });
     await t.drive(plan); await sleep(1200);
     const info = await t.f().evaluate(() => { const a = document.querySelector('.nt-nav-arrow'), svg = a.querySelector('svg'), paths = [...svg.querySelectorAll('path')];
       const pane = a.closest('.leaflet-pane'); return { d: paths.map((p) => p.getAttribute('d')), fill: paths.map((p) => p.getAttribute('fill')), stroke: paths.map((p) => p.getAttribute('stroke')), viewBox: svg.getAttribute('viewBox'),
         z: getComputedStyle(pane).zIndex, pe: getComputedStyle(pane).pointerEvents, filter: getComputedStyle(svg).filter, rot: svg.style.transform }; });
-    assert.equal(info.viewBox, '0 0 24 24');
+    assert.equal(info.viewBox, '0.5 0.5 23 23');
     assert.deepEqual(info.d, ['M12 1.4 21.6 21 12 16.9 2.4 21Z', 'M12 1.4 21.6 21 12 16.9 2.4 21Z', 'M12 4 19.35 18.85 12 15.7Z']);
-    assert.deepEqual(info.fill, ['#ffffff', '#FF6500', '#C94F00']); assert.deepEqual(info.stroke.slice(0, 2), ['#ffffff', '#252934']);
+    assert.deepEqual(info.fill, ['#ffffff', '#70D5FF', '#35A6D6']); assert.deepEqual(info.stroke.slice(0, 2), ['#ffffff', '#252934']);
     assert.equal(info.z, '640'); assert.equal(info.pe, 'none'); assert.match(info.filter, /drop-shadow/); assert.match(info.rot, /rotate\(/);
     const sizes = {};
     const fb = await t.frameBox();
-    for (const z of [16, 15, 14, 13, 12]) {
-      if (z < 16) { await t.page.mouse.move(fb.x + 195, fb.y + 300); await t.page.mouse.wheel(0, 60); await sleep(900); }
+    for (const z of [17, 16, 15, 14, 13, 12]) {
+      if (z < 17) { await t.page.mouse.move(fb.x + 195, fb.y + 300); await t.page.mouse.wheel(0, 60); await sleep(600); } // 5 zmian zoomu < 5 s: pozycja pozostaje aktualna
       const r = await t.f().evaluate(() => { const s = document.querySelector('.nt-nav-arrow svg').getBoundingClientRect(), a = document.querySelector('.nt-nav-arrow').getBoundingClientRect(); return { w: parseFloat(getComputedStyle(document.querySelector('.nt-nav-arrow svg')).width), x: a.left + a.width / 2, y: a.top + a.height / 2 }; });
       sizes[z] = r.w;
       await t.shot('nav02a-strzalka-z' + z, { x: fb.x + r.x - 30, y: fb.y + r.y - 30, width: 60, height: 60 });
     }
     METRICS.strzalka_rozmiary = sizes; console.log('  rozmiary: ' + JSON.stringify(sizes) + ' ' + JSON.stringify(info));
-    assert.deepEqual(sizes, { 16: 24, 15: 22, 14: 20, 13: 18, 12: 16 });
+    assert.deepEqual(sizes, { 17: 36, 16: 36, 15: 34, 14: 32, 13: 30, 12: 28 });
     await t.context.close();
   });
 
