@@ -256,7 +256,7 @@ test('prywatność modułu: bez pamięci przeglądarki, sieci, logów, postMessa
 // ---------- integracja ----------
 test('mapa główna: moduł załadowany, stary jasny okrąg usunięty, blokada podczas nawigacji, czyszczenie przy zmianie konta', () => {
   assert.ok(index.includes('<script src="./position-marker.js?v=20261219-nav01-e2-3-1"></script>'));
-  assert.ok(index.includes('planner.html?theme=graphite&amp;v=20261225-nav02c1"'), 'odświeżenie adresu planera (Samsung: pamięć podręczna)');
+  assert.ok(index.includes('planner.html?theme=graphite&amp;v=20261225-nav02c2"'), 'odświeżenie adresu planera (Samsung: pamięć podręczna)');
   assert.ok(!index.includes('ntPositionLayer'), 'stary okrąg #def2bd usunięty');
   assert.ok(!index.includes("color:'#def2bd'"));
   assert.ok(index.includes("window.NTPositionMarker.createLocator({map,L,button:el('nt-main-locate-btn'),blocked:ntPlannerNavOn})"));

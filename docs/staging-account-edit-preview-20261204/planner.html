@@ -3281,8 +3281,10 @@ try{
  window.NTPlannerLocateState=function(){return planLocator?planLocator.info():null;}; // tylko testy/audyt: bez współrzędnych
  window.NTPlannerSearchBridge.notice=text=>showToast(text);
  window.NTPlannerSearchBridge.locate=onResult=>{if(!planLocator){onResult('unavailable');return false;}return planLocator.locate(onResult);};
+ // NAV-02C.2: kafle zamawiane już podczas gestu, nie częściej niż co 200 ms. Domyślnie na telefonie Leaflet czeka na puszczenie palca;
+ // na komputerze te same wartości obowiązywały dotychczas. Znaczniki i trasa nadal rysują się dopiero po moveend/zoomend.
  baseTiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
-  maxZoom:19,attribution:'© OpenStreetMap contributors'
+  maxZoom:19,attribution:'© OpenStreetMap contributors',updateWhenIdle:false,updateInterval:200
  }).addTo(map);
  lines=L.layerGroup().addTo(map);gapLines=L.layerGroup().addTo(map);manualGapLines=L.layerGroup().addTo(map);pins=L.layerGroup().addTo(map);
  map.on('zoomend moveend',drawMarkers);
