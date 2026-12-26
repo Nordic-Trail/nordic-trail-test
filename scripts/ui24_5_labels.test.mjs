@@ -13,7 +13,7 @@ test('UI24-5 zgodność z Pages (planner i index)', () => {
   assert.equal(html, fs.readFileSync('docs/' + path, 'utf8'));
   assert.equal(index, fs.readFileSync('docs/staging-account-edit-preview-20261204/index.html', 'utf8'));
 });
-test('UI24-5 odświeżenie adresu planera', () => assert.ok(index.includes('planner.html?theme=graphite&amp;v=20261225-nav02c4"')));
+test('UI24-5 odświeżenie adresu planera', () => assert.ok(index.includes('planner.html?theme=graphite&amp;v=20261225-nav02d"')));
 test('UI24-5 reguły zależne od szerokości rzędu', () => {
   assert.ok(start > 0 && end > start);
   assert.match(block, /#planner-sheet #nt-context-files,#planner-sheet #nt-context-history\{container-type:inline-size\}/);

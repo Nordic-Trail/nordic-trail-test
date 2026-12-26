@@ -688,7 +688,7 @@ body input,body select,body textarea{font-weight:400}
 <script src="../staging-trips/route-model.js"></script>
 <script src="../staging-trips/routing-core.js?v=20261222-route01"></script>
 <script src="../staging-trips-integrated/integration-model.js"></script>
-<script src="../staging-trips-integrated/marker-groups.js"></script><script src="../staging-road-access-audit-20261124/road-access-core.js?v=local-access2"></script><script src="./planner-road-audit.js?v=2"></script><script src="./detour-audit.js?v=1940247e"></script><script src="./nav-core.js?v=20261218-nav01-e2-2-2"></script><script src="./nav-texts.js?v=20261221-nav02a2"></script><script src="./nav-ui.js?v=20261225-nav02c"></script><script src="./nav-motion.js?v=20261225-nav02c"></script><script src="./position-marker.js?v=20261219-nav01-e2-3-1"></script><script src="./nav-orientation.js?v=20261222-nav02b1"></script><script src="./nav-marker.js?v=20261225-nav02c"></script><script src="./nav-tiles.js?v=20261225-nav02c1"></script>
+<script src="../staging-trips-integrated/marker-groups.js"></script><script src="../staging-road-access-audit-20261124/road-access-core.js?v=local-access2"></script><script src="./planner-road-audit.js?v=2"></script><script src="./detour-audit.js?v=1940247e"></script><script src="./nav-core.js?v=20261218-nav01-e2-2-2"></script><script src="./nav-texts.js?v=20261221-nav02a2"></script><script src="./nav-ui.js?v=20261225-nav02c"></script><script src="./nav-motion.js?v=20261225-nav02c"></script><script src="./position-marker.js?v=20261219-nav01-e2-3-1"></script><script src="./nav-orientation.js?v=20261222-nav02b1"></script><script src="./nav-marker.js?v=20261225-nav02c"></script><script src="./nav-tiles.js?v=20261225-nav02c1"></script><script src="./map-lead.js?v=20261225-nav02d"></script>
 <script>
 'use strict';
 (()=>{
@@ -3284,7 +3284,8 @@ try{
  window.NTPlannerSearchBridge.locate=onResult=>{if(!planLocator){onResult('unavailable');return false;}return planLocator.locate(onResult);};
  // NAV-02C.2: kafle zamawiane już podczas gestu, nie częściej niż co 200 ms. Domyślnie na telefonie Leaflet czeka na puszczenie palca;
  // na komputerze te same wartości obowiązywały dotychczas. Znaczniki i trasa nadal rysują się dopiero po moveend/zoomend.
- baseTiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
+ // NAV-02D: krótkie wyprzedzenie w kierunku ruchu (map-lead.js); w nawigacji steruje nav-tiles.js. Bez pliku zwykła warstwa Leaflet.
+ baseTiles=(window.NordicMapLead||{tileLayer:(l,u,o)=>l.tileLayer(u,o)}).tileLayer(L,'https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
   maxZoom:19,attribution:'© OpenStreetMap contributors',updateWhenIdle:false,updateInterval:200
  }).addTo(map);
  lines=L.layerGroup().addTo(map);gapLines=L.layerGroup().addTo(map);manualGapLines=L.layerGroup().addTo(map);pins=L.layerGroup().addTo(map);
