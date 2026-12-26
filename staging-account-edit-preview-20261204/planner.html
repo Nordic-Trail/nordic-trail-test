@@ -688,7 +688,7 @@ body input,body select,body textarea{font-weight:400}
 <script src="../staging-trips/route-model.js"></script>
 <script src="../staging-trips/routing-core.js?v=20261222-route01"></script>
 <script src="../staging-trips-integrated/integration-model.js"></script>
-<script src="../staging-trips-integrated/marker-groups.js"></script><script src="../staging-road-access-audit-20261124/road-access-core.js?v=local-access2"></script><script src="./planner-road-audit.js?v=2"></script><script src="./detour-audit.js?v=1940247e"></script><script src="./nav-core.js?v=20261218-nav01-e2-2-2"></script><script src="./nav-texts.js?v=20261221-nav02a2"></script><script src="./nav-ui.js?v=20261225-nav02c"></script><script src="./nav-motion.js?v=20261225-nav02c"></script><script src="./position-marker.js?v=20261219-nav01-e2-3-1"></script><script src="./nav-orientation.js?v=20261222-nav02b1"></script><script src="./nav-marker.js?v=20261225-nav02c"></script><script src="./nav-tiles.js?v=20261225-nav02c1"></script><script src="./map-lead.js?v=20261225-nav02d"></script>
+<script src="../staging-trips-integrated/marker-groups.js"></script><script src="../staging-road-access-audit-20261124/road-access-core.js?v=local-access2"></script><script src="./planner-road-audit.js?v=2"></script><script src="./detour-audit.js?v=1940247e"></script><script src="./nav-core.js?v=20261218-nav01-e2-2-2"></script><script src="./nav-texts.js?v=20261221-nav02a2"></script><script src="./nav-ui.js?v=20261225-nav02c"></script><script src="./nav-motion.js?v=20261225-nav02c"></script><script src="./position-marker.js?v=20261219-nav01-e2-3-1"></script><script src="./nav-orientation.js?v=20261226-nav02e"></script><script src="./nav-marker.js?v=20261225-nav02c"></script><script src="./nav-tiles.js?v=20261225-nav02c1"></script><script src="./map-lead.js?v=20261225-nav02d"></script>
 <script>
 'use strict';
 (()=>{
@@ -3707,7 +3707,7 @@ function ensureNav(){
  if(NAV)return NAV;
  const U=window.NordicNavUI;
  NAV={ctrl:null,panel:null,layer:null,maxZoom:null,firstFix:false,last:null,ref:null,owner:null,restoreCheck:false,fingerprint:'',programmatic:false,
-  motion:null,acc:null,dot:null,grey:null,arrow:null,raf:null,lastFrame:null,rawPan:false,panAcc:0,lastMoveEnd:0,touch:new Map(),buttonZoom:null,redrawPending:false,gesture:false,catchUp:null,zoomCheck:null,aged:false,bounce:null,unbind:null,shownAt:null,size:null,moveEnds:0,orient:null,rotator:null,kind:null,markKey:'',picker:null,tiles:null};
+  motion:null,acc:null,dot:null,grey:null,arrow:null,raf:null,lastFrame:null,rawPan:false,panAcc:0,lastMoveEnd:0,touch:new Map(),buttonZoom:null,redrawPending:false,gesture:false,catchUp:null,zoomCheck:null,aged:false,bounce:null,unbind:null,shownAt:null,size:null,moveEnds:0,orient:null,rotator:null,twist:null,kind:null,markKey:'',picker:null,tiles:null};
  NAV.panel=U.createPanel(document,document.body);
  NAV.ctrl=U.createController({core:window.NordicNavCore,texts:window.NordicNavTexts,hooks:{
   render:v=>{NAV.panel.render(v);document.documentElement.style.setProperty('--nt-nav-dock-h',NAV.panel.panel.offsetHeight+'px');},
@@ -3751,6 +3751,7 @@ function navResume(){
 function navRecenter(){
   navReleaseStale();
   NAV.ctrl.recenter();
+  navTwistEnd();if(NAV.orient)NAV.orient.release(); // NAV-02E: koniec widoku ręcznego
   NAV.gesture=false;
   // NAV-02B.1.1: trwająca zmiana zoomu — jej późniejsze zakończenie nie wyłączy podążania (navZoomDecide).
   if(NAV.zoomCheck)NAV.zoomCheck.returned=true;
@@ -3768,18 +3769,18 @@ function navCompass(){try{const c=window.parent!==window&&window.parent.NTPlanne
 function navCompassUpdate(){
  try{
   const c=navCompass();if(!c)return;
-  if(NAV&&NAV.orient)c.update({active:true,bearing:NAV.orient.bearing(),choice:NAV.orient.choice(),mode:NAV.orient.mode()});
+  if(NAV&&NAV.orient)c.update({active:true,bearing:NAV.orient.bearing(),choice:NAV.orient.view(),mode:NAV.orient.mode()});
   else c.update({active:false});
  }catch(_){}
 }
 function navTurnStop(){
- const r=NAV.rotator;NAV.rotator=null;NAV.orient=null;
+ const r=NAV.rotator;NAV.rotator=null;NAV.orient=null;NAV.twist=null;
  if(r)navView(()=>r.destroy());
  navCompassUpdate();
 }
 function navTurnStart(){
  const O=window.NordicNavOrientation;
- NAV.rotator=null;NAV.orient=null;
+ NAV.rotator=null;NAV.orient=null;NAV.twist=null;
  if(!O||!navCompass())return;
  try{
   const rotator=O.createRotator({map,L,onFail:()=>{NAV.shownAt=null;navTurnStop();navLoopStart();}});
@@ -3788,6 +3789,7 @@ function navTurnStart(){
   NAV.rotator=rotator;
   const first=segments()[0];
   NAV.orient=O.createOrientation({motion:window.NordicNavMotion.createMotion(),mode:first&&first.mode,store:O.createStore()});
+  NAV.twist=O.createTwist();
   navTurn(performance.now());navCompassUpdate();
  }catch(_){navTurnStop();}
 }
@@ -3802,10 +3804,39 @@ function navTurn(now){
  navCompassUpdate();
  return !!NAV.rotator&&r.active;
 }
+// ---------- NAV-02E: obrót dwoma palcami, razem z przybliżaniem i przesuwaniem (samochód i pieszo). ----------
+// Zoom i przesuwanie prowadzi dalej Leaflet. Kąt ustawiany jest w tym samym zdarzeniu PRZED Leafletem (faza przechwytywania),
+// a Leaflet przelicza oba palce już nowym kątem — dlatego miejsce między palcami zostaje pod palcami.
+function navTwistEnd(){if(NAV.twist)NAV.twist.end();}
+function navTwistPair(e){return [...e.touches].sort((a,b)=>a.identifier-b.identifier).map(t=>({x:t.clientX,y:t.clientY}));}
+function navTwistStart(e){
+ if(!navActive()||!NAV.twist||!NAV.orient||!NAV.rotator)return;
+ const box=map.getContainer(),onMap=t=>t.target instanceof Element&&box.contains(t.target)&&!t.target.closest('.leaflet-control');
+ if(e.touches.length!==2||map._animatingZoom||!map.touchZoom||!map.touchZoom.enabled()||![...e.touches].every(onMap)){navTwistEnd();return;}
+ NAV.twist.start(...navTwistPair(e));
+ NAV.twistFrom=null;
+}
+function navTwistMove(e){
+ if(!NAV||!NAV.twist||!NAV.orient||!NAV.rotator)return;
+ if(e.touches.length!==2){navTwistEnd();return;}
+ const r=NAV.twist.move(...navTwistPair(e));
+ if(!r)return;
+ if(r.first){
+  NAV.twistFrom=NAV.orient.bearing();
+  NAV.gesture=true;NAV.catchUp=null;NAV.ctrl.userMovedMap(); // także sam obrót, bez zmiany zoomu i środka
+  navView(()=>NAV.rotator.widen(true)); // rogi obróconej mapy; przy kierunku u góry obszar jest już powiększony
+  if(!NAV.rotator)return; // awaria: obrót już zdjęty
+  const z=map.touchZoom;if(z._zooming&&z._centerPoint)z._centerPoint=map.getSize().divideBy(2); // środek po zmianie rozmiaru w trakcie gestu
+ }
+ NAV.rotator.set(NAV.orient.turnTo(NAV.twistFrom-r.deg)); // palce w prawo = mapa w prawo
+ navCompassUpdate();
+}
+function navTwistTouchEnd(e){if(NAV&&(!e.touches||e.touches.length!==2))navTwistEnd();} // relay i navReleaseStale wysyłają zdarzenie bez listy palców
 // Dotknięcie kompasu (strona nadrzędna). Powrót do kierunku u góry przywraca też centrowanie.
 window.NTPlannerCompassTap=function(){
  if(!navActive()||!NAV.orient)return null;
  navReleaseStale(); // NAV-02B.1.1
+ navTwistEnd(); // NAV-02E: palce pozostawione na mapie nie cofną wyboru
  const choice=NAV.orient.toggle();
  if(choice==='heading'&&!NAV.ctrl.following()&&NAV.ctrl.info().phase==='active')navRecenter();
  navCompassUpdate();navLoopStart();
@@ -4013,11 +4044,15 @@ function navBindGestures(){
  box.addEventListener('pointerdown',down,opt);box.addEventListener('click',navZoomButton,true);
  window.addEventListener('pointerup',up,opt);window.addEventListener('pointercancel',up,opt);
  document.addEventListener('visibilitychange',vis);
+ box.addEventListener('touchstart',navTwistStart,opt);document.addEventListener('touchmove',navTwistMove,opt);
+ document.addEventListener('touchend',navTwistTouchEnd,opt);document.addEventListener('touchcancel',navTwistTouchEnd,opt);
  map.on('zoom',zoom);map.on('zoomend',zoomEnd);map.on('moveend',moved);
  NAV.unbind=()=>{
   box.removeEventListener('pointerdown',down,opt);box.removeEventListener('click',navZoomButton,true);
   window.removeEventListener('pointerup',up,opt);window.removeEventListener('pointercancel',up,opt);
   document.removeEventListener('visibilitychange',vis);
+  box.removeEventListener('touchstart',navTwistStart,opt);document.removeEventListener('touchmove',navTwistMove,opt);
+  document.removeEventListener('touchend',navTwistTouchEnd,opt);document.removeEventListener('touchcancel',navTwistTouchEnd,opt);
   map.off('zoom',zoom);map.off('zoomend',zoomEnd);map.off('moveend',moved);
   NAV.unbind=null;
  };
@@ -4026,7 +4061,7 @@ function navMotionStop(){
  if(!NAV)return;
  if(NAV.raf!==null){cancelAnimationFrame(NAV.raf);NAV.raf=null;}
  if(NAV.motion)NAV.motion.reset();
- NAV.lastFrame=null;NAV.catchUp=null;NAV.shownAt=null;NAV.panAcc=0;navTouchClear();NAV.gesture=false;NAV.zoomCheck=null;NAV.buttonZoom=null;NAV.aged=false;
+ NAV.lastFrame=null;NAV.catchUp=null;NAV.shownAt=null;NAV.panAcc=0;navTouchClear();navTwistEnd();NAV.gesture=false;NAV.zoomCheck=null;NAV.buttonZoom=null;NAV.aged=false;
  navRedrawFlush();
  if(!NAV.rawPan&&map)map.stop();
 }

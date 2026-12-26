@@ -10,6 +10,7 @@
  *    a nieaktualny (aged/stale) zatrzymuje obrót i kasuje potwierdzenie ruchu;
  *  - osobny egzemplarz nav-motion.js dla mapy: pomiar nieaktualny nie może potwierdzić ruchu (strzałka — bez zmian);
  *  - postój, dokładność > 25 m, zbyt mała prędkość, dotyk mapy, wyłączone centrowanie: mapa zachowuje ostatni kąt;
+ *  - NAV-02E: obrót dwoma palcami (createTwist) daje kąt ręczny; GPS go nie zmienia do „Wróć do pozycji” (release) albo kompasu;
  *  - zapis w przeglądarce: wyłącznie „heading”/„north” dla dwóch trybów. Bez pozycji, kierunków i czasu;
  *  - każda awaria obrotu kończy się zwykłą mapą z północą u góry (rotator zdejmuje wszystkie swoje zmiany).
  * Kąt mapy (bearing): stopnie, 0 = północ u góry, 90 = wschód u góry. Na ekranie treść mapy obrócona o −bearing.
@@ -41,7 +42,12 @@
   settleDeg:0.2,
   tau:0.35,              // s: wygładzanie
   maxRateDegS:90,        // °/s
-  minRateDegS:6          // °/s: bez ciągnącej się końcówki obrotu
+  minRateDegS:6,         // °/s: bez ciągnącej się końcówki obrotu
+  // NAV-02E: obrót dwoma palcami, wspólny dla samochodu i pieszo (do strojenia po próbach na telefonie)
+  twistDeg:10,           // obrót palców, od którego rusza mapa
+  twistZoomDeg:20,       // próg, gdy palce już wyraźnie zmieniły zoom (zwykłe przybliżanie nie kręci mapą)
+  twistZoomRatio:1.2,    // „wyraźna” zmiana rozstawu palców
+  twistMinPx:40          // bliżej położone palce dają niepewny kąt
  });
  const num=v=>typeof v==='number'&&Number.isFinite(v);
  const isMode=m=>m==='drive'||m==='walk';
@@ -52,6 +58,31 @@
  function fastEnough(speed,mode,cfg){
   cfg=cfg||CONFIG;
   return num(speed)&&speed>=(mode==='walk'?cfg.minSpeedWalk:cfg.minSpeedDrive)-cfg.speedEps;
+ }
+
+ /* NAV-02E: createTwist() — kąt między dwoma palcami, bez DOM. Punkty {x,y} w pikselach ekranu.
+  * start(a,b) — drugi palec na mapie; move(a,b) — null przed progiem, potem {deg,first}: obrót palców w ° (zgodnie z zegarem +)
+  * liczony OD PRZEKROCZENIA PROGU, więc mapa rusza bez skoku. first = pierwszy wynik tego gestu. */
+ function createTwist(config){
+  const cfg={...CONFIG,...(config||{})};
+  let on=false,turning=false,last=0,sum=0,dist=0,zoomed=false;
+  const angle=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI,gap=(a,b)=>Math.hypot(b.x-a.x,b.y-a.y);
+  function end(){on=false;turning=false;}
+  function start(a,b){on=true;turning=false;sum=0;last=angle(a,b);dist=gap(a,b);zoomed=false;}
+  function move(a,b){
+   if(!on)return null;
+   const d=gap(a,b),now=angle(a,b);
+   if(d<cfg.twistMinPx){last=now;return turning?{deg:sum,first:false}:null;} // kąt niepewny: obrót czeka, bez skoku po rozsunięciu
+   sum+=angleDiff(now,last);last=now;
+   if(dist<cfg.twistMinPx)dist=d;
+   const ratio=d/dist;if(ratio>=cfg.twistZoomRatio||ratio<=1/cfg.twistZoomRatio)zoomed=true;
+   if(turning)return {deg:sum,first:false};
+   const limit=zoomed?cfg.twistZoomDeg:cfg.twistDeg;
+   if(Math.abs(sum)<limit)return null;
+   turning=true;sum-=Math.sign(sum)*limit;
+   return {deg:sum,first:true};
+  }
+  return Object.freeze({start,move,end,turning:()=>turning});
  }
 
  // Zapamiętany wybór: {"drive":"heading|north","walk":"heading|north"}; brak lub uszkodzony wpis = wartości domyślne.
@@ -76,6 +107,9 @@
   let saved=store?store.read():{};
   let mode=isMode(opts.mode)?opts.mode:'drive',nextMode=null,nextCount=0;
   let bearing=0,rolling=false,command=false,good=0,lastGood=null,lastFrame=null,recent=[];
+  // NAV-02E: manual — kąt ustawiony palcami; northing — powrót do północy bez opuszczania widoku ręcznego;
+  // home — ostatni wiarygodny kierunek z czasu widoku ręcznego; back — cel po „Wróć”, dopóki kierunek nie jest wiarygodny (postój).
+  let manual=false,northing=false,home=null,back=null;
   const choice=()=>saved[mode]||DEFAULTS[mode];
 
   // Utrata ciągłości (pomiar nieaktualny, utrata GPS, ukryta strona): kąt zostaje, ruch i kierunek od nowa.
@@ -106,6 +140,10 @@
     good++;lastGood=now;
     if(good===cfg.confirmFixes)motion.discontinuity(); // cel obrotu = bieżący kierunek, bez pozostałości z czasu poniżej progu
    }else good=0;
+   if(good>=cfg.confirmFixes){
+    back=null;
+    if(manual){motion.discontinuity();const f=motion.frame(now);if(f&&f.heading!==null)home=f.heading;}
+   }
    return good>=cfg.confirmFixes;
   }
   const reliable=()=>good>=cfg.confirmFixes;
@@ -114,17 +152,18 @@
    const dt=lastFrame===null?0.016:Math.min(0.1,Math.max(0,(now-lastFrame)/1000));
    let goal=null,sourceActive=false;
    if(!ctx.held){
-    if(choice()===NORTH){if(ctx.following||command)goal=0;}
+    if(manual){if(northing)goal=0;}
+    else if(choice()===NORTH){if(ctx.following||command)goal=0;}
     else if(ctx.following&&reliable()){
      const f=motion.frame(now);
      if(f&&f.rotation!==null){goal=f.rotation;sourceActive=f.active;}
-    }
+    }else if(back!==null&&(ctx.following||command))goal=back;
    }
    if(goal===null){rolling=false;lastFrame=null;return {bearing,active:false};}
    const diff=angleDiff(goal,bearing),abs=Math.abs(diff);
-   if(!rolling&&abs>(choice()===NORTH?0:cfg.deadbandDeg))rolling=true;
+   if(!rolling&&abs>(manual||choice()===NORTH||goal===back?0:cfg.deadbandDeg))rolling=true;
    if(rolling){
-    if(abs<=cfg.settleDeg){bearing=((goal%360)+360)%360;rolling=false;command=false;}
+    if(abs<=cfg.settleDeg){bearing=((goal%360)+360)%360;rolling=false;command=false;northing=false;back=null;}
     else{
      const size=Math.min(abs,cfg.maxRateDegS*dt,Math.max(cfg.minRateDegS*dt,abs*(1-Math.exp(-dt/cfg.tau))));
      bearing=(((bearing+Math.sign(diff)*size)%360)+360)%360;
@@ -134,18 +173,38 @@
    lastFrame=active?now:null;
    return {bearing,active};
   }
+  // NAV-02E: kąt z gestu. Od tej chwili kierunek jazdy i północ nie zmieniają mapy do release() albo kompasu.
+  function turnTo(deg){
+   if(!num(deg))return bearing;
+   if(!manual){manual=true;home=choice()===HEADING?(back!==null?back:bearing):null;}
+   bearing=((deg%360)+360)%360;northing=false;rolling=false;command=false;back=null;
+   return bearing;
+  }
+  // „Wróć do pozycji”: z powrotem orientacja wybrana dla bieżącego trybu. Na postoju: ostatni znany kierunek.
+  function release(){
+   if(!manual)return false;
+   manual=false;northing=false;rolling=false;command=true;
+   back=choice()===HEADING&&!reliable()?home:null;home=null;
+   return true;
+  }
+  const atNorth=()=>northing||Math.abs(angleDiff(bearing,0))<0.5;
+  // Stan dla kompasu: 'heading' | 'north' | 'manual' (mapa obrócona ręcznie, północ nie u góry).
+  const view=()=>!manual?choice():atNorth()?NORTH:'manual';
   // Kompas: jedno dotknięcie przełącza orientację bieżącego trybu i zapamiętuje ją tylko dla tego trybu.
   function toggle(){
+   // NAV-02E: mapa obrócona ręcznie — tylko północ u góry; zapamiętany wybór i widok ręczny zostają do „Wróć do pozycji”.
+   if(manual&&!atNorth()){northing=true;rolling=false;return NORTH;}
    // Odczyt przed zapisem: wybór drugiego trybu zmieniony w innej karcie nie zostaje nadpisany.
-   const next=choice()===HEADING?NORTH:HEADING;
+   const next=manual||choice()===NORTH?HEADING:NORTH;
    saved={...saved,...(store?store.read():{}),[mode]:next};
    if(store)store.write(saved);
+   release();
    command=true;
    return next;
   }
-  function zero(){bearing=0;rolling=false;command=false;}
-  return Object.freeze({fix,interrupt,frame,toggle,zero,reliable,choice,mode:()=>mode,bearing:()=>bearing,config:cfg,
-   info:()=>Object.freeze({mode,choice:choice(),reliable:reliable(),rolling,bearing})});
+  function zero(){bearing=0;rolling=false;command=false;manual=false;northing=false;home=null;back=null;}
+  return Object.freeze({fix,interrupt,frame,toggle,turnTo,release,view,zero,reliable,choice,manual:()=>manual,mode:()=>mode,bearing:()=>bearing,config:cfg,
+   info:()=>Object.freeze({mode,choice:choice(),reliable:reliable(),rolling,bearing,manual})});
  }
 
  /* createRotator({map, L, doc, onFail}) — obrót widoku mapy.
@@ -250,5 +309,5 @@
    info:()=>Object.freeze({active:alive,failed,wide,bearing})});
  }
 
- return Object.freeze({HEADING,NORTH,STORAGE_KEY,DEFAULTS,CONFIG,angleDiff,fastEnough,createStore,createOrientation,createRotator});
+ return Object.freeze({HEADING,NORTH,STORAGE_KEY,DEFAULTS,CONFIG,angleDiff,fastEnough,createTwist,createStore,createOrientation,createRotator});
 });

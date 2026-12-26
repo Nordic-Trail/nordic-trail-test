@@ -8,5 +8,5 @@ for (const f of ['index.html', 'planner.html']) test(f + ': jedna mapa, bez „o
   const s = read(APP + f), m = s.match(/L\.map\('map',\{([^}]*)\}\)/g) || []; assert.equal(m.length, 1); assert.match(m[0], /bounceAtZoomLimits:false/); assert.equal(s, read('docs/' + APP + f));
 });
 test('nawigacja nadal zapisuje i przywraca ustawienie mapy; nowa wersja adresu planera', () => {
-  const p = read(APP + 'planner.html'); assert.ok(p.includes('NAV.bounce=map.options.bounceAtZoomLimits;map.options.bounceAtZoomLimits=false;') && p.includes('map.options.bounceAtZoomLimits=NAV.bounce')); assert.ok(read(APP + 'index.html').includes('graphite&amp;v=20261225-nav02d"'));
+  const p = read(APP + 'planner.html'); assert.ok(p.includes('NAV.bounce=map.options.bounceAtZoomLimits;map.options.bounceAtZoomLimits=false;') && p.includes('map.options.bounceAtZoomLimits=NAV.bounce')); assert.ok(read(APP + 'index.html').includes('graphite&amp;v=20261226-nav02e"'));
 });

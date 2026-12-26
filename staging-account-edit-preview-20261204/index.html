@@ -839,7 +839,7 @@ body:has(#nt-library-layer:not([hidden])) #workspace{visibility:hidden}
   <svg class="nt-north-letter" viewBox="0 0 8 10" aria-hidden="true"><path d="M.45 .6 5.5 5.2V1.8L7.55 .4V9.6L2.5 5v3L.45 9.4Z" fill="#DFEBD8" stroke="#2f363a" stroke-width=".6" stroke-linejoin="round"/></svg>
  </span>
 </span><button type="button" id="nt-compass-btn" hidden></button><button type="button" id="nt-marker-btn" aria-label="Znacznik pozycji" title="Znacznik pozycji" aria-haspopup="dialog" aria-expanded="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3 18.4 16.4 12 13.6 5.6 16.4Z" fill="#70D5FF"/><path d="M6 21h12"/></svg></button><span id="nt-compass-tip" role="status" aria-live="polite" hidden></span></div>
-<iframe id="nt-integrated-route-iframe" title="Planer tras NORDIC TRAIL" data-src="./planner.html?theme=graphite&amp;v=20261225-nav02d" referrerpolicy="same-origin" allow="geolocation"></iframe>
+<iframe id="nt-integrated-route-iframe" title="Planer tras NORDIC TRAIL" data-src="./planner.html?theme=graphite&amp;v=20261226-nav02e" referrerpolicy="same-origin" allow="geolocation"></iframe>
 </section>
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script><script src="./map-lead.js?v=20261225-nav02d"></script><script src="./place-search.js?v=7c999ca0"></script><script src="./position-marker.js?v=20261219-nav01-e2-3-1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.min.js"></script>
@@ -2554,7 +2554,7 @@ body:has(#nt-library-layer:not([hidden])) #workspace{visibility:hidden}
  window.NTPlannerCompass=Object.freeze({update(v){
   if(!v||!v.active||overlay.hidden||!Number.isFinite(v.bearing)){compassReset();return;}
   compass.style.setProperty('--nt-bearing',(-v.bearing).toFixed(2)+'deg');
-  const north=v.choice==='north',text=north?'Północ u góry':headingText(v.mode),next=north?headingText(v.mode):'Północ u góry';
+  const north=v.choice==='north',manual=v.choice==='manual',text=north?'Północ u góry':manual?'Mapa obrócona ręcznie':headingText(v.mode),next=north?headingText(v.mode):'Północ u góry';
   const label='Kompas. Teraz: '+text+'. Zmień na: '+next;
   if(compassBtn.getAttribute('aria-label')!==label){compassBtn.setAttribute('aria-label',label);compassBtn.title=next;compass.setAttribute('aria-label',text);}
   compassBtn.hidden=false;

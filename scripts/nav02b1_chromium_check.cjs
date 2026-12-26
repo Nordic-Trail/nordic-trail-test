@@ -120,14 +120,14 @@ const GEOMETRY = ({ gps, b }) => {
       const g = await t.f().evaluate(`(()=>{const G=${GEOMETRY.toString()};const b=window.NTPlannerNavState().turn.bearing;return {b,...G({gps:null,b})};})()`); seen.add(Math.round(g.b / 10)); aligned(g, 'obrót ' + g.b.toFixed(0) + '°', { pos: false }); } } }
     assert.ok(seen.size >= 8, 'zmierzone kąty: ' + seen.size); await t.context.close();
   });
-  await check('3. przesunięcie, przybliżenie i oddalenie na obróconej mapie; dwa palce nie obracają; „Wróć do pozycji”', async () => {
+  await check('3. przesunięcie, przybliżenie i oddalenie na obróconej mapie; dwa palce obracają (NAV-02E); „Wróć do pozycji”', async () => {
     const t = await setup(); await t.start(); await t.go(6); await settle(t); const b = (await t.st()).turn.bearing; const c0 = (await t.geo()).center;
     await t.drag(70, -90); let g = await t.geo(); assert.ok(Math.hypot(g.center[0] - c0[0] - 70, g.center[1] - c0[1] + 90) <= 4, 'mapa pod palcem ' + g.center); assert.equal((await t.st()).recenter, true); aligned(g, 'po przesunięciu');
     await t.go(3, { h: 200 }); assert.equal((await t.st()).turn.bearing, b, 'bez centrowania mapa się nie obraca'); await settle(t);
     await t.f().click('.leaflet-control-zoom-out'); await sleep(900); aligned(await t.geo(), 'po oddaleniu'); await t.f().click('.leaflet-control-zoom-in'); await sleep(900); aligned(await t.geo(), 'po przybliżeniu');
     await t.f().click('.leaflet-control-zoom-out'); await sleep(700); const z0 = (await t.st()).zoom, q = [190, 400], pts = (a, r) => [[q[0] + r * Math.cos(a), q[1] + r * Math.sin(a)], [q[0] - r * Math.cos(a), q[1] - r * Math.sin(a)]];
     await t.touch('touchStart', pts(0, 50)); for (let i = 1; i <= 20; i++) { await t.touch('touchMove', pts(i * 0.04, 50 + i * 2.5)); await sleep(20); } await t.touch('touchEnd', []); await sleep(900);
-    let s = await t.st(); assert.equal(s.zoom, z0 + 1); assert.equal(s.turn.bearing, b, 'obrót palców nie obraca mapy (NAV-02B.2)'); await settle(t); g = await t.geo(); aligned(g, 'po geście dwoma palcami');
+    let s = await t.st(); assert.equal(s.zoom, z0 + 1); assert.ok(Math.abs(diff(s.turn.bearing, b - (0.8 * 180 / Math.PI - 20))) < 1, 'NAV-02E: obrót palców obraca mapę (próg 20° przy przybliżaniu)'); await settle(t); g = await t.geo(); aligned(g, 'po geście dwoma palcami');
     await t.f().click('#nt-nav-recenter'); await sleep(200); g = await t.geo(); assert.ok(Math.hypot(...g.center) <= 2, 'środek ' + g.center); await t.go(4); s = await t.st(); assert.equal(s.recenter, false); assert.ok(Math.abs(diff(s.turn.bearing, HDG)) < 1); await settle(t); aligned(await t.geo(), 'po powrocie');
     await t.drag(60, 60); await t.tap(); await sleep(2500); s = await t.st(); assert.deepEqual([s.turn.bearing, s.recenter], [0, true], 'północ bez centrowania'); await t.tap(); await t.go(4); s = await t.st(); assert.equal(s.recenter, false, 'kierunek u góry przywraca centrowanie'); assert.ok(Math.abs(diff(s.turn.bearing, HDG)) < 1); await t.context.close();
   });

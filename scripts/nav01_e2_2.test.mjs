@@ -12,7 +12,7 @@ const navBlock = planner.slice(planner.indexOf('// ---------- NAV-01 E2.2: nawig
 test('planer wczytuje silnik, teksty, kontroler i style nawigacji (z wersją zasobów)', () => {
   for (const f of ['nav-core.js', 'nav-texts.js', 'nav-ui.js']) assert.ok(planner.includes('<script src="./' + f + '?v=' + (f === 'nav-texts.js' ? '20261221-nav02a2' : f === 'nav-ui.js' ? '20261225-nav02c' : '20261218-nav01-e2-2-2') + '"></script>'), f); // NAV-01 P1: nowe teksty
   assert.ok(planner.includes('<link rel="stylesheet" href="./nav-ui.css?v=20261225-nav02c">'));
-  assert.ok(index.includes('planner.html?theme=graphite&amp;v=20261225-nav02d"'));
+  assert.ok(index.includes('planner.html?theme=graphite&amp;v=20261226-nav02e"'));
 });
 test('ramka planera: allow="geolocation"; pozostałe atrybuty bez zmian', () => {
   assert.match(index, /<iframe id="nt-integrated-route-iframe" title="Planer tras NORDIC TRAIL" data-src="[^"]+" referrerpolicy="same-origin" allow="geolocation"><\/iframe>/);

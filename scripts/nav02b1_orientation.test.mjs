@@ -132,7 +132,7 @@ test('integracja: jedno wejście pomiarów, jedno zakończenie, kopie docs/ zgod
   assert.equal((planner.match(/NAV\.orient\.fix\(/g) || []).length, 1); assert.equal((planner.match(/navTurnStart\(\);/g) || []).length, 1);
   const exit = planner.slice(planner.indexOf('function exitNavMode(){'), planner.indexOf('function navRouteStillValid('));
   assert.ok(exit.indexOf('navTurnStop();') > 0 && exit.indexOf('navTurnStop();') < exit.indexOf('map.removeLayer(NAV.layer)'));
-  assert.ok(planner.includes('<script src="./nav-orientation.js?v=20261222-nav02b1"></script>'));
+  assert.ok(planner.includes('<script src="./nav-orientation.js?v=20261226-nav02e"></script>'));
   for (const f of ['planner.html', 'index.html', 'nav-ui.js', 'nav-ui.css', 'nav-orientation.js']) assert.equal(read(APP + f), read('docs/' + APP + f), f);
 });
 test('prywatność i zakres: tylko dwa wybory w pamięci; bez sieci, czujników i gestu obrotu (NAV-02B.2)', () => {
