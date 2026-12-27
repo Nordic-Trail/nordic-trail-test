@@ -10,7 +10,19 @@ else root.NordicIntegratedTrip=api;
 })(typeof globalThis!=='undefined'?globalThis:this,function(M,R){
 'use strict';
 const VERSION=2, KEY='nt-staging-integrated-trip-v2', LEGACY_KEY='nt-staging-trip-planner-v1';
-const MAX_ROUTE_POINTS=30000,MAX_ROUTES=100;
+const MAX_ROUTE_POINTS=30000,MAX_ROUTES=100,MAX_SIGNS=400;
+// ROADREF-01: numery dróg i zjazdów (opcjonalne). Nieprawidłowe dane = trasa bez numerów, nigdy odrzucona trasa.
+function signsFor(raw,pointCount){
+ if(!Array.isArray(raw)||!raw.length||raw.length>MAX_SIGNS)return null;
+ const out=[];
+ for(const s of raw){
+  if(!s||typeof s!=='object'||(s.t!=='road'&&s.t!=='exit')||!Array.isArray(s.refs)||!s.refs.length||s.refs.length>3||
+   !Number.isInteger(s.from)||!Number.isInteger(s.to)||s.from<0||s.to<=s.from||s.to>=pointCount||
+   !s.refs.every(r=>typeof r==='string'&&(s.t==='exit'?/^[1-9]\d{0,2}[A-Z]?$/:/^(E[1-9]\d{0,2}|[1-9]\d{0,3})$/).test(r)))return null;
+  out.push({t:s.t,refs:[...s.refs],from:s.from,to:s.to});
+ }
+ return out;
+}
 function esc(value){
  return String(value).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g,'')
  .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
@@ -38,6 +50,8 @@ function routesFor(trip,routes){
    if(haversine(points[0],start)>1||haversine(points[points.length-1],finish)>1)continue;
    result[s.key]={key:s.key,mode:s.mode,status:'routed',legalAccess:'unverified',
      points,km:data.km};
+   const signs=signsFor(data.signs,points.length);
+   if(signs)result[s.key].signs=signs; // brak numerów = zapis identyczny jak dotychczas
   }catch(_){}
  }
  return result;

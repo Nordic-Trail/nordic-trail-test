@@ -72,7 +72,7 @@ test('palec na mapie wstrzymuje obrót do północy; release bez ręcznego kąta
 test('pliki: wersje, kopie docs, sprzątanie nasłuchów', () => {
   const p = read(APP + 'planner.html'), i = read(APP + 'index.html');
   for (const f of ['planner.html', 'index.html', 'nav-orientation.js']) assert.equal(read(APP + f), read('docs/' + APP + f), f);
-  assert.ok(p.includes('nav-orientation.js?v=20261226-nav02e') && i.includes('graphite&amp;v=20261227-nav02f"') && i.includes('Mapa obrócona ręcznie'));
+  assert.ok(p.includes('nav-orientation.js?v=20261226-nav02e') && i.includes('graphite&amp;v=20261227-roadref01"') && i.includes('Mapa obrócona ręcznie'));
   assert.ok(p.includes('(!e.touches||e.touches.length!==2)'), 'sztuczny koniec dotyku nie ma listy palców');
   for (const [n, f] of [['touchstart', 'navTwistStart'], ['touchmove', 'navTwistMove'], ['touchend', 'navTwistTouchEnd'], ['touchcancel', 'navTwistTouchEnd']]) for (const a of ['add', 'remove']) assert.ok(p.includes(`${a}EventListener('${n}',${f},opt)`), a + ' ' + n);
 });

@@ -1,0 +1,90 @@
+{
+ "_opis": "Odpowiedź Valhalla/FOSSGIS z 27.12.2026 (E4 → zjazd 147 → droga 259), skrócona do pól używanych w teście; ostatni odcinek obcięty. Dane © autorzy OpenStreetMap (ODbL).",
+ "trip": {
+  "summary": {
+   "length": 2.63,
+   "time": 182.4
+  },
+  "legs": [
+   {
+    "maneuvers": [
+     {
+      "type": 1,
+      "begin_shape_index": 0,
+      "end_shape_index": 1
+     },
+     {
+      "type": 16,
+      "begin_shape_index": 1,
+      "end_shape_index": 13,
+      "street_names": [
+       "E 4",
+       "E 20",
+       "E 04",
+       "Södertäljevägen"
+      ]
+     },
+     {
+      "type": 20,
+      "begin_shape_index": 13,
+      "end_shape_index": 29,
+      "sign": {
+       "exit_number_elements": [
+        {
+         "text": "147"
+        }
+       ],
+       "exit_toward_elements": [
+        {
+         "text": "Haninge"
+        },
+        {
+         "text": "Huddinge"
+        }
+       ],
+       "exit_name_elements": [
+        {
+         "text": "Trafikplats Fittja"
+        }
+       ]
+      }
+     },
+     {
+      "type": 26,
+      "begin_shape_index": 29,
+      "end_shape_index": 41
+     },
+     {
+      "type": 27,
+      "begin_shape_index": 41,
+      "end_shape_index": 47,
+      "street_names": [
+       "Botkyrkaleden",
+       "259"
+      ]
+     },
+     {
+      "type": 26,
+      "begin_shape_index": 47,
+      "end_shape_index": 53
+     },
+     {
+      "type": 27,
+      "begin_shape_index": 53,
+      "end_shape_index": 82,
+      "street_names": [
+       "Botkyrkaleden",
+       "259"
+      ]
+     },
+     {
+      "type": 4,
+      "begin_shape_index": 82,
+      "end_shape_index": 82
+     }
+    ],
+    "shape": "uv~~oBmny_a@gB{Ame@{_@{^g]_TmTcO{WuUcg@}X_s@aWqy@kj@erBucCggJey@c~C{[_lA_Ug{@wR{fAiG}ZuCmWcAaOU{KLcOt@kK|AiKvBoGbCoElCaCrDqAhFg@|In@pHdCjCdCTtDl@bDfArCzAdBdBn@vBMlAm@f@{@nAyCz@mDR_D?wEnJax@nSwuAlSodB|Fch@rEsc@vAiKzBuAnA_C|@wDl@wEA_Gm@oFr@}^~Eun@pOmsB~Bq\\~@_ZDkZSeUc@cQq@gMcCq^aD}WyHib@iKyc@gDyNuC{MqAgH}AkJcAaI_AqIm@qIy@kLu@}Na@qHUwGQaNIuG?}GP{MV_I"
+   }
+  ]
+ }
+}

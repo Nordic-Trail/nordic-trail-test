@@ -40,6 +40,16 @@
 .nt-map-rotor .leaflet-marker-icon>.nt-osm-cluster{transform-origin:21px 21px}
 .nt-map-rotor .leaflet-marker-icon>.nt-osm-pin{transform-origin:21px 37px}
 
+/* ---------- ROADREF-01: numery dróg i zjazdów na trasie (road-signs.js) ---------- */
+.nt-road-sign{width:0;height:0;pointer-events:none}
+.nt-road-sign-box{position:absolute;left:0;top:0;display:flex;gap:3px;width:max-content;transform:translate(-50%,-50%);transform-origin:0 0}
+.nt-road-sign-box b{box-sizing:border-box;height:22px;padding:0 6px;border:1.5px solid #fff;border-radius:4px;font:700 13px/19px Roboto,Arial,sans-serif;color:#fff;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.45)}
+.nt-road-sign-box .is-road{background:#2f6dbd}
+.nt-road-sign-box .is-e{background:#4b7f2b}
+.nt-road-sign-box .is-exit{background:#ffe169;color:#3a3000;border-color:#b89a1c}
+/* Obrót mapy: tabliczka stoi pionowo, obracana wokół swojego miejsca na trasie. */
+.nt-map-rotor .leaflet-marker-icon.nt-road-sign>.nt-road-sign-box{transform-origin:0 0}
+
 /* ---------- „Nawiguj” w podglądzie zapisanej trasy (osobny rząd nad „Edytuj / Eksport”) ---------- */
 #nt-nav-start-row{display:grid;gap:5px;margin-top:6px}
 #planner-sheet #nt-nav-start{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:44px;background:#3d7a4f;color:#fff;font-weight:600;font-size:14px}

@@ -15,7 +15,7 @@ test('UI25-1 kopie docs/ identyczne z katalogiem aplikacji', () => {
 });
 
 test('UI25-1 odświeżenie adresów: planer i style biblioteki', () => {
-  assert.ok(index.includes('planner.html?theme=graphite&amp;v=20261227-nav02f"'));
+  assert.ok(index.includes('planner.html?theme=graphite&amp;v=20261227-roadref01"'));
   assert.ok(index.includes('library-integration.css?v=20261218-c-plus'));
 });
 
