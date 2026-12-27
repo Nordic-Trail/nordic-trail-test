@@ -3,7 +3,7 @@
  * Napisy na kaflach OSM są częścią obrazu, więc linia trasy je zasłania. Moduł rysuje własne tabliczki nad linią:
  *   zielona — droga europejska (E4), niebieska — pozostałe drogi numerowane (226), żółta — zjazd, którym prowadzi trasa (147).
  * Zasady:
- *  - dane wyłącznie z odpowiedzi silnika tras (Valhalla: street_names, exit_number_elements), którą aplikacja i tak pobiera;
+ *  - dane wyłącznie z odpowiedzi Valhalli: obliczenie trasy (street_names, exit_number_elements) albo dopasowanie gotowej trasy (ROADREF-02);
  *    moduł nie wysyła zapytań, nie zapisuje niczego i nie zna pozycji GPS;
  *  - tylko odcinki samochodowe i tylko drogi, po których prowadzi trasa;
  *  - miejsca tabliczek zależą od trasy i zoomu, nie od przesuwania mapy — tabliczki nie „pływają” podczas jazdy;
@@ -59,6 +59,25 @@
    const last=out[out.length-1];
    if(!exit.length&&last&&last.t==='road'&&last.to===from&&last.refs.join()===refs.join())last.to=to;
    else if(out.length<MAX_SIGNS)out.push({t:'road',refs,from,to});
+  }
+  return out;
+ }
+
+ // ROADREF-02: drogi z dopasowania gotowej geometrii (trace_attributes, sprawdzone w road-numbers.js) → ten sam format.
+ // Numer zjazdu Valhalla podaje tylko przy pierwszej części łącznicy, dlatego obejmuje on jej dalszy ciąg bez numeru drogi.
+ function fromTrace(edges,pointCount){
+  const out=[];let road=null,ramp=null;
+  if(!Array.isArray(edges)||!Number.isInteger(pointCount))return out;
+  for(const e of edges){
+   if(!e)continue;
+   const from=e.begin_shape_index,to=e.end_shape_index;
+   if(!Number.isInteger(from)||!Number.isInteger(to)||from<0||to<=from||to>=pointCount)continue;
+   const exit=uniqueRefs(e.sign&&e.sign.exit_number,exitRef).slice(0,1),refs=uniqueRefs(e.names,roadRef);
+   if(ramp&&ramp.to===from&&(exit.length?exit[0]===ramp.refs[0]:e.use==='ramp'&&!refs.length))ramp.to=to;
+   else{ramp=null;if(exit.length&&out.length<MAX_SIGNS)out.push(ramp={t:'exit',refs:exit,from,to});}
+   if(!refs.length){road=null;continue;}
+   if(road&&road.to===from&&road.refs.join()===refs.join())road.to=to;
+   else{road=null;if(out.length<MAX_SIGNS)out.push(road={t:'road',refs,from,to});}
   }
   return out;
  }
@@ -144,5 +163,5 @@
   }
   return Object.freeze({set,draw,clear,info:()=>Object.freeze({runs:runs.length,planned:plan?plan.length:0,shown:shown.size,...stats})});
  }
- return Object.freeze({CONFIG,PANE,PANE_Z,roadRef,exitRef,fromValhalla,signSize,layout,createLayer});
+ return Object.freeze({CONFIG,PANE,PANE_Z,roadRef,exitRef,fromValhalla,fromTrace,signSize,layout,createLayer});
 });

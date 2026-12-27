@@ -69,7 +69,7 @@ test('integracja: moduł bez sieci, pamięci i HTML z danych; planer działa bez
   const p = read(APP + 'planner.html'), i = read(APP + 'index.html');
   assert.ok(p.includes('roadSigns=window.NordicRoadSigns?') && p.includes("if(s.mode==='drive'&&window.NordicRoadSigns)try{"));
   for (const h of [p, i]) assert.ok(h.includes('integration-model.js?v=20261227-roadref01"'));
-  assert.ok(p.includes('./road-signs.js?v=20261227-roadref01"'));
+  assert.ok(p.includes('./road-signs.js?v=20261228-roadref02"'));
   assert.equal(S.PANE_Z, '450');
   for (const f of [APP + 'planner.html', APP + 'index.html', APP + 'nav-ui.css', APP + 'road-signs.js', 'staging-trips-integrated/integration-model.js']) assert.equal(read(f), read('docs/' + f), f);
 });

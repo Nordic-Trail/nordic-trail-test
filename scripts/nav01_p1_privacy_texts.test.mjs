@@ -22,7 +22,7 @@ const LOC3 = 'Po zakończeniu nawigacji lub wylogowaniu mapa może pozostać ust
 const ROAD = 'ontrola drogi wysyła geometrię obliczonego odcinka do serwera Valhalla/FOSSGIS, a numery odcinków dróg do API OpenStreetMap (OSMF).';
 const RECIPIENTS = [
   'OpenStreetMap Foundation – kafle mapy (przez sieć CDN): adres IP, dane przeglądarki, adres strony aplikacji i wyświetlany obszar mapy.',
-  'FOSSGIS – serwer Valhalla (obliczanie tras i kontrola drogi, tylko po zgodzie): współrzędne punktów trasy, rodzaj podróży, geometria odcinka, adres IP.',
+  'FOSSGIS – serwer Valhalla (obliczanie tras, kontrola drogi i numery dróg, tylko po zgodzie): współrzędne punktów trasy, rodzaj podróży, pełna geometria odcinka, adres IP.',
   'OpenStreetMap Foundation – API (kontrola drogi, tylko po zgodzie): numery odcinków dróg na trasie, adres IP.',
   'Supabase (konto i zapis, projekt testowy): dane logowania, zapisane trasy i punkty.',
   'jsDelivr (biblioteki aplikacji) i GitHub Pages (strona aplikacji): adres IP i dane przeglądarki przy wczytywaniu aplikacji.'

@@ -46,7 +46,7 @@ test('showPoint: telefon zapamiętuje miejsce; komputer i nawigacja bez zmian', 
 });
 
 test('wersja adresu planera i identyczne kopie docs/', () => {
-  assert.ok(read(APP, 'index.html').includes('planner.html?theme=graphite&amp;v=20261227-roadref01'));
+  assert.ok(read(APP, 'index.html').includes('planner.html?theme=graphite&amp;v=20261228-roadref02'));
   for (const f of ['planner.html', 'index.html']) assert.equal(read('docs', APP, f), read(APP, f), f);
 });
 
