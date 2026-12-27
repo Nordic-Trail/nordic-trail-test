@@ -97,13 +97,13 @@ test('wygaszanie: 0–60 s aktualna, 60 s – 5 min szara, > 5 min usunięta (gr
 // ---------- wygląd zgodny z NAV-01 ----------
 test('wygląd 1:1 jak pozycja nawigacji NAV-01 (kolory, obwódka, promień, koło dokładności, szara kropka, z-index 640)', () => {
   const nav = planner.slice(planner.indexOf('function navEnsureLayers(at,p){'), planner.indexOf('function enterNavMode(){')) // NAV-02 A: warstwy trwałe;
-  assert.ok(nav.includes("L.circle(at,{pane,radius:Math.max(5,p.accuracy||0),color:'#7fb2ff',weight:1,fillColor:'#2f80ed',fillOpacity:.12,"));
+  assert.ok(nav.includes("L.circle(at,{pane,radius:Math.max(5,p.accuracy||0),color:'#2f80ed',weight:1.5,fillColor:'#2f80ed',fillOpacity:.12,"));
   assert.ok(nav.includes("L.circleMarker(at,{pane,radius:8,color:'#ffffff',weight:3,fillColor:'#2f80ed',fillOpacity:1,"));
   assert.ok(nav.includes("L.circleMarker(at,{pane,radius:8,color:'#ffffff',weight:3,fillColor:'#8a948f',fillOpacity:1,"));
   assert.ok(planner.includes("pane.style.zIndex='640';pane.style.pointerEvents='none';"));
   assert.deepEqual({ ...PM.STYLE.live }, { radius: 8, color: '#ffffff', weight: 3, fillColor: '#2f80ed', fillOpacity: 1 });
   assert.deepEqual({ ...PM.STYLE.stale }, { radius: 8, color: '#ffffff', weight: 3, fillColor: '#8a948f', fillOpacity: 1 });
-  assert.deepEqual({ ...PM.STYLE.accuracy }, { color: '#7fb2ff', weight: 1, fillColor: '#2f80ed', fillOpacity: 0.12, minRadius: 5 });
+  assert.deepEqual({ ...PM.STYLE.accuracy }, { color: '#2f80ed', weight: 1.5, fillColor: '#2f80ed', fillOpacity: 0.12, minRadius: 5 });
   assert.equal(PM.PANE_Z, '640'); assert.notEqual(PM.PANE, 'ntNavPositionPane', 'osobna warstwa: bez kolizji z NAV-01');
 });
 
@@ -255,8 +255,8 @@ test('prywatność modułu: bez pamięci przeglądarki, sieci, logów, postMessa
 
 // ---------- integracja ----------
 test('mapa główna: moduł załadowany, stary jasny okrąg usunięty, blokada podczas nawigacji, czyszczenie przy zmianie konta', () => {
-  assert.ok(index.includes('<script src="./position-marker.js?v=20261219-nav01-e2-3-1"></script>'));
-  assert.ok(index.includes('planner.html?theme=graphite&amp;v=20261226-nav02e"'), 'odświeżenie adresu planera (Samsung: pamięć podręczna)');
+  assert.ok(index.includes('<script src="./position-marker.js?v=20261227-nav02f"></script>'));
+  assert.ok(index.includes('planner.html?theme=graphite&amp;v=20261227-nav02f"'), 'odświeżenie adresu planera (Samsung: pamięć podręczna)');
   assert.ok(!index.includes('ntPositionLayer'), 'stary okrąg #def2bd usunięty');
   assert.ok(!index.includes("color:'#def2bd'"));
   assert.ok(index.includes("window.NTPositionMarker.createLocator({map,L,button:el('nt-main-locate-btn'),blocked:ntPlannerNavOn})"));
@@ -266,7 +266,7 @@ test('mapa główna: moduł załadowany, stary jasny okrąg usunięty, blokada p
 });
 
 test('planer: moduł załadowany po nav-ui, czyszczenie przy zamknięciu planera i zmianie konta; start/koniec nawigacji bez zmian', () => {
-  assert.ok(planner.includes('<script src="./nav-ui.js?v=20261225-nav02c"></script><script src="./nav-motion.js?v=20261225-nav02c"></script><script src="./position-marker.js?v=20261219-nav01-e2-3-1"></script>'));
+  assert.ok(planner.includes('<script src="./nav-ui.js?v=20261225-nav02c"></script><script src="./nav-motion.js?v=20261225-nav02c"></script><script src="./position-marker.js?v=20261227-nav02f"></script>'));
   assert.ok(planner.includes("createLocator({map,L,button:el('nt-plan-locate-btn'),blocked:()=>document.documentElement.dataset.ntNav==='on'})"));
   assert.ok(!planner.includes('planLocateToken'));
   assert.ok(!planner.includes('enableHighAccuracy:false'));

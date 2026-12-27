@@ -344,12 +344,12 @@ test('E2.2.2 planer: szara pozycja po utracie GPS bez koła dokładności; aktyw
   assert.ok(i > 0 && stale.includes('NAV.motion.stale(now,p)') && stale.endsWith('return;'));
   assert.ok(navBlock.includes("NAV.grey=L.circleMarker(at,{pane,radius:8,color:'#ffffff',weight:3,fillColor:'#8a948f',fillOpacity:1,interactive:false,className:'nt-nav-position nt-nav-position-stale'});"));
   assert.ok(navBlock.includes("navShow(NAV.grey,stale||aged);navShow(NAV.acc,!stale&&!aged);"), 'bez koła dokładności (NAV-02A.2.1: szara kropka także dla pozycji nieaktualnej)');
-  assert.ok(navBlock.includes("L.circle(at,{pane,radius:Math.max(5,p.accuracy||0),color:'#7fb2ff',weight:1,fillColor:'#2f80ed',fillOpacity:.12"));
+  assert.ok(navBlock.includes("L.circle(at,{pane,radius:Math.max(5,p.accuracy||0),color:'#2f80ed',weight:1.5,fillColor:'#2f80ed',fillOpacity:.12"));
   assert.ok(navBlock.includes("L.circleMarker(at,{pane,radius:8,color:'#ffffff',weight:3,fillColor:'#2f80ed',fillOpacity:1"));
 });
 test('E2.2.2 wersja zasobów i kopie docs/ identyczne', () => {
   for (const f of ['nav-core.js', 'nav-texts.js', 'nav-ui.js']) assert.ok(planner.includes('<script src="./' + f + '?v=' + (f === 'nav-texts.js' ? '20261221-nav02a2' : f === 'nav-ui.js' ? '20261225-nav02c' : '20261218-nav01-e2-2-2') + '"></script>'), f); // NAV-01 P1: nowe teksty
-  assert.ok(index.includes('planner.html?theme=graphite&amp;v=20261226-nav02e"'));
+  assert.ok(index.includes('planner.html?theme=graphite&amp;v=20261227-nav02f"'));
   for (const f of ['planner.html', 'index.html', 'nav-core.js', 'nav-texts.js', 'nav-ui.js', 'nav-ui.css'])
     assert.equal(read(f, '../docs/staging-account-edit-preview-20261204/'), read(f), f);
 });

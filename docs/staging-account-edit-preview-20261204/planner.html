@@ -375,6 +375,10 @@ html[data-nt-theme="graphite"] #map .leaflet-control-zoom{border-color:rgba(247,
 .nt-nav-arrow{display:flex;align-items:center;justify-content:center;background:none;border:0}.nt-nav-arrow svg{display:block;width:var(--nt-arrow-size,36px);height:var(--nt-arrow-size,36px);flex:none;overflow:visible;transform-origin:50% 50%;filter:drop-shadow(0 1px 1.6px rgba(0,0,0,.38));will-change:transform}
 /* NAV-02C: samochód 44 px przy strzałce 36 px (ta sama zasada wielkości). */
 .nt-nav-arrow svg[viewBox="-22 -22 44 44"]{width:calc(var(--nt-arrow-size,36px)*44/36);height:calc(var(--nt-arrow-size,36px)*44/36)}
+/* NAV-02F: aura — ozdobne rozjaśnienie mapy pod znacznikiem. Biała, bez krawędzi, stała wielkość na ekranie. Dokładność GPS pokazuje wyłącznie niebieski okrąg. */
+.nt-nav-aura{--nt-aura:calc(var(--nt-arrow-size,36px)*2.4);width:var(--nt-aura);height:var(--nt-aura);margin:calc(var(--nt-aura)/-2) 0 0 calc(var(--nt-aura)/-2);border-radius:50%;pointer-events:none;
+ background:radial-gradient(closest-side,rgba(255,255,255,.96) 0%,rgba(255,255,255,.92) 38%,rgba(255,255,255,.62) 60%,rgba(255,255,255,.24) 80%,rgba(255,255,255,0) 100%)}
+.nt-nav-aura[data-symbol="car"]{--nt-aura:calc(var(--nt-arrow-size,36px)*2.8)}
 </style><style>#nt-library-dialog .nt-library-item{display:flex;align-items:center;text-align:left;gap:12px;width:100%;margin:0 0 10px;padding:13px;min-height:62px}#nt-library-dialog .nt-library-item>span:first-of-type{flex:1;min-width:0}#nt-library-dialog .nt-library-item strong,#nt-library-dialog .nt-library-item small{display:block}#nt-library-dialog .nt-library-item small{font-weight:400;margin-top:3px}#nt-library-dialog .nt-library-item svg{width:24px;height:24px;flex:none}</style><style>
 /* Subtle brighter outlines for graphite glass panels. Preserve background alpha and border width. */
 html[data-nt-theme="graphite"] .nt-map-tool-panel,
@@ -688,7 +692,7 @@ body input,body select,body textarea{font-weight:400}
 <script src="../staging-trips/route-model.js"></script>
 <script src="../staging-trips/routing-core.js?v=20261222-route01"></script>
 <script src="../staging-trips-integrated/integration-model.js"></script>
-<script src="../staging-trips-integrated/marker-groups.js"></script><script src="../staging-road-access-audit-20261124/road-access-core.js?v=local-access2"></script><script src="./planner-road-audit.js?v=2"></script><script src="./detour-audit.js?v=1940247e"></script><script src="./nav-core.js?v=20261218-nav01-e2-2-2"></script><script src="./nav-texts.js?v=20261221-nav02a2"></script><script src="./nav-ui.js?v=20261225-nav02c"></script><script src="./nav-motion.js?v=20261225-nav02c"></script><script src="./position-marker.js?v=20261219-nav01-e2-3-1"></script><script src="./nav-orientation.js?v=20261226-nav02e"></script><script src="./nav-marker.js?v=20261225-nav02c"></script><script src="./nav-tiles.js?v=20261225-nav02c1"></script><script src="./map-lead.js?v=20261225-nav02d"></script>
+<script src="../staging-trips-integrated/marker-groups.js"></script><script src="../staging-road-access-audit-20261124/road-access-core.js?v=local-access2"></script><script src="./planner-road-audit.js?v=2"></script><script src="./detour-audit.js?v=1940247e"></script><script src="./nav-core.js?v=20261218-nav01-e2-2-2"></script><script src="./nav-texts.js?v=20261221-nav02a2"></script><script src="./nav-ui.js?v=20261225-nav02c"></script><script src="./nav-motion.js?v=20261225-nav02c"></script><script src="./position-marker.js?v=20261227-nav02f"></script><script src="./nav-orientation.js?v=20261226-nav02e"></script><script src="./nav-marker.js?v=20261225-nav02c"></script><script src="./nav-tiles.js?v=20261225-nav02c1"></script><script src="./map-lead.js?v=20261225-nav02d"></script>
 <script>
 'use strict';
 (()=>{
@@ -3888,6 +3892,14 @@ function navPositionPane(){
  if(!pane){pane=map.createPane(NAV_POSITION_PANE);pane.style.zIndex='640';pane.style.pointerEvents='none';}
  return NAV_POSITION_PANE;
 }
+// NAV-02F: aura w osobnej warstwie nad kaflami (200), pod obiektami OSM (350), trasą (400), punktami i pozycją — rozjaśnia tylko obraz mapy,
+// więc nie zasłania okręgu dokładności GPS, trasy ani znaczników.
+const NAV_AURA_PANE='ntNavAuraPane';
+function navAuraPane(){
+ let pane=map.getPane(NAV_AURA_PANE);
+ if(!pane){pane=map.createPane(NAV_AURA_PANE);pane.style.zIndex='300';pane.style.pointerEvents='none';}
+ return NAV_AURA_PANE;
+}
 // NAV-02 A: płynny znacznik — trwałe warstwy przesuwane w jednej pętli requestAnimationFrame (nav-motion.js),
 // bez ekstrapolacji poza przyjęte pomiary. Dane przekazywane silnikowi NAV-01 bez zmian. Pozycje tylko w pamięci.
 // NAV-02C: wygląd znacznika (nav-marker.js). Jedna warstwa dla obu symboli, stała kotwica w środku pojemnika — zmiana symbolu,
@@ -3917,7 +3929,8 @@ window.NTPlannerMarkerOpen=function(){
 function navEnsureLayers(at,p){
  if(NAV.dot)return;
  const pane=navPositionPane();
- NAV.acc=L.circle(at,{pane,radius:Math.max(5,p.accuracy||0),color:'#7fb2ff',weight:1,fillColor:'#2f80ed',fillOpacity:.12,interactive:false,className:'nt-nav-position nt-nav-position-accuracy'});
+ NAV.aura=L.marker(at,{pane:navAuraPane(),interactive:false,keyboard:false,icon:L.divIcon({className:'nt-nav-aura',html:'',iconSize:null})});
+ NAV.acc=L.circle(at,{pane,radius:Math.max(5,p.accuracy||0),color:'#2f80ed',weight:1.5,fillColor:'#2f80ed',fillOpacity:.12,interactive:false,className:'nt-nav-position nt-nav-position-accuracy'});
  NAV.dot=L.circleMarker(at,{pane,radius:8,color:'#ffffff',weight:3,fillColor:'#2f80ed',fillOpacity:1,interactive:false,className:'nt-nav-position nt-nav-position-live'});
  // E2.2.2: po utracie sygnału ostatnia znana pozycja = szara kropka bez koła dokładności (to nie jest aktualny pomiar).
  NAV.grey=L.circleMarker(at,{pane,radius:8,color:'#ffffff',weight:3,fillColor:'#8a948f',fillOpacity:1,interactive:false,className:'nt-nav-position nt-nav-position-stale'});
@@ -3938,8 +3951,9 @@ function navFreshness(aged){
 function navShow(layer,on){if(!layer||!NAV.layer)return;const has=NAV.layer.hasLayer(layer);if(on&&!has)NAV.layer.addLayer(layer);else if(!on&&has)NAV.layer.removeLayer(layer);}
 function navArrowSize(){
  const pane=map.getPane(NAV_POSITION_PANE);if(!pane||!window.NordicNavMotion)return;
+ const aura=map.getPane(navAuraPane());
  const px=window.NordicNavMotion.arrowSize(map.getZoom(),NAV.motion?NAV.motion.config:undefined);
- if(px!==NAV.size){NAV.size=px;pane.style.setProperty('--nt-arrow-size',px.toFixed(2)+'px');}
+ if(px!==NAV.size){NAV.size=px;for(const p of [pane,aura])p.style.setProperty('--nt-arrow-size',px.toFixed(2)+'px');}
 }
 function navLoopStart(){if(NAV&&NAV.motion&&NAV.raf===null)NAV.raf=requestAnimationFrame(navFrame);}
 function navFrame(){
@@ -3960,7 +3974,8 @@ function navRender(f){
  const at=L.latLng(f.lat,f.lon),stale=f.state==='stale',arrow=f.state==='moving'||f.state==='held';
  const aged=NAV.aged&&!stale; // NAV-02A.2.1 C: pozycja nieaktualna i utracona — ta sama szara kropka
  navShow(NAV.grey,stale||aged);navShow(NAV.acc,!stale&&!aged);navShow(NAV.dot,!stale&&!aged&&!arrow);navShow(NAV.arrow,!stale&&!aged&&arrow);
- for(const l of [NAV.grey,NAV.acc,NAV.dot,NAV.arrow])if(NAV.layer.hasLayer(l)&&(!NAV.shownAt||!l.getLatLng().equals(at)))l.setLatLng(at);
+ navShow(NAV.aura,!stale&&!aged); // NAV-02F: tylko przy pozycji aktualnej, jak okrąg dokładności
+ for(const l of [NAV.aura,NAV.grey,NAV.acc,NAV.dot,NAV.arrow])if(NAV.layer.hasLayer(l)&&(!NAV.shownAt||!l.getLatLng().equals(at)))l.setLatLng(at);
  NAV.shownAt=at;
  if(arrow&&!aged){
   navMarkSync(); // NAV-02C: ta sama klatka ustawia symbol i jego obrót
@@ -3968,6 +3983,8 @@ function navRender(f){
   if(svg)svg.style.transform='rotate('+f.rotation.toFixed(2)+'deg)';
   NAV.arrow.getElement().dataset.state=f.state;
  }
+ const aura=NAV.aura.getElement(),symbol=arrow&&NAV.markKey!=='arrow'?'car':'arrow';
+ if(aura&&aura.dataset.symbol!==symbol)aura.dataset.symbol=symbol;
 }
 function navPan(dx,dy,now){
  map._rawPanBy(L.point(dx,dy));map.fire('move');
@@ -4119,7 +4136,7 @@ function exitNavMode(){
  navMarkOff();
  if(NAV.tiles){NAV.tiles.destroy();NAV.tiles=null;}
  navMotionStop();if(NAV.unbind)NAV.unbind();NAV.motion=null;
- NAV.acc=NAV.dot=NAV.grey=NAV.arrow=null;NAV.size=null;
+ NAV.aura=NAV.acc=NAV.dot=NAV.grey=NAV.arrow=null;NAV.size=null;
  if(NAV.layer){NAV.layer.clearLayers();map.removeLayer(NAV.layer);NAV.layer=null;}
  NAV.last=null;NAV.firstFix=false;
  if(NAV.maxZoom!==null){map.setMaxZoom(NAV.maxZoom);NAV.maxZoom=null;}

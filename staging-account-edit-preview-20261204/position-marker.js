@@ -21,7 +21,7 @@
  'use strict';
  const STYLE=Object.freeze({
   live:Object.freeze({radius:8,color:'#ffffff',weight:3,fillColor:'#2f80ed',fillOpacity:1}),
-  accuracy:Object.freeze({color:'#7fb2ff',weight:1,fillColor:'#2f80ed',fillOpacity:.12,minRadius:5}),
+  accuracy:Object.freeze({color:'#2f80ed',weight:1.5,fillColor:'#2f80ed',fillOpacity:.12,minRadius:5}),
   stale:Object.freeze({radius:8,color:'#ffffff',weight:3,fillColor:'#8a948f',fillOpacity:1})
  });
  const CONFIG=Object.freeze({
