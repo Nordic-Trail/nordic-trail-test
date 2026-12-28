@@ -76,6 +76,6 @@ test('zgoda: oba widoki mówią o pełnej geometrii i numerach dróg przy samym 
   for (const f of ['planner.html', 'index.html']) {
     const h = read(APP + f), label = h.match(/<span>(Zgadzam się na obliczenia online[^<]*)<\/span>/)[1];
     assert.match(label, /pełnej geometrii odcinków trasy do serwera Valhalla\/FOSSGIS przy kontroli drogi i dodawaniu numerów dróg/);
-    assert.ok(h.includes('Dodawanie numerów dróg wysyła do serwera Valhalla/FOSSGIS pełną geometrię odcinków samochodowych, czyli cały przebieg trasy od punktu do punktu.')); assert.ok(h.includes('pełna geometria odcinka, adres IP.'));
+    assert.ok(h.includes('Dodawanie numerów dróg wysyła do serwera Valhalla/FOSSGIS pełną geometrię odcinków samochodowych, czyli cały przebieg trasy od punktu do punktu.')); assert.ok(h.includes('pełna geometria odcinka, adres IP, dane przeglądarki'));
   }
 });

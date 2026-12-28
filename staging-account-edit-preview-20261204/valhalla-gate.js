@@ -245,7 +245,7 @@
    const counted={counted:true};
    try{
     const response=await env.fetch(url,{method:'POST',mode:'cors',headers:{'Content-Type':'application/json','X-Client-Id':'nordic-trail.github.io'},
-     body,signal:ctrl.signal,credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'});
+     body,signal:ctrl.signal,credentials:'omit',cache:'no-store',referrerPolicy:'strict-origin'});
     if(!response.ok){
      const pause=pauseFor(response.status,response.headers.get('Retry-After'),response.headers.get('Date'),now());
      if(pause){

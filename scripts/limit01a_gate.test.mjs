@@ -254,8 +254,8 @@ test('zapis: zamknięta lista pól, tylko liczby i kod przyczyny; treść i adre
   const w = world(), t = w.tab(); t.send({ url: 'https://x/59.21,17.89', body: '{"lat":59.21,"konto":"a@b.se"}' }); await w.tick(500); assert.deepEqual(Object.keys(w.raw), [...G.FIELDS]); assert.doesNotMatch(JSON.stringify(w.raw), /59\.21|17\.89|a@b|https|lat/);
   assert.deepEqual(Object.entries(w.raw).map(([k, v]) => [k, typeof v]), [['v', 'number'], ['windowStart', 'number'], ['used', 'number'], ['lastStart', 'number'], ['lastEnd', 'number'], ['open', 'boolean'], ['pauseUntil', 'number'], ['pauseCause', 'string'], ['unknown', 'boolean'], ['probeAt', 'number'], ['probeStep', 'number']]);
 });
-test('wysyłane nagłówki i opcje bez zmian (referrer: osobny etap LIMIT-01B)', async () => {
-  const w = world(), t = w.tab(); t.send(); await w.tick(500); const { signal, ...o } = w.sent[0].o; assert.deepEqual(o, { method: 'POST', mode: 'cors', headers: { 'Content-Type': 'application/json', 'X-Client-Id': 'nordic-trail.github.io' }, body: 'b', credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer' });
+test('wysyłane nagłówki i opcje: od LIMIT-01B adres witryny (strict-origin), reszta bez zmian', async () => {
+  const w = world(), t = w.tab(); t.send(); await w.tick(500); const { signal, ...o } = w.sent[0].o; assert.deepEqual(o, { method: 'POST', mode: 'cors', headers: { 'Content-Type': 'application/json', 'X-Client-Id': 'nordic-trail.github.io' }, body: 'b', credentials: 'omit', cache: 'no-store', referrerPolicy: 'strict-origin' });
 });
 test('integracja: pięć operacji tylko przez bramkę, bez własnych liczników i ponowień; kopie docs/ identyczne', () => {
   const p = read(APP + 'planner.html'), code = read(APP + 'valhalla-gate.js').replace(/\/\*[^]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');

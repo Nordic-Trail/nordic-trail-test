@@ -22,7 +22,7 @@ const LOC3 = 'Po zakończeniu nawigacji lub wylogowaniu mapa może pozostać ust
 const ROAD = 'ontrola drogi wysyła geometrię obliczonego odcinka do serwera Valhalla/FOSSGIS, a numery odcinków dróg do API OpenStreetMap (OSMF).';
 const RECIPIENTS = [
   'OpenStreetMap Foundation – kafle mapy (przez sieć CDN): adres IP, dane przeglądarki, adres strony aplikacji i wyświetlany obszar mapy.',
-  'FOSSGIS – serwer Valhalla (obliczanie tras, kontrola drogi i numery dróg, tylko po zgodzie): współrzędne punktów trasy, rodzaj podróży, pełna geometria odcinka, adres IP.',
+  'FOSSGIS – serwer Valhalla (obliczanie tras, kontrola drogi i numery dróg, tylko po zgodzie): współrzędne punktów trasy, rodzaj podróży, pełna geometria odcinka, adres IP, dane przeglądarki i adres witryny aplikacji (bez ścieżki i parametrów). FOSSGIS może zapisywać zapytania w dziennikach serwera. Polityka prywatności FOSSGIS',
   'OpenStreetMap Foundation – API (kontrola drogi, tylko po zgodzie): numery odcinków dróg na trasie, adres IP.',
   'Supabase (konto i zapis, projekt testowy): dane logowania, zapisane trasy i punkty.',
   'jsDelivr (biblioteki aplikacji) i GitHub Pages (strona aplikacji): adres IP i dane przeglądarki przy wczytywaniu aplikacji.'
@@ -114,7 +114,7 @@ test('hosty żądań aplikacji = lista odbiorców (nowy host bez opisu = błąd)
   const h = classifyHosts();
   assert.deepEqual([...h.request.keys()].sort(), Object.keys(REQUEST_HOSTS).sort(), 'hosty żądań: ' + JSON.stringify([...h.request]));
   for (const i of Object.values(REQUEST_HOSTS)) assert.ok(RECIPIENTS[i], 'odbiorca opisany');
-  assert.deepEqual([...h.link].sort(), ['www.openstreetmap.org'], 'odnośniki informacyjne (otwiera użytkownik): ' + JSON.stringify([...h.link]));
+  assert.deepEqual([...h.link].sort(), ['www.fossgis.de', 'www.openstreetmap.org'], 'odnośniki informacyjne (otwiera użytkownik): ' + JSON.stringify([...h.link]));
   assert.deepEqual([...h.namespace].sort(), ['www.topografix.com', 'www.w3.org'], 'identyfikatory przestrzeni nazw (bez połączenia)');
 });
 
