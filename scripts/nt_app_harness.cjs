@@ -235,7 +235,15 @@ function createHarness(browser) {
     } catch (_) { return null; }
   }
   const plannerReady = (page) => page.waitForFunction(() => { try { return typeof document.getElementById('nt-integrated-route-iframe').contentWindow.NTPlannerOpenRoute === 'function'; } catch (_) { return false; } }, null, { timeout: 15000 });
-  return { newApp, signIn, switchDirect, reveal, openPanel, names, layerOpen, settle, background, errors, foreign,
+  // LIMIT-01A: stan bramki Valhalli w tej przeglądarce. gate(page) = odczyt; gate(page, zmiany) = zapis, np. upływ czasu bez czekania.
+  const gate = (page, change) => page.evaluate((c) => new Promise((resolve, reject) => {
+    const open = indexedDB.open('nt-valhalla-gate', 1); open.onupgradeneeded = () => open.result.createObjectStore('state'); open.onerror = () => reject(open.error);
+    open.onsuccess = () => { const db = open.result, tx = db.transaction('state', 'readwrite'), store = tx.objectStore('state'), get = store.get('v1'); let out;
+      get.onsuccess = () => { out = get.result; if (c) { out = { ...out, ...c }; store.put(out, 'v1'); } };
+      tx.oncomplete = () => { db.close(); if (c) { const b = new BroadcastChannel('nt-valhalla-v1'); b.postMessage(0); setTimeout(() => { b.close(); resolve(out); }, 150); } else resolve(out); }; tx.onerror = () => reject(tx.error); };
+  }), change || null);
+  const endPause = async (page) => { for (let i = 0; i < 60 && (await gate(page))?.open; i++) await new Promise((r) => setTimeout(r, 50)); /* błąd połączenia zapisuje się po ok. 1 s */ await page.evaluate(() => localStorage.removeItem('nt-valhalla-gate-pause-v1')); return gate(page, { pauseUntil: 0, pauseCause: '' }); };
+  return { newApp, gate, endPause, signIn, switchDirect, reveal, openPanel, names, layerOpen, settle, background, errors, foreign,
     plannerFrame, plannerState, plannerReady,
     setPlannerHold(v) { plannerHold = v; } };
 }

@@ -34,14 +34,15 @@ async function check(name, fn) {
 // Monitor kanałów wyjścia danych w każdym dokumencie (mapa główna i ramka planera).
 const MON = () => {
   if (window.__mon) return;
-  const L = window.__mon = { console: [], post: [], storage: [], idb: 0, caches: 0, bc: 0, beacon: 0, ws: 0, xhr: [], fetch: [] };
+  const L = window.__mon = { console: [], post: [], storage: [], idb: 0, caches: 0, bc: 0, beacon: 0, ws: 0, xhr: [], fetch: [], gateWrites: [], gateSignals: [] };
   const str = (x) => { try { return typeof x === 'string' ? x : JSON.stringify(x); } catch (_) { return String(x); } };
   for (const k of ['log', 'info', 'warn', 'error', 'debug', 'trace']) { const o = console[k]; console[k] = function (...a) { L.console.push(a.map(str).join(' ')); return o.apply(this, a); }; }
   window.addEventListener('message', (e) => { L.post.push(str(e.data)); }, true);
   const si = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { L.storage.push(String(k) + '=' + String(v)); return si.apply(this, arguments); };
-  try { const o = indexedDB.open.bind(indexedDB); indexedDB.open = function () { L.idb++; return o(...arguments); }; } catch (_) {}
+  try { const o = indexedDB.open.bind(indexedDB); indexedDB.open = function (n) { if (n !== 'nt-valhalla-gate') L.idb++; return o(...arguments); }; } catch (_) {}
+  for (const k of ['put', 'add']) { const o = IDBObjectStore.prototype[k]; IDBObjectStore.prototype[k] = function (v) { L.gateWrites.push(str(v)); return o.apply(this, arguments); }; }
   try { const o = caches.open.bind(caches); caches.open = function () { L.caches++; return o(...arguments); }; } catch (_) {}
-  const BC = window.BroadcastChannel; if (BC) window.BroadcastChannel = function (n) { L.bc++; return new BC(n); };
+  const BC = window.BroadcastChannel; if (BC) window.BroadcastChannel = function (n) { if (n !== 'nt-valhalla-v1') L.bc++; const c = new BC(n), p = c.postMessage.bind(c); c.postMessage = (m) => { L.gateSignals.push(str(m)); return p(m); }; return c; };
   if (navigator.sendBeacon) { const sb = navigator.sendBeacon.bind(navigator); navigator.sendBeacon = function () { L.beacon++; return sb(...arguments); }; }
   const WS = window.WebSocket; window.WebSocket = function (u, p) { L.ws++; return new WS(u, p); };
   const f = window.fetch; window.fetch = function (u, o) { L.fetch.push(str(u) + ' ' + str(o && o.body || '')); return f.apply(this, arguments); };
@@ -490,7 +491,8 @@ const VIEWS = [
       const reqText = JSON.stringify(t.requests.map((r) => [r.url.replace(/tile\.openstreetmap\.org\/\d+\/\d+\/\d+\.png/, 'TILE'), r.body]));
       assert.deepEqual(leaks(reqText), [], 'żądania (bez adresów kafli)');
       assert.deepEqual(leaks(JSON.stringify(all)), [], 'konsola, postMessage, zapisy pamięci, fetch, XHR');
-      for (const m of all) assert.deepEqual([m.idb, m.caches, m.bc, m.beacon, m.ws], [0, 0, 0, 0, 0], 'IndexedDB/Cache/BroadcastChannel/sendBeacon/WebSocket');
+      for (const m of all) assert.deepEqual([m.idb, m.caches, m.bc, m.beacon, m.ws], [0, 0, 0, 0, 0], 'IndexedDB/Cache/BroadcastChannel/sendBeacon/WebSocket (poza bramką LIMIT-01A)');
+      for (const m of all) assert.deepEqual([m.gateWrites, m.gateSignals], [[], []], 'przeglądanie i nawigacja nie zapisują licznika zapytań ani nie wysyłają sygnałów');
       const navStorage = all.slice(1).reduce((n, m) => n + m.storage.length, 0);
       assert.equal(stor0, 0, 'zero zapisów pamięci w ramce planera do końca pierwszej nawigacji');
       note('B ' + view.key + ': zapisy pamięci w ramkach planera (klucze, poza nawigacją)', [...new Set(all.slice(1).flatMap((m) => m.storage.map((x) => x.split('=')[0])))].concat([navStorage]));

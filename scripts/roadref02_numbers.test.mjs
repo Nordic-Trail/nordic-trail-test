@@ -67,8 +67,8 @@ test('integracja: moduł bez sieci i pamięci; stara trasa bez zmian; kopie docs
   const code = read(APP + 'road-numbers.js').replace(/\/\*[^]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
   for (const x of ['fetch(', 'XMLHttpRequest', 'localStorage', 'sessionStorage', 'geolocation', 'innerHTML', 'console.']) assert.ok(!code.includes(x), x);
   const p = read(APP + 'planner.html'), op = p.slice(p.indexOf('ROADREF-02: numery dróg bez przeliczania'), p.indexOf('async function calculate('));
-  assert.ok(p.includes('MAX_CALLS=6,MAX_SEGMENTS=4,MIN_INTERVAL=1650;')); assert.ok(p.includes('./road-numbers.js?v=20261228-roadref02"'));
-  assert.equal(op.split('fetch(').length - 1, 1); assert.equal(op.split('calls++').length - 1, 1); assert.ok(op.indexOf('calls++') < op.indexOf('fetch('), 'licznik przed wysłaniem');
+  assert.ok(p.includes('MAX_SEGMENTS=4;')); assert.ok(p.includes('./road-numbers.js?v=20261228-roadref02"'));
+  assert.equal(op.split('fetch(').length - 1, 0); assert.equal(op.split('gateSend(').length - 1, 1, 'tylko przez bramkę LIMIT-01A');
   for (const x of ['requestRoute(', 'storeRoute(', 'recalculate(', 'autoCalculate(', 'fit()']) assert.ok(!op.includes(x), 'bez przeliczania: ' + x);
   for (const f of ['planner.html', 'index.html', 'road-signs.js', 'road-numbers.js']) assert.equal(read(APP + f), read('docs/' + APP + f), f);
 });

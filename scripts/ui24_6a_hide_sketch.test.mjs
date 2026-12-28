@@ -27,9 +27,9 @@ test('UI24-6A mechanizm szkicu pozostaje w kodzie', () => {
 test('UI24-6A obsługa braku internetu i błędów wyznaczania bez zmian', () => {
   for (const text of [
     "routeStatus('Brak internetu. Zachowano szkic do późniejszego przeliczenia.',true)",
-    "routeStatus('Wykorzystano limit zapytań w tej sesji testowej. Nieobliczone odcinki pozostają szkicem.',true)",
+    "routeStatus(quotaText()+' Nieobliczone odcinki pozostają szkicem.',true)",
     "routeStatus('Trasa pozostaje szkicem. Obliczenia online możesz włączyć w „O aplikacji”.',true)",
     "error instanceof TypeError?'Błąd połączenia lub CORS.'"
   ]) assert.ok(html.includes(text), text);
 });
-test('UI24-6A odświeżenie adresu planera', () => assert.ok(index.includes('planner.html?theme=graphite&amp;v=20261228-roadref02"')));
+test('UI24-6A odświeżenie adresu planera', () => assert.ok(index.includes('planner.html?theme=graphite&amp;v=20261228-limit01a"')));

@@ -68,15 +68,15 @@ test('ROUTE-01 znacznik nie trafia do zapisu trasy', () => {
 });
 test('ROUTE-01 odcinek oznaczany tylko po poprawnej odpowiedzi; stan w historii Cofnij/Ponów', () => {
   assert.equal((planner.match(/sessionRouted\[[^\]]+\]=/g) || []).length, 1, 'jedno miejsce oznaczania');
-  assert.equal((planner.match(/storeRoute\(s\.key,result\)/g) || []).length, 2, 'zwykłe i ponowne obliczanie');
+  assert.equal((planner.match(/storeRoute\(s\.key,result\)/g) || []).length, 3, 'zwykłe i ponowne obliczanie oraz próba kontrolna LIMIT-01A');
   const capture = planner.slice(planner.indexOf('function captureHistory(){'), planner.indexOf('function pushHistory('));
   const restore = planner.slice(planner.indexOf('function restoreHistory('), planner.indexOf('function stepHistory('));
   assert.ok(capture.includes('sessionRouted:{...sessionRouted}'));
   assert.ok(restore.includes('state.sessionRouted'));
 });
 test('ROUTE-01 limity bez zmian, pliki odświeżane, kopie Pages zgodne', () => {
-  assert.ok(planner.includes('MAX_CALLS=6,MAX_SEGMENTS=4,MIN_INTERVAL=1650'));
+  assert.ok(planner.includes('MAX_SEGMENTS=4;'));
   for (const html of [planner, index]) assert.ok(html.includes('<script src="../staging-trips/routing-core.js?v=20261222-route01"></script>'));
-  assert.ok(index.includes('planner.html?theme=graphite&amp;v=20261228-roadref02"'));
+  assert.ok(index.includes('planner.html?theme=graphite&amp;v=20261228-limit01a"'));
   for (const f of [APP + 'planner.html', APP + 'index.html', 'staging-trips/routing-core.js']) assert.equal(read(f), read('docs/' + f), f);
 });

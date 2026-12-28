@@ -10,7 +10,7 @@ const planner = readFileSync(new URL('planner.html', DIR), 'utf8');
 const index = readFileSync(new URL('index.html', DIR), 'utf8');
 const remover = readFileSync(new URL('account-route-remove.js', DIR), 'utf8');
 
-test('UI24-6B odświeżenie adresu planera', () => assert.ok(index.includes('planner.html?theme=graphite&amp;v=20261228-roadref02"')));
+test('UI24-6B odświeżenie adresu planera', () => assert.ok(index.includes('planner.html?theme=graphite&amp;v=20261228-limit01a"')));
 
 test('UI24-6B kopia docs/ identyczna z katalogiem aplikacji', () => {
   for (const f of ['planner.html', 'index.html', 'account-route-remove.js'])
@@ -76,7 +76,7 @@ test('UI24-6B styl: zatwierdzona czcionka, czerwony tylko „Usuń z konta”, p
 test('UI24-6B bez zmian w szkicu, routingu i GPX', () => {
   assert.ok(planner.includes("el('advanced-route').hidden=true;"));
   assert.ok(planner.includes("el('clear-routes').addEventListener('click',()=>{"));
-  assert.ok(planner.includes('MAX_CALLS'));
+  assert.ok(planner.includes('MAX_SEGMENTS'));
 });
 
 test('UI24-6B.1 potwierdzenie pokazuje nazwę zapisaną na koncie, a przy różnicy nazwę roboczą i ostrzeżenie', () => {

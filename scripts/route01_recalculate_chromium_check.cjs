@@ -98,12 +98,15 @@ const line = (n) => Array.from({ length: n + 1 }, (_, i) => P(60, 15 + i * 0.22)
     assert.deepEqual(Object.keys(now.data.routes[key]).sort(), Object.keys(old.data.routes[key]).sort()); assert.equal(now.data.version, 2);
     await x.context.close();
   });
+  // LIMIT-01A: po 429 obowiązuje wspólna pauza, więc ponowienie jest możliwe dopiero po jej końcu.
   for (const [name, answer, text] of [['HTTP 500', 500, /HTTP 500/], ['limit serwera 429', 429, /429/], ['limit czasu 14 s', 'hold', /Limit czasu/]]) {
     await check(name + ': stary przebieg zostaje, odcinek nieoznaczony, historia bez zmian, ponowienie działa', async () => {
       const x = await open(line(1), { answer: (n) => (n === 1 ? answer : 'ok') });
       let s = await x.recalc();
-      assert.deepEqual([s.km, s.section, s.enabled, s.undo, s.dirty], ['20,0 km', true, true, false, false]);
+      assert.deepEqual([s.km, s.section, s.enabled, s.undo, s.dirty], ['20,0 km', true, answer === 500, false, false]);
       assert.match(s.status, text); assert.match(s.status, /Dotychczasowy przebieg pozostaje bez zmian/);
+      if (answer === 429) { assert.equal(s.label, 'Przerwa w zapytaniach'); await h.endPause(x.page); }
+      if (answer === 'hold') { assert.equal(s.label, 'Wysyłanie wstrzymane'); assert.match(s.status, /wysyłanie jest wstrzymane/); await h.gate(x.page, { unknown: false, probeAt: 0 }); } // LIMIT-01A v5: limit czasu = stan nieznany
       s = await x.recalc(); assert.deepEqual([s.km, s.section, x.sent.length], ['10,0 km', false, 2]);
       await x.context.close();
     });
@@ -120,7 +123,7 @@ const line = (n) => Array.from({ length: n + 1 }, (_, i) => P(60, 15 + i * 0.22)
   });
   await check('429 w połowie: przerwanie, dalsze odcinki nieoznaczone', async () => {
     const x = await open(line(3), { answer: (n) => (n === 2 ? 429 : 'ok') });
-    let s = await x.recalc(); assert.equal(x.sent.length, 2); assert.equal(s.km, '50,0 km'); assert.match(s.status, /1 z 3.*429/);
+    let s = await x.recalc(); assert.equal(x.sent.length, 2); assert.equal(s.km, '50,0 km'); assert.match(s.status, /1 z 3.*429/); await h.endPause(x.page);
     s = await x.recalc(); assert.equal(x.sent.length, 4); assert.deepEqual([s.km, s.section], ['30,0 km', false]);
     await x.context.close();
   });
@@ -128,7 +131,7 @@ const line = (n) => Array.from({ length: n + 1 }, (_, i) => P(60, 15 + i * 0.22)
     const x = await open(line(7));
     let s = await x.recalc(); assert.equal(x.sent.length, 4); assert.equal(s.km, '100,0 km'); assert.equal(s.enabled, true); assert.match(s.status, /4 z 7.*dokończyć/);
     s = await x.recalc(); assert.equal(x.sent.length, 6); assert.equal(s.km, '80,0 km');
-    assert.deepEqual([s.section, s.enabled, s.label], [true, false, 'Wykorzystano limit zapytań'], 'ostatni odcinek nadal nieprzeliczony'); assert.match(s.status, /2 z 3.*limit zapytań/);
+    assert.deepEqual([s.section, s.enabled, s.label], [true, false, 'Wykorzystano limit zapytań'], 'ostatni odcinek nadal nieprzeliczony'); assert.match(s.status, /2 z 3.*limit 6 zapytań\. Odnowienie o/);
     assert.equal(new Set(x.sent.map((b) => JSON.stringify(b.locations))).size, 6, 'bez powtórzeń');
     await x.context.close();
   });

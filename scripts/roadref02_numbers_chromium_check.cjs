@@ -107,7 +107,8 @@ let passed = 0, total = 0;
   for (const [name, a, text] of [['inna geometria', 'shift', /nie pasuje/], ['luka w drogach', 'gap', /nie pasuje/], ['nieczytelna odpowiedź', 'junk', /Nieczytelna/], ['HTTP 400', 400, /HTTP 400/], ['HTTP 500', 500, /HTTP 500/], ['HTTP 429', 429, /429/], ['brak połączenia', 'net', /Błąd połączenia/]])
     await check('błąd (' + name + '): dane bez zmian, bez przeliczania, próba zużywa limit, ponowienie działa', async () => {
       const x = await open(line(1), { answer: (n) => (n === 1 ? a : 'ok') }); let s = await x.add();
-      assert.deepEqual([s.undo, s.dirty, s.signs, s.km, s.run], [false, false, 0, '20,0 km', true]); assert.match(s.status, text); assert.match(s.status, /0 z 1.*pozostaje bez zmian/); assert.match(s.info, /5 z 6/); assert.match(s.budget, /5 z 6/);
+      assert.deepEqual([s.undo, s.dirty, s.signs, s.km, s.run], [false, false, 0, '20,0 km', a !== 429 && a !== 'net']); assert.match(s.status, text); assert.match(s.status, /0 z 1.*pozostaje bez zmian/); assert.equal((await h.gate(x.page)).used, 1);
+      if (a === 429 || a === 'net') { assert.match(s.info, /rzerwa/); await h.endPause(x.page); s = await x.state(); } assert.match(s.info, /5 z 6/); assert.match(s.budget, /5 z 6/);
       s = await x.add(); assert.match(s.status, /1 z 1/); assert.match(s.budget, /4 z 6/); assert.deepEqual([x.sent.length, x.other.length], [2, 0]); await x.context.close();
     });
   await check('limit czasu 25 s: trasa bez zmian, spóźniona odpowiedź bez skutku', async () => {
@@ -115,14 +116,14 @@ let passed = 0, total = 0;
     await x.held[0](); await sleep(300); const e = await x.state(); assert.deepEqual([e.undo, e.dirty, e.signs], [false, false, 0]); await x.context.close();
   });
   await check('429 i brak połączenia w połowie: dalsze odcinki niewysłane, ukończony dostaje numery', async () => {
-    for (const a of [429, 'net']) { const x = await open(line(3), { answer: (n) => (n === 2 ? a : 'ok') }); const s = await x.add(); assert.equal(x.sent.length, 2); assert.match(s.status, /1 z 3.*Nieuzupełnione: 1.*Niesprawdzone: 1.*dokończyć/); await x.context.close(); }
+    for (const a of [429, 'net']) { const x = await open(line(3), { answer: (n) => (n === 2 ? a : 'ok') }); const s = await x.add(); assert.equal(x.sent.length, 2); assert.match(s.status, /1 z 3.*Nieuzupełnione: 1.*Niesprawdzone: 1.*rzerwa.* do \d\d:\d\d/); await x.context.close(); }
   });
   await check('„Anuluj” w trakcie drugiego zapytania: wynik pierwszego odrzucony, zero zmian, spóźniona odpowiedź bez skutku; ponowienie zachowuje odstęp', async () => {
     const x = await open(line(3), { answer: (n) => (n === 2 ? 'hold' : 'ok') }); await x.click('add-road-numbers'); await x.until(async () => x.held.length === 1, 'drugie zapytanie');
     let s = await x.state(); assert.deepEqual([s.stop, s.run, s.signs, s.dirty, s.recalc !== 'Obliczanie…'], [true, false, 0, false, true], 'wyniki tylko tymczasowe'); assert.match(s.info, /odcinek 2 z 3/); assert.equal(s.prompt, 'Dodawanie numerów dróg…'); await x.shot('numery_w_trakcie');
     await x.click('cancel-road-numbers'); s = await x.state(); assert.deepEqual([s.stop, s.run, s.signs, s.undo, s.dirty], [false, true, 0, false, false]); assert.match(s.status, /Anulowano.*bez zmian/); assert.match(s.budget, /4 z 6/, 'obie próby policzone');
     await x.held[0](); await sleep(2500); s = await x.state(); assert.deepEqual([x.sent.length, s.signs, s.undo, s.dirty], [2, 0, false, false]); assert.deepEqual(await x.saved(), x.before);
-    const y = await open(line(1), { answer: (n) => (n === 1 ? 'hold' : 'ok') }); await y.click('add-road-numbers'); await y.until(async () => y.held.length === 1, 'zapytanie'); await y.click('cancel-road-numbers'); s = await y.add();
+    const y = await open(line(1), { answer: (n) => (n === 1 ? 'hold' : 'ok') }); await y.click('add-road-numbers'); await y.until(async () => y.held.length === 1, 'zapytanie'); await y.click('cancel-road-numbers'); await y.click('add-road-numbers'); await sleep(2500); assert.equal(y.sent.length, 1, 'LIMIT-01A v5: po „Anuluj” bramka czeka na odpowiedź'); await y.held[0](); s = await y.idle();
     assert.match(s.status, /1 z 1/); assert.ok(y.sent[1].at - y.sent[0].at >= 1600, 'odstęp po anulowaniu ' + (y.sent[1].at - y.sent[0].at)); await x.context.close(); await y.context.close();
   });
   await check('„Anuluj” podczas przerwy między zapytaniami: następne nie wychodzi', async () => {
@@ -131,7 +132,7 @@ let passed = 0, total = 0;
   });
   await check('limit 6 i odstęp: 4 odcinki na operację, 6 prób łącznie z nieudanymi, potem blokada; licznik wspólny z przeliczaniem', async () => {
     const x = await open(line(7), { answer: (n) => (n % 2 ? 500 : 'ok') }); let s = await x.add(); assert.equal(x.sent.length, 4); assert.match(s.status, /2 z 7.*Niesprawdzone: 3/);
-    s = await x.add(); assert.equal(x.sent.length, 6); assert.deepEqual([s.run, s.label], [false, 'Wykorzystano limit zapytań']); assert.match(s.status, /Wykorzystano limit/); assert.match(s.budget, /0 z 6/); assert.equal(s.recalc, 'Wykorzystano limit zapytań');
+    s = await x.add(); assert.equal(x.sent.length, 6); assert.deepEqual([s.run, s.label], [false, 'Wykorzystano limit zapytań']); assert.match(s.status, /Wykorzystano limit/); assert.match(s.budget, /limit 6 zapytań/); assert.equal(s.recalc, 'Wykorzystano limit zapytań');
     await x.click('add-road-numbers'); await sleep(300); assert.equal(x.sent.length, 6); for (let i = 1; i < 6; i++) assert.ok(x.sent[i].at - x.sent[i - 1].at >= 1600, 'odstęp ' + (x.sent[i].at - x.sent[i - 1].at)); await x.context.close();
   });
   await check('wylogowanie, zmiana konta A→B→A i wycofanie zgody: przerwanie, spóźniona odpowiedź bez skutku', async () => {
@@ -183,7 +184,7 @@ let passed = 0, total = 0;
     const x = await open([GPX[0], P(GPX.at(-1).lat, GPX.at(-1).lon)], { geometry: GPX, km: 40.155, answer: (n) => (n === 1 ? 'hold' : 'ok'), view: { viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } });
     await x.f().evaluate(() => { const q = (i) => document.getElementById(i); if (q('planner-sheet').dataset.sheet !== 'expanded') q('sheet-handle').click(); q('road-numbers-card').open = true; }); await sleep(500);
     for (const id of ['add-road-numbers', 'cancel-road-numbers']) { const b = x.f().locator('#' + id); await b.scrollIntoViewIfNeeded(); const box = await b.boundingBox(); assert.ok(box && box.height >= 44 && box.x >= 0 && box.x + box.width <= 360, id + JSON.stringify(box)); await x.shot('telefon_' + id); await b.tap(); await x.until(async () => (await x.state()).stop === (id === 'add-road-numbers'), id); }
-    await x.click('add-road-numbers'); await x.idle(); await sleep(300); await x.shot('telefon_wynik'); await x.context.close();
+    await x.held[0](); await x.click('add-road-numbers'); await x.idle(); await sleep(300); await x.shot('telefon_wynik'); await x.context.close();
   });
   await check('brak modułu road-numbers.js: planer działa, przycisku nie ma', async () => {
     const x = await open(line(1), { edit: false }); await x.context.addInitScript(() => Object.defineProperty(window, 'NordicRoadNumbers', { get: () => undefined, set() {} })); await x.f().evaluate(() => location.reload()); await sleep(1500);

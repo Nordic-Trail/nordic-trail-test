@@ -564,7 +564,7 @@ body input,body select,body textarea{font-weight:400}
 <symbol id="nt-cancel" viewBox="0 0 64 64"><path fill="currentColor" fill-rule="evenodd" d="M5.6,4 L4,8.8 L24.8,31.2 L4,52 L4,55.2 L8.8,58.4 L31.2,36 L55.2,58.4 L58.4,52 L37.6,29.6 L58.4,8.8 L58.4,5.6 L50.4,5.6 L31.2,24.8 L10.4,4 Z"/></symbol>
 <symbol id="nt-download" viewBox="0 0 64 64"><path fill="currentColor" fill-rule="evenodd" d="M55.3,41.8 L54.4,54.9 L59.1,54.9 L59.1,43.7 Z M4.9,41.8 L4,54.9 L8.7,54.9 L8.7,43.7 Z M32,8.2 L29.2,9.1 L29.2,39 L28.3,39.9 L18.9,30.6 L15.2,33.4 L31.1,50.2 L46.9,34.3 L46.9,32.5 L44.1,30.6 L34.8,39.9 L33.9,39 L33.9,10.1 Z"/></symbol>
 <symbol id="nt-trash" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M5 6l1 14h12l1-14M10 10v6M14 10v6"/></g></symbol><symbol id="nt-folder" viewBox="0 0 24 24"><path d="M3 6h7l2 2h9v12H3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol></svg><header><div><strong>NORDIC TRAIL</strong><small>STAGING · planer + routing OSM</small></div><a id="nt-planner-return" href="./">Powrót do mapy</a></header>
-<dialog id="nt-about-dialog" class="nt-dialog" aria-labelledby="nt-about-title"><h2 id="nt-about-title">O aplikacji</h2><h3>Lokalizacja i mapa</h3><p>Aplikacja nie zapisuje historii ruchu GPS. Bieżące odczyty lokalizacji służą wyświetlaniu pozycji na mapie i prowadzeniu po trasie. Jeśli wybierzesz punkt trasy w miejscu swojej pozycji, jego współrzędne staną się częścią trasy: mogą trafić do lokalnej kopii roboczej, zapisu na urządzeniu lub koncie oraz do serwera obliczającego trasę po włączeniu obliczeń online.</p><p>Pobieranie map ujawnia dostawcy adres IP i wyświetlany obszar. Podczas nawigacji mapa przesuwa się za Tobą, więc dostawca widzi też kolejne obszary przejazdu.</p><p class="hint">Po zakończeniu nawigacji lub wylogowaniu mapa może pozostać ustawiona na okolicy ostatniej pozycji.</p><h3>Odbiorcy danych</h3><ul class="nt-privacy-recipients"><li><strong>OpenStreetMap Foundation – kafle mapy</strong> (przez sieć CDN): adres IP, dane przeglądarki, adres strony aplikacji i wyświetlany obszar mapy.</li><li><strong>FOSSGIS – serwer Valhalla</strong> (obliczanie tras, kontrola drogi i numery dróg, tylko po zgodzie): współrzędne punktów trasy, rodzaj podróży, pełna geometria odcinka, adres IP.</li><li><strong>OpenStreetMap Foundation – API</strong> (kontrola drogi, tylko po zgodzie): numery odcinków dróg na trasie, adres IP.</li><li><strong>Supabase</strong> (konto i zapis, projekt testowy): dane logowania, zapisane trasy i punkty.</li><li><strong>jsDelivr</strong> (biblioteki aplikacji) i <strong>GitHub Pages</strong> (strona aplikacji): adres IP i dane przeglądarki przy wczytywaniu aplikacji.</li></ul><h3>Polityka prywatności — routing STAGING</h3><p>Obliczenia online przekazują współrzędne punktów trasy i rodzaj podróży do publicznego demonstracyjnego serwera Valhalla/FOSSGIS. Kontrola drogi wysyła geometrię obliczonego odcinka do serwera Valhalla/FOSSGIS, a numery odcinków dróg do API OpenStreetMap (OSMF). Dodawanie numerów dróg wysyła do serwera Valhalla/FOSSGIS pełną geometrię odcinków samochodowych, czyli cały przebieg trasy od punktu do punktu. Nazwy punktów i dane konta nie są przesyłane do serwera routingu. Operator może otrzymać zwykłe dane połączenia, np. adres IP.</p><p>To wersja testowa. Używaj tylko publicznych punktów testowych. Twój wybór jest zapamiętywany w tej przeglądarce na tym urządzeniu, także po ponownym otwarciu planera. Możesz go wycofać tutaj w dowolnym momencie. Na współdzielonym urządzeniu wyłącz obliczenia online po zakończeniu pracy. Wyłączenie obliczeń nie usuwa zapisanych tras ani danych już przekazanych. Bez zgody trasa pozostaje szkicem.</p><label class="layer" style="display:flex;align-items:flex-start;gap:12px"><input id="route-consent" type="checkbox" autocomplete="off" style="width:22px;min-height:22px;height:22px;flex:none;margin-top:3px"> <span>Zgadzam się na obliczenia online, w tym na wysłanie pełnej geometrii odcinków trasy do serwera Valhalla/FOSSGIS przy kontroli drogi i dodawaniu numerów dróg, oraz na zapamiętanie tego wyboru w tej przeglądarce.</span></label><p class="hint">Po włączeniu możesz wybrać „Przelicz ponownie” w opcjach dodatkowych; kolejne etapy mogą być obliczane automatycznie.</p><h3>Ważne ograniczenia</h3><p class="warning">To wersja testowa planera i nawigacji. Nawigacja pokazuje położenie względem zapisanej trasy. Planer nie sprawdza dróg, znaków, prawa przejazdu ani dostępności biwaku. Jazda poza drogami jest w Szwecji co do zasady zabroniona na gruncie bezśnieżnym. Weryfikuj warunki i ograniczenia na miejscu.</p><p class="hint">Mapa OpenStreetMap wymaga internetu. Brak funkcji offline w tym prototypie.</p><h3>Dystanse wyprawy</h3><p>OSM oznacza dystans obliczonego odcinka. Szkic odcinka to odległość w linii prostej, gdy odcinek nie został wyznaczony. Ręczne szkice brakujących połączeń mają osobny dystans, liczony po narysowanej linii, i nie są śladami GPX.</p><h3>Automatyczny zapis roboczy</h3><p>Kopia robocza wyprawy jest przechowywana lokalnie w tej przeglądarce. Nie pojawia się na liście „Moje trasy” i nie jest synchronizowana między urządzeniami. Przywracanie zachowuje zapisane obliczone odcinki bez konieczności ich ponownego obliczania. Właściwy zapis wyprawy lub świadome odrzucenie usuwa jej kopię roboczą. Wyczyszczenie danych przeglądarki może spowodować utratę lokalnych zapisów.</p><button type="button" id="nt-about-close" class="secondary" style="width:100%">Zamknij</button></dialog>
+<dialog id="nt-about-dialog" class="nt-dialog" aria-labelledby="nt-about-title"><h2 id="nt-about-title">O aplikacji</h2><h3>Lokalizacja i mapa</h3><p>Aplikacja nie zapisuje historii ruchu GPS. Bieżące odczyty lokalizacji służą wyświetlaniu pozycji na mapie i prowadzeniu po trasie. Jeśli wybierzesz punkt trasy w miejscu swojej pozycji, jego współrzędne staną się częścią trasy: mogą trafić do lokalnej kopii roboczej, zapisu na urządzeniu lub koncie oraz do serwera obliczającego trasę po włączeniu obliczeń online.</p><p>Pobieranie map ujawnia dostawcy adres IP i wyświetlany obszar. Podczas nawigacji mapa przesuwa się za Tobą, więc dostawca widzi też kolejne obszary przejazdu.</p><p class="hint">Po zakończeniu nawigacji lub wylogowaniu mapa może pozostać ustawiona na okolicy ostatniej pozycji.</p><h3>Odbiorcy danych</h3><ul class="nt-privacy-recipients"><li><strong>OpenStreetMap Foundation – kafle mapy</strong> (przez sieć CDN): adres IP, dane przeglądarki, adres strony aplikacji i wyświetlany obszar mapy.</li><li><strong>FOSSGIS – serwer Valhalla</strong> (obliczanie tras, kontrola drogi i numery dróg, tylko po zgodzie): współrzędne punktów trasy, rodzaj podróży, pełna geometria odcinka, adres IP.</li><li><strong>OpenStreetMap Foundation – API</strong> (kontrola drogi, tylko po zgodzie): numery odcinków dróg na trasie, adres IP.</li><li><strong>Supabase</strong> (konto i zapis, projekt testowy): dane logowania, zapisane trasy i punkty.</li><li><strong>jsDelivr</strong> (biblioteki aplikacji) i <strong>GitHub Pages</strong> (strona aplikacji): adres IP i dane przeglądarki przy wczytywaniu aplikacji.</li></ul><h3>Polityka prywatności — routing STAGING</h3><p>Obliczenia online przekazują współrzędne punktów trasy i rodzaj podróży do publicznego demonstracyjnego serwera Valhalla/FOSSGIS. Kontrola drogi wysyła geometrię obliczonego odcinka do serwera Valhalla/FOSSGIS, a numery odcinków dróg do API OpenStreetMap (OSMF). Dodawanie numerów dróg wysyła do serwera Valhalla/FOSSGIS pełną geometrię odcinków samochodowych, czyli cały przebieg trasy od punktu do punktu. Nazwy punktów i dane konta nie są przesyłane do serwera routingu. Operator może otrzymać zwykłe dane połączenia, np. adres IP.</p><p>To wersja testowa. Używaj tylko publicznych punktów testowych. Twój wybór jest zapamiętywany w tej przeglądarce na tym urządzeniu, także po ponownym otwarciu planera. Możesz go wycofać tutaj w dowolnym momencie. Na współdzielonym urządzeniu wyłącz obliczenia online po zakończeniu pracy. Wyłączenie obliczeń nie usuwa zapisanych tras ani danych już przekazanych. Bez zgody trasa pozostaje szkicem.</p><p>Limit zapytań do serwera tras: 6 na 15 minut, wspólny dla wszystkich kart tej przeglądarki. Licznik jest zapisany tylko w tej przeglądarce i zawiera liczbę prób, ich czasy oraz powód przerwy. Gdy nie wiadomo, czy serwer zakończył przerwę, wysyłanie jest wstrzymane do czasu ręcznego sprawdzenia połączenia. Licznik nie zawiera trasy, współrzędnych ani danych konta.</p><label class="layer" style="display:flex;align-items:flex-start;gap:12px"><input id="route-consent" type="checkbox" autocomplete="off" style="width:22px;min-height:22px;height:22px;flex:none;margin-top:3px"> <span>Zgadzam się na obliczenia online, w tym na wysłanie pełnej geometrii odcinków trasy do serwera Valhalla/FOSSGIS przy kontroli drogi i dodawaniu numerów dróg, oraz na zapamiętanie tego wyboru w tej przeglądarce.</span></label><p class="hint">Po włączeniu możesz wybrać „Przelicz ponownie” w opcjach dodatkowych; kolejne etapy mogą być obliczane automatycznie.</p><h3>Ważne ograniczenia</h3><p class="warning">To wersja testowa planera i nawigacji. Nawigacja pokazuje położenie względem zapisanej trasy. Planer nie sprawdza dróg, znaków, prawa przejazdu ani dostępności biwaku. Jazda poza drogami jest w Szwecji co do zasady zabroniona na gruncie bezśnieżnym. Weryfikuj warunki i ograniczenia na miejscu.</p><p class="hint">Mapa OpenStreetMap wymaga internetu. Brak funkcji offline w tym prototypie.</p><h3>Dystanse wyprawy</h3><p>OSM oznacza dystans obliczonego odcinka. Szkic odcinka to odległość w linii prostej, gdy odcinek nie został wyznaczony. Ręczne szkice brakujących połączeń mają osobny dystans, liczony po narysowanej linii, i nie są śladami GPX.</p><h3>Automatyczny zapis roboczy</h3><p>Kopia robocza wyprawy jest przechowywana lokalnie w tej przeglądarce. Nie pojawia się na liście „Moje trasy” i nie jest synchronizowana między urządzeniami. Przywracanie zachowuje zapisane obliczone odcinki bez konieczności ich ponownego obliczania. Właściwy zapis wyprawy lub świadome odrzucenie usuwa jej kopię roboczą. Wyczyszczenie danych przeglądarki może spowodować utratę lokalnych zapisów.</p><button type="button" id="nt-about-close" class="secondary" style="width:100%">Zamknij</button></dialog>
 <style>
 #quick-remove-account {width:100%;margin-top:8px;min-height:44px}
 #quick-remove-account[hidden]{display:none!important}
@@ -672,7 +672,7 @@ body input,body select,body textarea{font-weight:400}
 <details class="card nt-accordion" id="route-compute-options" hidden><summary><span>Ponowne obliczenie trasy</span></summary><div class="nt-accordion-body">
 
 <div class="buttons"><button type="button" id="compute-routes"><svg class="ui-icon" aria-hidden="true"><use href="#nt-route"/></svg><span id="route-button-label">Przelicz ponownie</span></button></div><p class="hint" id="route-budget-status" role="status" aria-live="polite"></p>
-</div></details><details class="card nt-accordion" id="road-numbers-card" hidden><summary><span>Numery dróg</span></summary><div class="nt-accordion-body"><p class="hint">Dodaje numery dróg i zjazdów do gotowych odcinków samochodowych. Przebieg, punkty i długość trasy pozostają bez zmian. Wysyła pełną geometrię tych odcinków do serwera Valhalla/FOSSGIS.</p>
+</div></details><section class="card" id="server-check-card" hidden aria-label="Połączenie z serwerem tras"><p class="hint" id="server-check-status" role="status" aria-live="polite"></p><div class="buttons"><button type="button" id="server-check">Sprawdź połączenie z serwerem</button></div></section><details class="card nt-accordion" id="road-numbers-card" hidden><summary><span>Numery dróg</span></summary><div class="nt-accordion-body"><p class="hint">Dodaje numery dróg i zjazdów do gotowych odcinków samochodowych. Przebieg, punkty i długość trasy pozostają bez zmian. Wysyła pełną geometrię tych odcinków do serwera Valhalla/FOSSGIS.</p>
 <div class="buttons"><button type="button" id="add-road-numbers">Dodaj numery dróg</button><button type="button" id="cancel-road-numbers" class="secondary" hidden>Anuluj dodawanie</button></div><p class="hint" id="road-numbers-status" role="status" aria-live="polite"></p>
 </div></details><section class="card" id="nt-context-cancel" hidden aria-label="Anulowanie planowania"><div class="buttons"><button type="button" id="undo-step" class="secondary" style="display:none" hidden disabled>Cofnij</button><button type="button" id="cancel-planning" class="secondary"><svg class="ui-icon" aria-hidden="true"><use href="#nt-cancel"/></svg>Anuluj</button></div>
 <p id="routing-status" role="status" aria-live="polite" hidden></p></section>
@@ -694,7 +694,7 @@ body input,body select,body textarea{font-weight:400}
 <script src="../staging-trips/route-model.js"></script>
 <script src="../staging-trips/routing-core.js?v=20261222-route01"></script>
 <script src="../staging-trips-integrated/integration-model.js?v=20261227-roadref01"></script>
-<script src="../staging-trips-integrated/marker-groups.js"></script><script src="./road-signs.js?v=20261228-roadref02"></script><script src="./road-numbers.js?v=20261228-roadref02"></script><script src="../staging-road-access-audit-20261124/road-access-core.js?v=local-access2"></script><script src="./planner-road-audit.js?v=2"></script><script src="./detour-audit.js?v=1940247e"></script><script src="./nav-core.js?v=20261218-nav01-e2-2-2"></script><script src="./nav-texts.js?v=20261221-nav02a2"></script><script src="./nav-ui.js?v=20261225-nav02c"></script><script src="./nav-motion.js?v=20261225-nav02c"></script><script src="./position-marker.js?v=20261227-nav02f"></script><script src="./nav-orientation.js?v=20261226-nav02e"></script><script src="./nav-marker.js?v=20261225-nav02c"></script><script src="./nav-tiles.js?v=20261225-nav02c1"></script><script src="./map-lead.js?v=20261225-nav02d"></script>
+<script src="../staging-trips-integrated/marker-groups.js"></script><script src="./road-signs.js?v=20261228-roadref02"></script><script src="./road-numbers.js?v=20261228-roadref02"></script><script src="./valhalla-gate.js?v=20261228-limit01a"></script><script src="../staging-road-access-audit-20261124/road-access-core.js?v=local-access2"></script><script src="./planner-road-audit.js?v=2"></script><script src="./detour-audit.js?v=1940247e"></script><script src="./nav-core.js?v=20261218-nav01-e2-2-2"></script><script src="./nav-texts.js?v=20261221-nav02a2"></script><script src="./nav-ui.js?v=20261225-nav02c"></script><script src="./nav-motion.js?v=20261225-nav02c"></script><script src="./position-marker.js?v=20261227-nav02f"></script><script src="./nav-orientation.js?v=20261226-nav02e"></script><script src="./nav-marker.js?v=20261225-nav02c"></script><script src="./nav-tiles.js?v=20261225-nav02c1"></script><script src="./map-lead.js?v=20261225-nav02d"></script>
 <script>
 'use strict';
 (()=>{
@@ -716,7 +716,16 @@ const TEST_STORAGE={
  getItem(key){return localStorage.getItem('nt-account-edit-preview-20261204:nt-named-preview-working-20261123:'+key);},
  setItem(key,value){localStorage.setItem('nt-account-edit-preview-20261204:nt-named-preview-working-20261123:'+key,value);}
 };
-const ROUTER='https://valhalla1.openstreetmap.de/route',MAX_CALLS=6,MAX_SEGMENTS=4,MIN_INTERVAL=1650;
+const ROUTER='https://valhalla1.openstreetmap.de/route',TRACE_URL='https://valhalla1.openstreetmap.de/trace_attributes',MAX_SEGMENTS=4;
+// LIMIT-01A: limit 6 na 15 minut, odstęp, pauzy i kolejka między kartami: wyłącznie valhalla-gate.js. Każde zapytanie do Valhalli idzie przez gateSend().
+const GATE=window.NordicValhallaGate||null,GATE_MISSING='Obliczenia online są niedostępne: nie wczytano licznika zapytań.';
+function quotaLeft(){return GATE?GATE.view().left:0;}
+function quotaText(){return GATE?GATE.describe():GATE_MISSING;}
+function quotaButton(){const v=GATE?.view();return !v||v.ok===false?'Obliczenia niedostępne':v.unknown?'Wysyłanie wstrzymane':v.pauseUntil?'Przerwa w zapytaniach':'Wykorzystano limit zapytań';}
+async function gateSend(url,payload,{timeout,maxLength=2000000,...job}){
+ if(!GATE)throw Object.assign(Error(GATE_MISSING),{name:'NTGateError',code:'unavailable',stop:true,counted:false});
+ return GATE.send({url,body:JSON.stringify(payload),timeout,maxLength,...job});
+}
 let trip=M.emptyTrip(),routes=Object.create(null),selected=null,picking=false,map=null,lines=null,pins=null,gapLines=null,manualGapLines=null,baseTiles=null,roadSigns=null;
 let currentRouteId=null,editingRouteId=null,closeBaseline=null,accountRouteOwner=null;
 let accountEditing=false,accountRevision=null,accountOriginal=null,accountEpoch=0,accountSaving=false,accountCopyAttempt=null;
@@ -737,7 +746,7 @@ let spiderOpen=false;
  let sessionRouted=Object.create(null);
  // ROADREF-02: trwające dodawanie numerów (albo null) i odcinki sprawdzone w tej sesji, które nie mają numerów w danych OSM.
  let numbersOp=null;const numbersEmpty=Object.create(null);
- let busy=false,calls=0,lastRequestTime=0,pendingMode='drive',pendingKind='stop',activeMode=null,showResults=false;
+ let busy=false,pendingMode='drive',pendingKind='stop',activeMode=null,showResults=false;
 const history=[],redoHistory=[];
 const manualGapDrafts=Object.create(null); // Serialized with named route only after explicit save
 let activeGapDraft=null,selectedGapViaIndex=null;
@@ -930,17 +939,18 @@ function updateQuick(){
  // UI24-6A: „Przywróć szkic trasy” ukryte w interfejsie do czasu map offline; mechanizm #clear-routes pozostaje w kodzie.
  el('advanced-route').hidden=true;
  if(!segs.length)el('save-export-section').open=false;
- const available=Math.max(0,MAX_CALLS-calls),exhausted=available===0;
+ const available=quotaLeft(),exhausted=available===0;
  const recalc=done&&!(exhausted&&gaps)&&recalculableSegments(segs).length>0;
  el('route-compute-options').hidden=!segs.length||(done&&!gaps&&!recalc);
  routeBtn.disabled=busy||!segs.length||(done&&!gaps&&!recalc)||((!done||recalc)&&exhausted);
  updateRoadNumbers(segs,available);
+ updateServerCheck(segs);
  const budget=el('route-budget-status');
- budget.textContent='Pozostałe zapytania testowe: '+available+' z '+MAX_CALLS+'.';
+ budget.textContent=quotaText();
  budget.classList.toggle('warning',exhausted);
  routeBtn.classList.toggle('done',done&&!gaps&&!recalc);
  routeBtn.classList.toggle('gap-warning',done&&gaps&&!recalc);
- el('route-button-label').textContent=busy&&!numbersOp?'Obliczanie…':recalc?(exhausted?'Wykorzystano limit zapytań':'Przelicz ponownie'):done&&gaps?'Zobacz brakujące fragmenty':done?'Trasa obliczona':exhausted?'Wykorzystano limit zapytań':'Przelicz ponownie';
+ el('route-button-label').textContent=busy&&!numbersOp?'Obliczanie…':recalc?(exhausted?quotaButton():'Przelicz ponownie'):done&&gaps?'Zobacz brakujące fragmenty':done?'Trasa obliczona':exhausted?quotaButton():'Przelicz ponownie';
  for(const [id,kind] of [['quick-start','start'],['quick-point','stop'],['quick-goal','finish']]){
   el(id).classList.toggle('active',picking&&(pendingKind===kind||kind==='stop'&&pendingKind==='insert'));
  }
@@ -1704,25 +1714,18 @@ function download(filename,data){
  if(previous)setTimeout(()=>URL.revokeObjectURL(previous),60000);
  link.click();
 }
-async function requestRoute(s,strictRadius=null,fullSearch=false){
- const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),14000);
- try{
-  const payload=R.request(s.from,s.to,s.mode,{fullSearch});
-  if(strictRadius!==null)payload.locations=payload.locations.map(p=>({...p,radius:strictRadius}));
-  const response=await fetch(ROUTER,{
-   method:'POST',mode:'cors',headers:{'Content-Type':'application/json','X-Client-Id':'nordic-trail.github.io'},
-   body:JSON.stringify(payload),signal:ctrl.signal,credentials:'omit',
-   cache:'no-store',referrerPolicy:'no-referrer'
-  });
-  if(response.status===429)throw Error('HTTP 429 — limit serwera demonstracyjnego.');
-  if(!response.ok)throw Error('HTTP '+response.status+'.');
-  const text=await response.text();if(text.length>2000000)throw Error('Zbyt duża odpowiedź serwera.');
-  const data=JSON.parse(text),result=R.parseValhallaResponse(data,s.from,s.to,s.mode);
-  // ROADREF-01: numery dróg z tej samej odpowiedzi; brak modułu lub danych nie wpływa na trasę.
-  if(s.mode==='drive'&&window.NordicRoadSigns)try{const signs=window.NordicRoadSigns.fromValhalla(data,result.points.length);if(signs.length)result.signs=signs;}catch(_){}
-  return result;
- }finally{clearTimeout(timer);}
+// hooks: {check, onQueue, onSend} dla bramki. check() działa tuż przed wysłaniem, także po czekaniu na inną kartę.
+async function requestRoute(s,strictRadius,fullSearch,hooks){
+ const payload=R.request(s.from,s.to,s.mode,{fullSearch});
+ if(strictRadius!==null)payload.locations=payload.locations.map(p=>({...p,radius:strictRadius}));
+ const parse=text=>{const data=JSON.parse(text);return {data,result:R.parseValhallaResponse(data,s.from,s.to,s.mode)};};
+ const {data,result}=parse(await gateSend(ROUTER,payload,{timeout:14000,verify:parse,...hooks}));
+ // ROADREF-01: numery dróg z tej samej odpowiedzi; brak modułu lub danych nie wpływa na trasę.
+ if(s.mode==='drive'&&window.NordicRoadSigns)try{const signs=window.NordicRoadSigns.fromValhalla(data,result.points.length);if(signs.length)result.signs=signs;}catch(_){}
+ return result;
 }
+const queueText=own=>own?'Czekam na odpowiedź serwera na poprzednie zapytanie…':'Inna karta wysyła zapytanie. Czekam na swoją kolej…',CONSENT_GONE='Zgoda została wycofana.';
+function consentCheck(){return el('route-consent').checked?'':CONSENT_GONE;}
 
 function gapEndpoints(seg,side){return {point:side==='start'?seg.from:seg.to,nearest:side==='start'?seg.points[0]:seg.points[seg.points.length-1]};}
 function gapLength(draft){const pts=[draft.nearest,...draft.via,draft.point];return pts.slice(1).reduce((sum,p,i)=>sum+distanceMeters(pts[i],p),0);}
@@ -1876,22 +1879,20 @@ async function testStrictRadius(){
  const all=segments(),poor=all.map((s,i)=>({s,index:i+1})).filter(({s})=>s.status==='routed'&&
    (distanceMeters(s.from,s.points[0])>GAP_WARNING_METERS||distanceMeters(s.to,s.points[s.points.length-1])>GAP_WARNING_METERS));
  if(!poor.length){message('radius-test-status','Wszystkie końce trasy są w odległości do 50 m od wskazanych punktów.');return;}
- if(poor.length>MAX_CALLS-calls){message('radius-test-status','Limit 6 wywołań na sesję testową.',true);return;}
+ if(poor.length>quotaLeft()){message('radius-test-status','Do sprawdzenia: '+poor.length+'. '+quotaText(),true);return;}
  const out=[];setBusy(true);
  try{
   for(let i=0;i<poor.length;i++){
-   const {s,index}=poor[i],pause=Math.max(0,MIN_INTERVAL-(Date.now()-lastRequestTime));
-   if(pause)await delay(pause);
-   if(!el('route-consent').checked){out.push('Zgoda została wycofana.');break;}
-   calls++;lastRequestTime=Date.now();
+   const {s,index}=poor[i];
+   if(!el('route-consent').checked){out.push(CONSENT_GONE);break;}
    message('radius-test-status',[...out,'Między punktami '+index+' i '+(index+1)+': szukam bliższej ścieżki…'].join('\n'));
    try{
-    const resp=await requestRoute(s,50);
+    const resp=await requestRoute(s,50,false,{check:consentCheck});
     const a=Math.round(distanceMeters(s.from,resp.points[0])),b=Math.round(distanceMeters(s.to,resp.points[resp.points.length-1]));
     out.push('Między punktami '+index+' i '+(index+1)+': przerwa na początku '+a+' m, na końcu '+b+' m — '+(a>50||b>50?'nadal brakuje połączenia':'trasa kończy się bliżej punktów'));
    }catch(e){
     out.push('Między punktami '+index+' i '+(index+1)+': nie udało się znaleźć bliższej ścieżki ('+String(e.message||e)+')');
-    if(String(e.message||e).includes('429'))break;
+    if(e.stop)break;
    }
   }
  }finally{setBusy(false);}
@@ -1919,7 +1920,7 @@ el('road-check-run').addEventListener('click',async()=>{
  if(accountRouteOwner||busy)return;
  const all=segments(),car=all.filter(s=>s.mode==='drive'),routed=car.filter(s=>s.status==='routed');
  if(!routed.length)return;
- if(routed.length>MAX_CALLS-calls||routed.length>MAX_SEGMENTS||routed.some(s=>s.points.length>2000)){roadCheckReport={summary:'Kontrola niepełna — limit demonstracyjny lub zbyt długa geometria. Nie potwierdzamy dostępności.',rows:[]};renderRoadCheck(all);return;}
+ if(routed.length>quotaLeft()||routed.length>MAX_SEGMENTS||routed.some(s=>s.points.length>2000)){roadCheckReport={summary:'Kontrola niepełna — limit demonstracyjny lub zbyt długa geometria. Nie potwierdzamy dostępności.',rows:[]};renderRoadCheck(all);return;}
  if(!el('route-consent').checked){roadCheckReport={summary:'Kontrola nie została uruchomiona — brak zgody na obliczenia online.',rows:[]};renderRoadCheck(all);return;}
  if(!confirm('Sprawdzić klasyfikację wyznaczonych etapów samochodowych? Geometria trasy zostanie wysłana do publicznego serwera Valhalla/FOSSGIS, identyfikatory dróg do API OSM. Nie wysyłamy nazw ani konta. Używaj wyłącznie publicznych punktów testowych. Wynik pozostaje w pamięci strony.'))return;
  const key=roadFingerprint(all);roadCheckReport=null;setBusy(true);el('road-check-run').disabled=true;
@@ -1929,11 +1930,8 @@ el('road-check-run').addEventListener('click',async()=>{
    const index=all.indexOf(seg)+1;
    if(!el('route-consent').checked){failed++;rows.push('Kontrola przerwana — wycofano zgodę.');break;}
    el('road-check-status').textContent='Kontrola odcinka '+index+'…';
-   const wait=Math.max(0,MIN_INTERVAL-(Date.now()-lastRequestTime));if(wait)await delay(wait);
-   if(!el('route-consent').checked){failed++;break;}
-   calls++;lastRequestTime=Date.now();
    try{
-    const trace=await roadJSON('https://valhalla1.openstreetmap.de/trace_attributes',{method:'POST',mode:'cors',headers:{'Content-Type':'application/json','X-Client-Id':'nordic-trail.github.io'},body:JSON.stringify({encoded_polyline:window.NTPlannerRoadAudit.encode(seg.points,R),costing:R.profile('drive'),shape_match:'edge_walk',filters:{action:'include',attributes:['shape','edge.way_id','edge.begin_shape_index','edge.end_shape_index']}})});
+    const trace=JSON.parse(await gateSend(TRACE_URL,{encoded_polyline:window.NTPlannerRoadAudit.encode(seg.points,R),costing:R.profile('drive'),shape_match:'edge_walk',filters:{action:'include',attributes:['shape','edge.way_id','edge.begin_shape_index','edge.end_shape_index']}},{timeout:25000,check:consentCheck}));
     const ids=window.NTPlannerRoadAudit.traceIds(trace,seg.points,R);
     if(!el('route-consent').checked)throw Error('Wycofano zgodę.');
     const data=await roadJSON('https://api.openstreetmap.org/api/0.6/ways.json?ways='+ids.join(','));
@@ -1942,7 +1940,7 @@ el('road-check-run').addEventListener('click',async()=>{
     completed++;
     for(const r of results){if(r.status==='exclude')excluded++;if(r.status==='review')review++;if(r.status==='missing')missing++;if(r.status!=='candidate')rows.push('Etap '+index+' · OSM '+r.id+': '+(r.status==='exclude'?'Wykluczenie wg klasyfikacji':r.status==='review'?'Wymaga weryfikacji':'Brak danych')+'. '+r.reason);}
     if(!results.some(r=>r.status!=='candidate'))rows.push('Etap '+index+': nie wykryto wykluczeń w odczytanych klasach OSM ('+ids.length+' dróg). Dostępność niezweryfikowana.');
-   }catch(e){failed++;rows.push('Etap '+index+': kontrola niepełna — '+String(e.message||e)+'.');if(String(e.message||e).includes('429'))break;}
+   }catch(e){failed++;rows.push('Etap '+index+': kontrola niepełna — '+String(e.message||e)+'.');if(e.stop||String(e.message||e).includes('429'))break;}
   }
  }finally{
   if(key===roadFingerprint(segments())){
@@ -1953,7 +1951,6 @@ el('road-check-run').addEventListener('click',async()=>{
   setBusy(false);renderRoadCheck();
  }
 });
-function delay(ms){return new Promise(resolve=>setTimeout(resolve,ms));}
 function isCompleteRoute(){return trip.waypoints.length>=2&&['finish','parking'].includes(trip.waypoints.at(-1).kind);}
 function routeGeometryKey(){return JSON.stringify(trip.waypoints.map(p=>[p.id,p.lat,p.lon,p.mode,['finish','parking'].includes(p.kind)]));}
 function routeStatus(text,error=false){
@@ -1974,6 +1971,13 @@ function ensureRouteConsent(){return routeConsentInput.checked;}
 function openAbout(){const d=el('nt-about-dialog');if(!d.open)d.showModal();}
 
 el('nt-about-close').addEventListener('click',()=>el('nt-about-dialog').close());
+// LIMIT-01A: stan licznika z innych kart. Zmienia tylko napisy i dostępność przycisków; nigdy nie rozpoczyna obliczeń.
+if(GATE){
+ GATE.onChange(()=>updateQuick());
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')void GATE.refresh();});
+ window.addEventListener('pageshow',()=>{void GATE.refresh();});
+ void GATE.refresh();
+}
 async function autoCalculate(){
  if(busy||activeGapDraft||!isCompleteRoute()||!segments().some(x=>x.status==='draft'))return;
  const key=routeGeometryKey();if(autoAttemptKey===key)return;
@@ -1983,13 +1987,13 @@ async function autoCalculate(){
 }
 function routeErrorText(error){
  return error&&error.name==='AbortError'?'Limit czasu.':
-  error instanceof TypeError?'Błąd połączenia lub CORS.':String(error&&error.message||'Brak trasy.');
+  error&&error.name==='NTGateError'?error.message:error instanceof TypeError?'Błąd połączenia lub CORS.':String(error&&error.message||'Brak trasy.');
 }
 // Jedyne miejsce, w którym odcinek zostaje oznaczony jako obliczony w tej sesji: po poprawnej odpowiedzi.
 function storeRoute(key,result){routes[key]=result;sessionRouted[key]=R.geometryMark(result.points,result.km);}
 async function recalculate(stale,available,epoch,owner){
  const kept='Dotychczasowy przebieg pozostaje bez zmian.';
- if(!available){routeStatus('Wykorzystano limit zapytań w tej sesji testowej. '+kept,true);updateQuick();return;}
+ if(!available){routeStatus(quotaText()+' '+kept,true);updateQuick();return;}
  if(!ensureRouteConsent()){routeStatus(kept+' Obliczenia online możesz włączyć w „O aplikacji”.',true);return;}
  if(navigator.onLine===false){routeStatus('Brak internetu. '+kept,true);return;}
  const batch=stale.slice(0,Math.min(MAX_SEGMENTS,available)),valid=()=>epoch===accountEpoch&&(!owner||accountContextValid(epoch,owner));
@@ -1997,14 +2001,12 @@ async function recalculate(stale,available,epoch,owner){
  setBusy(true);
  try{
   for(let i=0;i<batch.length;i++){
-   const s=batch[i],wait=Math.max(0,MIN_INTERVAL-(Date.now()-lastRequestTime));
-   if(wait)await delay(wait);
+   const s=batch[i],progress='Obliczanie odcinka '+(i+1)+' z '+batch.length+'…';
    if(!valid())return;
-   if(!el('route-consent').checked){reason='Zgoda została wycofana.';break;}
-   routeStatus('Obliczanie odcinka '+(i+1)+' z '+batch.length+'…');
-   calls++;lastRequestTime=Date.now();
+   if(!el('route-consent').checked){reason=CONSENT_GONE;break;}
+   routeStatus(progress);
    try{
-    const result=await requestRoute(s,null,true);if(!valid())return;
+    const result=await requestRoute(s,null,true,{check:()=>valid()?consentCheck():'Przerwano.',onQueue:own=>{if(valid())routeStatus(queueText(own));},onSend:()=>routeStatus(progress)});if(!valid())return;
     if(!done)remember(); // Jeden krok Cofnij na całe przeliczenie; bez sukcesu historia się nie zmienia.
     if(R.geometryMark(result.points,result.km)!==R.geometryMark(s.points,s.km))changed++;
     if(result.signs&&!(routes[s.key]&&routes[s.key].signs))numbered++;
@@ -2012,7 +2014,7 @@ async function recalculate(stale,available,epoch,owner){
    }catch(error){
     if(!valid())return;
     reason=routeErrorText(error);
-    if(reason.includes('429'))break;
+    if(error.stop)break;
    }
   }
  }finally{setBusy(false);refresh();if(epoch===accountEpoch&&done)fit();}
@@ -2021,7 +2023,7 @@ async function recalculate(stale,available,epoch,owner){
  if(!done){routeStatus('Nie udało się przeliczyć trasy. '+kept+' '+reason,true);return;}
  if(left){
   routeStatus('Przeliczono odcinki samochodowe: '+done+' z '+stale.length+'. Pozostałe zachowują dotychczasowy przebieg. '+
-   (reason?reason+' ':'')+(calls>=MAX_CALLS?'Wykorzystano limit zapytań w tej sesji testowej.':'Wybierz „Przelicz ponownie”, aby dokończyć.'),true);
+   (reason?reason+' ':'')+(quotaLeft()?'Wybierz „Przelicz ponownie”, aby dokończyć.':quotaText()===reason?'':quotaText()),true);
   return;
  }
  if(endpointAudit().some(x=>x.warning)){routeStatus('Trasa przeliczona, ale nie dochodzi do wybranego punktu. Sprawdź „Brakujące fragmenty trasy”.',true);return;}
@@ -2029,8 +2031,36 @@ async function recalculate(stale,available,epoch,owner){
   numbered?'✓ Przebieg bez zmian. Dodano numery dróg — wybierz Zapisz. Dostępność dróg niezweryfikowana.':
   '✓ Sprawdzono ponownie. Przebieg bez zmian. Dostępność dróg niezweryfikowana.');
 }
+// ---------- LIMIT-01A: próba kontrolna, gdy nie wiadomo, czy serwer zakończył przerwę ----------
+function updateServerCheck(segs){
+ const v=GATE?.view(),show=!!v&&v.unknown&&segs.length>0&&!routeReadOnly();
+ el('server-check-card').hidden=!show;if(!show)return;
+ el('server-check-status').textContent=quotaText();el('server-check').hidden=!v.probeReady;el('server-check').disabled=busy;
+}
+// Jedno zapytanie o jeden odcinek, wyłącznie po dotknięciu i potwierdzeniu. Szkic zostaje obliczony; gotowy odcinek służy tylko do sprawdzenia i się nie zmienia.
+async function checkServer(){
+ if(routeReadOnly()||busy||activeGapDraft||!GATE?.view().unknown)return;
+ const all=segments(),s=all.find(x=>x.status==='draft')||all[0],draft=s?.status==='draft';
+ if(!s)return;
+ if(!ensureRouteConsent()){routeStatus('Sprawdzenie wymaga zgody na obliczenia online. Możesz ją włączyć w „O aplikacji”.',true);return;}
+ if(navigator.onLine===false){routeStatus('Brak internetu.',true);return;}
+ if(!confirm('Sprawdzić połączenie z serwerem tras?\n\nNie wiadomo, czy serwer nadal oczekuje przerwy. Zostanie wysłane jedno zapytanie o jeden odcinek (współrzędne jego początku i końca). Zużyje 1 z '+GATE.LIMIT+' prób. Jeśli serwer nie odpowie poprawnie, wysyłanie pozostanie wstrzymane na dłużej.'))return;
+ const epoch=accountEpoch,owner=accountRouteOwner,account=accountLibraryId(),id=currentRouteId,key=routeGeometryKey();
+ const valid=()=>epoch===accountEpoch&&owner===accountRouteOwner&&account===accountLibraryId()&&id===currentRouteId&&key===routeGeometryKey();
+ const progress='Sprawdzanie połączenia z serwerem tras…';let text='',error=false;
+ setBusy(true);routeStatus(progress);
+ try{
+  const result=await requestRoute(s,null,true,{probe:true,check:()=>valid()?consentCheck():'Przerwano.',onQueue:own=>{if(valid())routeStatus(queueText(own));},onSend:()=>routeStatus(progress)});
+  if(!valid())return;
+  if(draft){remember();storeRoute(s.key,result);showResults=true;}
+  text='✓ Serwer tras odpowiada. Obliczenia są odblokowane.'+(draft?' Obliczono jeden odcinek.':' Trasa pozostaje bez zmian.');
+ }catch(e){if(!valid())return;error=true;const why=routeErrorText(e),state=quotaText();text=why+(state===why?'':' '+state);}
+ finally{setBusy(false);refresh();}
+ routeStatus(text,error);
+}
+el('server-check').addEventListener('click',()=>{void checkServer();});
 // ---------- ROADREF-02: numery dróg bez przeliczania trasy (road-numbers.js, road-signs.js) ----------
-const TRACE_URL='https://valhalla1.openstreetmap.de/trace_attributes',NUMBERS_TIMEOUT=25000;
+const NUMBERS_TIMEOUT=25000;
 const NUMBERS_NOTICE_KEY='nt-account-edit-preview-20261204:nt-routing-geometry-notice-v1';
 // Gotowe odcinki samochodowe bez numerów. Odcinek obliczony w tej sesji dostał numery z odpowiedzi trasy (ROADREF-01), jeśli istnieją.
 function numberableSegments(all=segments()){
@@ -2044,9 +2074,9 @@ function updateRoadNumbers(segs,available){
  const list=numbersOp?[]:numberableSegments(segs),run=el('add-road-numbers'),stop=el('cancel-road-numbers');
  el('road-numbers-card').hidden=!numbersOp&&!list.length;
  run.hidden=!!numbersOp;run.disabled=busy||!list.length||!available;
- run.textContent=available?'Dodaj numery dróg':'Wykorzystano limit zapytań';
+ run.textContent=available?'Dodaj numery dróg':quotaButton();
  stop.hidden=!numbersOp;
- el('road-numbers-status').textContent=numbersOp?numbersOp.text:'Odcinki bez numerów: '+list.length+'. Pozostałe zapytania testowe: '+available+' z '+MAX_CALLS+'.';
+ el('road-numbers-status').textContent=numbersOp?numbersOp.text:'Odcinki bez numerów: '+list.length+'. '+quotaText();
 }
 // Operacja jest ważna tylko dla tej samej trasy, geometrii, konta i zgody, dla których ją rozpoczęto.
 function numbersLive(op){
@@ -2062,25 +2092,17 @@ function cancelRoadNumbers(text,op=numbersOp){
  return true;
 }
 async function requestRoadNumbers(points,op){
- const body=JSON.stringify(window.NordicRoadNumbers.request(points,R,window.NTPlannerRoadAudit.encode));
- const ctrl=new AbortController(),stop=()=>ctrl.abort(),timer=setTimeout(stop,NUMBERS_TIMEOUT);
- op.ctrl.signal.addEventListener('abort',stop,{once:true});
- calls++;lastRequestTime=Date.now();updateQuick(); // każda próba zużywa limit, także nieudana i anulowana
- try{
-  const response=await fetch(TRACE_URL,{method:'POST',mode:'cors',headers:{'Content-Type':'application/json','X-Client-Id':'nordic-trail.github.io'},
-   body,signal:ctrl.signal,credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'});
-  if(response.status===429)throw Error('HTTP 429 — limit serwera demonstracyjnego.');
-  if(!response.ok)throw Error('HTTP '+response.status+'.');
-  const raw=await response.text();if(raw.length>5000000)throw Error('Zbyt duża odpowiedź serwera.');
-  let data;try{data=JSON.parse(raw);}catch(_){throw Error('Nieczytelna odpowiedź serwera.');}
-  return window.NordicRoadSigns.fromTrace(window.NordicRoadNumbers.verify(data,points,R),points.length);
- }finally{clearTimeout(timer);op.ctrl.signal.removeEventListener('abort',stop);}
+ const show=text=>{if(numbersOp===op){op.text=text;routeStatus(text);updateQuick();}},progress=op.text;
+ const raw=await gateSend(TRACE_URL,window.NordicRoadNumbers.request(points,R,window.NTPlannerRoadAudit.encode),{timeout:NUMBERS_TIMEOUT,maxLength:5000000,signal:op.ctrl.signal,
+  check:()=>numbersLive(op)?'':'Przerwano.',onQueue:own=>show(queueText(own)),onSend:()=>show(progress)});
+ let data;try{data=JSON.parse(raw);}catch(_){throw Error('Nieczytelna odpowiedź serwera.');}
+ return window.NordicRoadSigns.fromTrace(window.NordicRoadNumbers.verify(data,points,R),points.length);
 }
 async function addRoadNumbers(){
  if(routeReadOnly()||busy||activeGapDraft||numbersOp)return;
- const todo=numberableSegments(),available=Math.max(0,MAX_CALLS-calls),kept=' Trasa pozostaje bez zmian.';
+ const todo=numberableSegments(),available=quotaLeft(),kept=' Trasa pozostaje bez zmian.';
  if(!todo.length)return;
- if(!available){routeStatus('Wykorzystano limit zapytań w tej sesji testowej.'+kept,true);return;}
+ if(!available){routeStatus(quotaText()+kept,true);return;}
  if(!ensureRouteConsent()){routeStatus('Numery dróg wymagają zgody na obliczenia online. Możesz ją włączyć w „O aplikacji”.'+kept,true);return;}
  if(navigator.onLine===false){routeStatus('Brak internetu.'+kept,true);return;}
  // Zgoda mogła zostać udzielona przed ROADREF-02, gdy tekst nie wymieniał numerów dróg: jednorazowe potwierdzenie w tej przeglądarce.
@@ -2098,8 +2120,6 @@ async function addRoadNumbers(){
  try{
   for(let i=0;i<batch.length;i++){
    op.text='Dodawanie numerów dróg: odcinek '+(i+1)+' z '+batch.length+'…';routeStatus(op.text);updateQuick();
-   const wait=Math.max(0,MIN_INTERVAL-(Date.now()-lastRequestTime));
-   if(wait)await delay(wait);
    if(!numbersLive(op)){changed();return;}
    tried++;
    try{
@@ -2108,8 +2128,10 @@ async function addRoadNumbers(){
     if(signs.length)found.push({key:batch[i].key,signs});else empty.push(op.marks[i]);
    }catch(error){
     if(!numbersLive(op)){changed();return;}
-    failed++;reason=routeErrorText(error);
-    if(reason.includes('429')||error instanceof TypeError)break; // limit serwera albo brak połączenia: dalsze próby zużyłyby tylko limit
+    reason=routeErrorText(error);
+    if(error.name==='NTGateError'&&!error.counted){tried--;break;} // limit, pauza lub kolejka innej karty: odcinek niewysłany, więc „niesprawdzony”, nie „błędny”
+    failed++;
+    if(error.stop)break; // odmowa serwera albo brak połączenia: dalsze próby zużyłyby tylko limit
    }
   }
   // Dopiero teraz, jednym krokiem: wszystkie poprawne odcinki albo nic.
@@ -2123,7 +2145,7 @@ async function addRoadNumbers(){
  const skipped=todo.length-tried,notes=[];
  if(empty.length)notes.push('Bez numerów w danych OSM: '+empty.length+'.');
  if(failed)notes.push('Nieuzupełnione: '+failed+'. '+reason);
- if(skipped)notes.push('Niesprawdzone: '+skipped+'. '+(calls>=MAX_CALLS?'Wykorzystano limit zapytań w tej sesji testowej.':'Wybierz „Dodaj numery dróg”, aby dokończyć.'));
+ if(skipped)notes.push('Niesprawdzone: '+skipped+'. '+(!quotaLeft()?quotaText():!failed&&reason?reason:'Wybierz „Dodaj numery dróg”, aby dokończyć.'));
  const text=(found.length?'✓ Numery dróg: uzupełnione odcinki '+found.length+' z '+todo.length+'. Przebieg bez zmian. Wybierz Zapisz.':
   'Nie dodano numerów dróg: uzupełnione odcinki 0 z '+todo.length+'.'+kept)+(notes.length?' '+notes.join(' '):'');
  routeStatus(text,failed>0||skipped>0);showToast(found.length?'Numery dróg: uzupełniono '+found.length+' z '+todo.length+'. Wybierz Zapisz.':'Nie dodano numerów dróg.',!found.length);
@@ -2134,7 +2156,7 @@ window.addEventListener('pagehide',()=>cancelRoadNumbers('Przerwano dodawanie nu
 async function calculate({automatic=false,focus=null}={}){
  if(routeReadOnly()||busy||activeGapDraft)return;
  const epoch=accountEpoch,owner=accountRouteOwner;
- const current=segments(),available=Math.max(0,MAX_CALLS-calls);
+ const current=segments(),available=quotaLeft();
  // ROUTE-01: ponowne obliczenie omija bufor, ale stary przebieg zostaje do chwili otrzymania nowego.
  const stale=!automatic&&current.every(x=>x.status==='routed')?recalculableSegments(current):[];
  const gapsNow=current.length>0&&current.every(x=>x.status==='routed')&&endpointAudit(current).some(x=>x.warning);
@@ -2145,7 +2167,7 @@ async function calculate({automatic=false,focus=null}={}){
  }
  const missing=[...new Map(current.filter(s=>s.status==='draft').map(s=>[s.key,s])).values()];
  if(!missing.length){routeStatus('Trasa jest już obliczona.');return;}
- if(!available){routeStatus('Wykorzystano limit zapytań w tej sesji testowej. Nieobliczone odcinki pozostają szkicem.',true);updateQuick();return;}
+ if(!available){routeStatus(quotaText()+' Nieobliczone odcinki pozostają szkicem.',true);updateQuick();return;}
  if(!ensureRouteConsent(!automatic)){
   routeStatus('Trasa pozostaje szkicem. Obliczenia online możesz włączyć w „O aplikacji”.',true);return;
  }
@@ -2156,18 +2178,16 @@ async function calculate({automatic=false,focus=null}={}){
  let done=0,errors=0,reason='';
  try{
   for(let i=0;i<batch.length;i++){
-   const s=batch[i],wait=Math.max(0,MIN_INTERVAL-(Date.now()-lastRequestTime));
-   if(wait)await delay(wait);
-   if(epoch!==accountEpoch||(owner&&!accountContextValid(epoch,owner)))return;
-   if(!el('route-consent').checked){errors++;reason='Zgoda została wycofana.';break;}
-   routeStatus('Obliczanie odcinka '+(i+1)+' z '+batch.length+'…');
-   calls++;lastRequestTime=Date.now();
-   try{const result=await requestRoute(s,null,true);if(epoch!==accountEpoch||(owner&&!accountContextValid(epoch,owner)))return;storeRoute(s.key,result);done++;refresh();}
+   const s=batch[i],progress='Obliczanie odcinka '+(i+1)+' z '+batch.length+'…',valid=()=>epoch===accountEpoch&&(!owner||accountContextValid(epoch,owner));
+   if(!valid())return;
+   if(!el('route-consent').checked){errors++;reason=CONSENT_GONE;break;}
+   routeStatus(progress);
+   try{const result=await requestRoute(s,null,true,{check:()=>valid()?consentCheck():'Przerwano.',onQueue:own=>{if(valid())routeStatus(queueText(own));},onSend:()=>routeStatus(progress)});if(epoch!==accountEpoch||(owner&&!accountContextValid(epoch,owner)))return;storeRoute(s.key,result);done++;refresh();}
    catch(error){
     if(epoch!==accountEpoch||(owner&&!accountContextValid(epoch,owner)))return;
      errors++;
     reason=routeErrorText(error);
-    if(reason.includes('429'))break;
+    if(error.stop)break;
    }
   }
  }finally{setBusy(false);refresh();if(epoch===accountEpoch){
@@ -2177,7 +2197,7 @@ async function calculate({automatic=false,focus=null}={}){
  const remaining=segments().filter(s=>s.status==='draft').length;
  if(errors)routeStatus('Obliczono '+done+' odcinków. Pozostałe nieobliczone: '+remaining+'. '+reason,true);
  else if(remaining){
-  routeStatus('Pozostałe nieobliczone odcinki: '+remaining+'. '+(calls>=MAX_CALLS?'Wykorzystano limit zapytań w tej sesji testowej. Zachowano szkic.':'Możesz przeliczyć kolejne odcinki. Pozostałe zapytania w sesji: '+(MAX_CALLS-calls)+'.'),true);
+  routeStatus('Pozostałe nieobliczone odcinki: '+remaining+'. '+(quotaLeft()?'Możesz przeliczyć kolejne odcinki. ':'')+quotaText()+(quotaLeft()?'':' Zachowano szkic.'),true);
  }
  else{
   const gaps=endpointAudit().filter(x=>x.warning);
