@@ -39,7 +39,7 @@ let passed = 0, total = 0;
         else { const m = R.decodePolyline6(body.encoded_polyline).length - 1; text = JSON.stringify({ shape: body.encoded_polyline, edges: [{ begin_shape_index: 0, end_shape_index: m, names: ['E 4'], way_id: 7 }] }); }
       end(); return route.fulfill({ status: a.status || 200, headers: { ...headers, ...(a.headers || {}), 'content-type': 'application/json' }, body: text }).catch(() => {});
     });
-    let osm = 0; await context.route('https://api.openstreetmap.org/**', (r) => { osm++; r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, body: '{"elements":[]}' }); }); w.osm = () => osm;
+    let osm = 0; await context.route('https://ovp.dresel.systems/**', (r) => { osm++; const ids = decodeURIComponent(r.request().postData()).match(/id:([\d,]+)/)[1].split(',').map(Number); r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' }, body: JSON.stringify({ osm3s: { timestamp_osm_base: '2026-12-29T00:00:00Z' }, elements: ids.map((id) => ({ type: 'way', id, tags: { highway: 'primary' } })) }) }); }); w.osm = () => osm;
     await page.evaluate(([n, keys, gap]) => {
       const M = window.NordicTripModel, R = window.NordicRoutingCore, I = window.NordicIntegratedTrip; let t = M.renameTrip(M.emptyTrip(), 'Trasa testowa');
       for (let i = 0; i <= n; i++) t = M.add(t, { lat: 60, lon: 15 + i * 0.22, name: 'P' + (i + 1), kind: i === 0 ? 'start' : i === n ? 'finish' : 'stop', mode: i ? 'drive' : 'none' });

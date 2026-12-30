@@ -39,10 +39,10 @@ const MON = () => {
   for (const k of ['log', 'info', 'warn', 'error', 'debug', 'trace']) { const o = console[k]; console[k] = function (...a) { L.console.push(a.map(str).join(' ')); return o.apply(this, a); }; }
   window.addEventListener('message', (e) => { L.post.push(str(e.data)); }, true);
   const si = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { L.storage.push(String(k) + '=' + String(v)); return si.apply(this, arguments); };
-  try { const o = indexedDB.open.bind(indexedDB); indexedDB.open = function (n) { if (n !== 'nt-valhalla-gate') L.idb++; return o(...arguments); }; } catch (_) {}
+  try { const o = indexedDB.open.bind(indexedDB); indexedDB.open = function (n) { if (!['nt-valhalla-gate', 'nt-overpass-gate'].includes(n)) L.idb++; return o(...arguments); }; } catch (_) {}
   for (const k of ['put', 'add']) { const o = IDBObjectStore.prototype[k]; IDBObjectStore.prototype[k] = function (v) { L.gateWrites.push(str(v)); return o.apply(this, arguments); }; }
   try { const o = caches.open.bind(caches); caches.open = function () { L.caches++; return o(...arguments); }; } catch (_) {}
-  const BC = window.BroadcastChannel; if (BC) window.BroadcastChannel = function (n) { if (n !== 'nt-valhalla-v1') L.bc++; const c = new BC(n), p = c.postMessage.bind(c); c.postMessage = (m) => { L.gateSignals.push(str(m)); return p(m); }; return c; };
+  const BC = window.BroadcastChannel; if (BC) window.BroadcastChannel = function (n) { if (!['nt-valhalla-v1', 'nt-overpass-v1'].includes(n)) L.bc++; const c = new BC(n), p = c.postMessage.bind(c); c.postMessage = (m) => { L.gateSignals.push(str(m)); return p(m); }; return c; };
   if (navigator.sendBeacon) { const sb = navigator.sendBeacon.bind(navigator); navigator.sendBeacon = function () { L.beacon++; return sb(...arguments); }; }
   const WS = window.WebSocket; window.WebSocket = function (u, p) { L.ws++; return new WS(u, p); };
   const f = window.fetch; window.fetch = function (u, o) { L.fetch.push(str(u) + ' ' + str(o && o.body || '')); return f.apply(this, arguments); };

@@ -11,11 +11,11 @@ test('bramka: strict-origin w jednym miejscu; bez ciasteczek i danych logowania'
   assert.deepEqual(gate.match(/referrerPolicy:'[^']*'/g), ["referrerPolicy:'strict-origin'"]);
   assert.deepEqual(gate.match(/credentials:'[^']*'/g), ["credentials:'omit'"]);
 });
-test('inne usługi i zasady strony bez zmian: CSP, meta referrer, ramka planera, API OSM', () => {
+test('inne usługi i zasady strony bez zmian: CSP, meta referrer, ramka planera', () => {
   assert.equal(index.match(/Content-Security-Policy" content="([^"]+)"/)[1], CSP);
   assert.equal(index.split('<meta name="referrer"').length, 2); assert.ok(index.includes('<meta name="referrer" content="strict-origin-when-cross-origin">'));
   assert.ok(!planner.includes('<meta name="referrer"')); assert.match(index, /id="nt-integrated-route-iframe"[^>]*referrerpolicy="same-origin" allow="geolocation"/);
-  assert.deepEqual(planner.match(/referrerPolicy:'[^']*'/g), ["referrerPolicy:'no-referrer'"]); assert.ok(!index.includes('referrerPolicy:'));
+  assert.ok(!planner.includes('referrerPolicy:')); assert.ok(!index.includes('referrerPolicy:'));
 });
 test('każdy odnośnik zewnętrzny: nowa karta, noopener noreferrer; nowe adresy stałe, bez parametrów', () => {
   for (const [name, html] of [['index', index], ['planner', planner]]) {
@@ -42,5 +42,5 @@ test('kontakt operatora: zatwierdzony adres, klikalny, raz w każdym widoku; ża
 });
 test('kopie docs/ identyczne; odświeżone adresy plików', () => {
   for (const f of ['index.html', 'planner.html', 'valhalla-gate.js']) assert.equal(read('docs/' + APP + f), read(APP + f), f);
-  assert.ok(index.includes('v=20261228-limit01b"')); assert.ok(planner.includes('valhalla-gate.js?v=20261228-limit01b"'));
+  assert.ok(index.includes('v=20261230-roadcheck01"')); assert.ok(planner.includes('valhalla-gate.js?v=20261228-limit01b"'));
 });

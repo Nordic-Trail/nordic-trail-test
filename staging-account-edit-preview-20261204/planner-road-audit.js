@@ -18,13 +18,27 @@ function traceIds(trace,points,R){
  }
  let end=0;const ids=new Set();
  for(const e of trace.edges){if(!Number.isInteger(e.begin_shape_index)||!Number.isInteger(e.end_shape_index)||e.begin_shape_index!==end||e.end_shape_index<=end||e.end_shape_index>=decoded.length||!Number.isSafeInteger(e.way_id)||e.way_id<=0)throw Error('Niepełne pokrycie lub identyfikatory dróg.');end=e.end_shape_index;ids.add(e.way_id);}
- if(end!==decoded.length-1||ids.size>80)throw Error('Niepełne pokrycie lub limit 80 dróg.');
+ if(end!==decoded.length-1)throw Error('Niepełne pokrycie trasy drogami.');
  return [...ids];
+}
+// Wspólna lista bez powtórzeń dla całej kontroli. Limit sprawdza wywołujący, zawsze po usunięciu powtórzeń.
+const unique=lists=>[...new Set(lists.flat())];
+// Pełna, poprawna odpowiedź Overpass albo wyjątek. Brak drogi o danym numerze nie jest błędem: evaluate() oznaczy ją jako niesprawdzoną.
+function parseWays(text,ids){
+ const data=JSON.parse(text),asked=new Set(ids),seen=new Set();
+ if(!data||typeof data!=='object'||!Array.isArray(data.elements)||data.remark)throw Error('Niepełna odpowiedź OSM.');
+ for(const w of data.elements){
+  if(!w||w.type!=='way'||!asked.has(w.id)||seen.has(w.id))throw Error('Nieoczekiwany element OSM.');
+  if(w.tags!==undefined&&(!w.tags||typeof w.tags!=='object'||Array.isArray(w.tags)||Object.values(w.tags).some(v=>typeof v!=='string')))throw Error('Nieprawidłowe tagi OSM.');
+  seen.add(w.id);
+ }
+ const m=/^(\d{4})-(\d{2})-(\d{2})T\d{2}:\d{2}:\d{2}Z$/.exec(data.osm3s?.timestamp_osm_base||'');
+ return {elements:data.elements,date:m?m[3]+'.'+m[2]+'.'+m[1]:''};
 }
 function evaluate(ids,data,A){
  if(!Array.isArray(data?.elements)||data.remark)throw Error('Niepełne dane OSM.');
  const byId=new Map(data.elements.filter(x=>x.type==='way'&&x.visible!==false).map(x=>[x.id,x]));
  return ids.map(id=>{const w=byId.get(id);if(!w||!w.tags||typeof w.tags.highway!=='string')return {id,status:'missing',reason:'Brak klasyfikacji źródłowej OSM.'};const r=A.assess({match:'exact',osm:w.tags});return {id,status:r.status,reason:r.reason};});
 }
-return Object.freeze({encode,traceIds,evaluate});
+return Object.freeze({encode,traceIds,unique,parseWays,evaluate});
 });

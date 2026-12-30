@@ -23,7 +23,7 @@ const box = (f, sel) => f.evaluate((s) => { const n = document.querySelector(s);
     await context.route('https://tile.openstreetmap.org/**', (r) => r.fulfill({ status: 200, contentType: 'image/png', body: PX }));
     await context.route(/^https:\/\/www\.(openstreetmap\.org|fossgis\.de)\//, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<title>obca strona</title>' }));
     const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'content-type': 'application/json' };
-    await context.route('https://api.openstreetmap.org/**', (r) => r.fulfill({ status: 200, headers, body: '{"elements":[]}' }));
+    await context.route('https://ovp.dresel.systems/**', (r) => r.fulfill({ status: 200, headers, body: '{"elements":[]}' }));
     await context.route('https://valhalla1.openstreetmap.de/**', (r) => { const q = r.request(); if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers }); const b = JSON.parse(q.postData());
       if (q.url().endsWith('/route')) { const [f, t] = b.locations; return r.fulfill({ status: 200, headers, body: JSON.stringify({ trip: { summary: { length: 10, time: 600 }, legs: [{ shape: enc([f, { lat: (f.lat + t.lat) / 2 - 0.01, lon: (f.lon + t.lon) / 2 }, t]) }] } }) }); }
       return r.fulfill({ status: 200, headers, body: JSON.stringify({ shape: b.encoded_polyline, edges: [{ begin_shape_index: 0, end_shape_index: R.decodePolyline6(b.encoded_polyline).length - 1, names: ['E 4'], way_id: 7 }] }) }); });
@@ -39,15 +39,15 @@ const box = (f, sel) => f.evaluate((s) => { const n = document.querySelector(s);
   }
   const phone = (width, height) => ({ viewport: { width, height }, isMobile: true, hasTouch: true });
 
-  await check('nagłówki usług: Valhalla dostaje sam adres witryny (trasa, numery, kontrola, próba kontrolna); API OSM, kafle i biblioteki bez zmian', async () => {
+  await check('nagłówki usług: Valhalla dostaje sam adres witryny (trasa, numery, kontrola, próba kontrolna); Overpass tylko adres witryny; kafle i biblioteki bez zmian', async () => {
     const x = await open({}, { edit: true }), n = (p) => x.log.filter((q) => q.path === p && q.method === 'POST').length, free = () => x.until(async () => { const g = await h.gate(x.page); return g && !g.open && !(await x.f().evaluate(() => document.getElementById('compute-routes').disabled)); }, 'wolne');
-    await x.click('add-road-numbers'); await x.until(() => n('/trace_attributes') === 1, 'numery'); await free(); await x.click('road-check-run'); await x.until(() => x.log.some((q) => q.host === 'api.openstreetmap.org'), 'kontrola dróg'); assert.equal(n('/trace_attributes'), 2); await free(); await x.click('compute-routes'); await x.until(() => n('/route') === 1, 'trasa'); await x.until(async () => !(await h.gate(x.page)).open, 'zapis');
+    await x.click('add-road-numbers'); await x.until(() => n('/trace_attributes') === 1, 'numery'); await free(); await x.click('road-check-run'); await x.until(() => x.log.some((q) => q.host === 'ovp.dresel.systems'), 'kontrola dróg'); assert.equal(n('/trace_attributes'), 2); await free(); await x.click('compute-routes'); await x.until(() => n('/route') === 1, 'trasa'); await x.until(async () => !(await h.gate(x.page)).open, 'zapis');
     const t = Date.now() - 7200000; await h.gate(x.page, { unknown: true, open: false, probeAt: t, windowStart: t - 7200000, lastStart: t - 7200000, lastEnd: t - 7200000 }); await x.until(() => x.f().evaluate(() => !document.getElementById('server-check').hidden && !document.getElementById('server-check').disabled), 'przycisk próby'); await x.click('server-check'); await x.until(() => n('/route') === 2, 'próba kontrolna'); await x.until(async () => !(await h.gate(x.page)).unknown, 'odblokowanie');
     const uniq = [...new Set(x.log.map((q) => JSON.stringify(q)))].sort().map((q) => JSON.parse(q)); if (DUMP) fs.writeFileSync(DUMP, JSON.stringify(uniq, null, 1));
     assert.ok(!JSON.stringify(x.log).includes('SEKRET') && !JSON.stringify(x.log).includes('planner.html')); for (const q of x.log) assert.deepEqual([q.cookie, q.auth], [null, null], q.host);
     const v = x.log.filter((q) => q.host.startsWith('valhalla') && q.method === 'POST'); assert.equal(v.length, 4); for (const q of v) assert.deepEqual([q.referer, q.origin, q.client], [ORIGIN + '/', ORIGIN, 'nordic-trail.github.io']);
-    for (const q of x.log.filter((q) => q.host === 'api.openstreetmap.org')) assert.equal(q.referer, null); const tiles = x.log.filter((q) => q.host === 'tile.openstreetmap.org'); assert.ok(tiles.length); for (const q of tiles) assert.equal(q.referer, ORIGIN + '/');
-    assert.deepEqual([...new Set(x.log.map((q) => q.host))].sort(), ['api.openstreetmap.org', 'cdn.jsdelivr.net', 'tile.openstreetmap.org', 'valhalla1.openstreetmap.de'], 'żadnych nowych połączeń'); await x.context.close();
+    for (const q of x.log.filter((q) => q.host === 'ovp.dresel.systems')) assert.equal(q.referer, ORIGIN + '/'); const tiles = x.log.filter((q) => q.host === 'tile.openstreetmap.org'); assert.ok(tiles.length); for (const q of tiles) assert.equal(q.referer, ORIGIN + '/');
+    assert.deepEqual([...new Set(x.log.map((q) => q.host))].sort(), ['cdn.jsdelivr.net', 'ovp.dresel.systems', 'tile.openstreetmap.org', 'valhalla1.openstreetmap.de'], 'żadnych nowych połączeń'); await x.context.close();
   });
   for (const [w, hh, mobile] of [[360, 740, true], [390, 844, true], [740, 360, true], [1280, 860, false]]) {
     const view = mobile ? phone(w, hh) : { viewport: { width: w, height: hh } };

@@ -19,11 +19,11 @@ const HINT = 'Pobieranie map ujawnia dostawcy adres IP i wyświetlany obszar. Ap
 const LOC1 = 'Aplikacja nie zapisuje historii ruchu GPS. Bieżące odczyty lokalizacji służą wyświetlaniu pozycji na mapie i prowadzeniu po trasie. Jeśli wybierzesz punkt trasy w miejscu swojej pozycji, jego współrzędne staną się częścią trasy: mogą trafić do lokalnej kopii roboczej, zapisu na urządzeniu lub koncie oraz do serwera obliczającego trasę po włączeniu obliczeń online.';
 const LOC2 = 'Pobieranie map ujawnia dostawcy adres IP i wyświetlany obszar. Podczas nawigacji mapa przesuwa się za Tobą, więc dostawca widzi też kolejne obszary przejazdu.';
 const LOC3 = 'Po zakończeniu nawigacji lub wylogowaniu mapa może pozostać ustawiona na okolicy ostatniej pozycji.';
-const ROAD = 'ontrola drogi wysyła geometrię obliczonego odcinka do serwera Valhalla/FOSSGIS, a numery odcinków dróg do API OpenStreetMap (OSMF).';
+const ROAD = 'ontrola drogi wysyła geometrię obliczonego odcinka do serwera Valhalla/FOSSGIS, a numery odcinków dróg do serwera Overpass (dresel.systems). Z tych numerów można odtworzyć przybliżony przebieg trasy.';
 const RECIPIENTS = [
   'OpenStreetMap Foundation – kafle mapy (przez sieć CDN): adres IP, dane przeglądarki, adres strony aplikacji i wyświetlany obszar mapy.',
   'FOSSGIS – serwer Valhalla (obliczanie tras, kontrola drogi i numery dróg, tylko po zgodzie): współrzędne punktów trasy, rodzaj podróży, pełna geometria odcinka, adres IP, dane przeglądarki i adres witryny aplikacji (bez ścieżki i parametrów). FOSSGIS może zapisywać zapytania w dziennikach serwera. Polityka prywatności FOSSGIS',
-  'OpenStreetMap Foundation – API (kontrola drogi, tylko po zgodzie): numery odcinków dróg na trasie, adres IP.',
+  'Overpass – dresel.systems (kontrola drogi, tylko po zgodzie; operator: Christian Dresel, Niemcy): numery odcinków dróg na trasie, z których można odtworzyć jej przybliżony przebieg, adres IP, dane przeglądarki i adres witryny aplikacji (bez ścieżki i parametrów). Serwer przechowuje treść zapytań i adresy IP przez 14 dni. Połączenia IPv4 idą przez zewnętrznego pośrednika: widzi on adres IP i czas połączenia, ale nie treść. Zasady jego dzienników nie są znane. Polityka prywatności serwera',
   'Supabase (konto i zapis, projekt testowy): dane logowania, zapisane trasy i punkty.',
   'jsDelivr (biblioteki aplikacji) i GitHub Pages (strona aplikacji): adres IP i dane przeglądarki przy wczytywaniu aplikacji.'
 ];
@@ -56,7 +56,7 @@ test('odbiorcy danych: ta sama lista w obu widokach, bez zdania „Pozycja GPS n
   }
 });
 
-test('routing: kontrola drogi wymienia Valhalla/FOSSGIS i API OpenStreetMap (OSMF) w obu widokach', () => {
+test('routing: kontrola drogi wymienia Valhalla/FOSSGIS i Overpass (dresel.systems) w obu widokach', () => {
   assert.ok(planner.includes('K' + ROAD), 'planer');
   assert.ok(index.includes('; k' + ROAD), 'mapa główna');
   assert.ok(!planner.includes('Żądania kontroli drogi mogą też zawierać geometrię obliczonego odcinka.'));
@@ -106,7 +106,7 @@ function classifyHosts() {
   return out;
 }
 const REQUEST_HOSTS = { // host żądania → odbiorca z listy
-  'tile.openstreetmap.org': 0, 'api.openstreetmap.org': 2, 'valhalla1.openstreetmap.de': 1,
+  'tile.openstreetmap.org': 0, 'ovp.dresel.systems': 2, 'valhalla1.openstreetmap.de': 1,
   'bairmdubhnodwplioxld.supabase.co': 3, 'cdn.jsdelivr.net': 4
 };
 
@@ -114,7 +114,7 @@ test('hosty żądań aplikacji = lista odbiorców (nowy host bez opisu = błąd)
   const h = classifyHosts();
   assert.deepEqual([...h.request.keys()].sort(), Object.keys(REQUEST_HOSTS).sort(), 'hosty żądań: ' + JSON.stringify([...h.request]));
   for (const i of Object.values(REQUEST_HOSTS)) assert.ok(RECIPIENTS[i], 'odbiorca opisany');
-  assert.deepEqual([...h.link].sort(), ['www.fossgis.de', 'www.openstreetmap.org'], 'odnośniki informacyjne (otwiera użytkownik): ' + JSON.stringify([...h.link]));
+  assert.deepEqual([...h.link].sort(), ['ovp.dresel.systems', 'www.fossgis.de', 'www.openstreetmap.org'], 'odnośniki informacyjne (otwiera użytkownik): ' + JSON.stringify([...h.link]));
   assert.deepEqual([...h.namespace].sort(), ['www.topografix.com', 'www.w3.org'], 'identyfikatory przestrzeni nazw (bez połączenia)');
 });
 

@@ -262,7 +262,7 @@ test('integracja: pięć operacji tylko przez bramkę, bez własnych liczników 
   assert.equal((p.match(/valhalla1\.openstreetmap\.de/g) || []).length, 2, 'dwa stałe adresy'); assert.equal((p.match(/gateSend\(ROUTER/g) || []).length, 1); assert.equal((p.match(/gateSend\(TRACE_URL/g) || []).length, 2); assert.equal((p.match(/await requestRoute\(/g) || []).length, 4);
   assert.equal((p.match(/\bROUTER\b/g) || []).length, 2); assert.equal((p.match(/\bTRACE_URL\b/g) || []).length, 3); assert.equal((p.match(/GATE\.send\(/g) || []).length, 1);
   for (const x of ['calls++', 'lastRequestTime', 'MIN_INTERVAL', 'MAX_CALLS']) assert.ok(!p.includes(x), x);
-  assert.deepEqual([...new Set([...p.matchAll(/[^a-zA-Z.]fetch\(([^,)]+)/g)].map((m) => m[1]))].sort(), ["'../staging-app/data/tumba-lida.json'", 'url'], 'pozostałe fetch: API OSM (roadJSON) i lokalna paczka');
+  assert.deepEqual([...new Set([...p.matchAll(/[^a-zA-Z.]fetch\(([^,)]+)/g)].map((m) => m[1]))].sort(), ["'../staging-app/data/tumba-lida.json'"], 'pozostałe fetch: tylko lokalna paczka (Overpass: overpass-gate.js)');
   assert.equal(code.split('env.fetch(').length - 1, 1); assert.equal(code.split("localStorage").length - 1, 4, 'tylko kopia przerwy'); assert.equal(code.split('Storage.setItem(').length - 1, 1); assert.equal((p.match(/probe:true/g) || []).length, 1, 'próba kontrolna tylko w checkServer()'); assert.equal((p.match(/checkServer\(/g) || []).length, 2, 'uruchamiana wyłącznie przyciskiem');
   for (const x of ['steal', 'sessionStorage', 'XMLHttpRequest', 'innerHTML', 'console.']) assert.ok(!code.includes(x), x);
   assert.deepEqual([G.LIMIT, G.WINDOW, G.START_GAP, G.END_GAP, G.QUEUE, ...G.PROBE_AFTER], [6, 900000, 1650, 1000, 30000, HOUR, 2 * HOUR, 4 * HOUR, 8 * HOUR, 24 * HOUR]);
