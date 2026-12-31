@@ -482,6 +482,28 @@ html[data-nt-theme="graphite"] .nt-dialog{border-color:rgba(195,211,200,.90)}
 #planner-sheet[data-account-preview="true"] #advanced-route,
 #planner-sheet[data-account-preview="true"] #route-audit-advanced,
 #planner-sheet[data-account-preview="true"] #road-check-card{display:none!important}
+/* ROADCHECK-01 E1.1 */
+#road-check-list{list-style:none;margin:10px 0 0;padding:0}
+#road-check-list>li{margin:0 0 12px;padding:0;border:0;background:none;overflow-wrap:anywhere}
+#road-check-list h3{margin:0 0 6px;font-size:14.5px;font-weight:600}
+#road-check-list .nt-road-p1>h3{color:#ffc2b3}
+#road-check-list .nt-road-p2>h3{color:#ffdaa0}
+#road-check-list .nt-road-group{margin:0 0 7px;padding:0;border:1px solid var(--edge);border-radius:10px;overflow:hidden}
+#road-check-list .nt-road-p1>.nt-road-group{border-color:#e9b7a9}
+#road-check-list .nt-road-group>summary{position:relative;list-style:none;min-height:44px;padding:9px 38px 9px 11px;box-sizing:border-box;cursor:pointer;font-size:14px;line-height:1.35}
+#road-check-list .nt-road-group>summary::-webkit-details-marker{display:none}
+#road-check-list .nt-road-group>summary small{display:block;font-size:12.5px;font-weight:400;opacity:.9}
+#road-check-list .nt-road-places{list-style:none;margin:0;padding:0 11px 9px}
+#road-check-list .nt-road-places>li{margin:0;padding:8px 0;border-top:1px solid var(--edge);font-size:13.5px}
+#road-check-list .nt-road-places>li>button{margin-top:6px;min-height:44px;width:100%}
+#road-check-list .nt-road-tech{margin-top:6px;padding:0;border:0;font-size:12px}
+#road-check-list .nt-road-tech>summary{position:relative;min-height:32px;padding:7px 26px 7px 0;cursor:pointer}
+#road-check-list .nt-road-tech p{margin:4px 0;font-size:12px}
+#nt-road-preview{position:fixed;z-index:880;top:84px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;box-sizing:border-box;width:max-content;max-width:calc(100% - 24px);padding:8px 8px 8px 14px;border-radius:14px;background:rgba(18,42,29,.86);color:#f5f8ee;border:1.5px solid rgba(231,245,219,.82);box-shadow:0 5px 22px #091e1288;backdrop-filter:blur(9px);font-size:13.5px;line-height:1.3}
+#nt-road-preview[hidden]{display:none}
+#nt-road-preview-text{overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+#nt-road-preview-back{flex:0 0 auto;width:auto;min-height:44px;margin:0;white-space:nowrap}
+@media(max-width:800px){#nt-road-preview{left:12px;transform:none;max-width:calc(100% - 82px);flex-wrap:wrap}#nt-road-preview-back{flex:1 0 auto}} /* bez zasłaniania przycisków mapy */
 #planner-sheet[data-account-preview="true"] #nt-context-files{grid-template-columns:repeat(2,minmax(0,1fr))}
 #planner-sheet[data-account-preview="true"] #nt-context-files #toggle-trip-editor{background:#626e36}
 #planner-sheet[data-account-preview="true"] #nt-context-history{grid-template-columns:1fr}
@@ -632,6 +654,7 @@ body input,body select,body textarea{font-weight:400}
 <p>Obszar testowy: Tumba–Lida · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>. Dostępne także punkty wyprawy i współrzędne.</p>
 </form>
 </div><div class="buttons map-fit-actions" id="nt-context-fit" hidden><button id="fit-trip" type="button" class="secondary">◎ Pokaż całą trasę</button></div><p class="hint">Samochód: niebieska ciągła · Pieszo: zielona przerywana · Szkic: jaśniejsza linia kropkowana.</p></section>
+<div id="nt-road-preview" hidden><span id="nt-road-preview-text" role="status"></span><button type="button" id="nt-road-preview-back" class="secondary">Wróć do wyników</button></div>
 <div id="save-toast" role="status" aria-live="polite" aria-atomic="true" hidden></div>
 <button type="button" id="nt-edit-route-guide" aria-controls="trip-edit-section" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l1-5L16 4l4 4L9 19Z"/></svg><span><small id="nt-edit-route-guide-status">Trasa wyznaczona</small><strong>Edytuj aktualną trasę</strong></span></button>
 <div id="gap-sketch-tools" role="region" aria-label="Ręczny szkic brakującego dojścia" hidden>
@@ -684,7 +707,7 @@ body input,body select,body textarea{font-weight:400}
 <p class="hint">Pokazane odległości są mierzone w linii prostej — nie oznaczają długości istniejącej ścieżki. Ostrzegamy, jeśli przerwa przekracza 50 m. Nawet gdy trasa kończy się blisko punktu, sprawdź dojście w terenie.</p>
 <details id="route-audit-advanced"><summary>Dodatkowe sprawdzenie trasy (test)</summary><div class="buttons"><button type="button" id="test-radius" class="secondary">Sprawdź, czy jest bliższa ścieżka</button></div><p class="hint">To próba ponownego wyszukania trasy przy mniejszym obszarze dopasowania punktów (50 m). Test wymaga włączenia obliczeń online w „O aplikacji”. Nie zmienia zapisanej trasy.</p><p id="radius-test-status" role="status" aria-live="polite" hidden></p></details>
 </div></details>
-<details class="card nt-accordion" id="road-check-card" hidden aria-label="Kontrola klasyfikacji dróg"><summary><span>Kontrola dróg – test OSM</span><small id="road-check-status" role="status" aria-live="polite"></small></summary><div class="nt-accordion-body"><p class="hint">Kontrola informacyjna etapów samochodowych. Nie zmienia przebiegu ani nie potwierdza prawa przejazdu. NVDB, szlabany i STFS nie są jeszcze sprawdzane. Limit: 3 kontrole na 15 minut i 400 różnych dróg w jednej kontroli. Tylko publiczne punkty testowe, nie prywatne adresy.</p><button type="button" id="road-check-run" class="secondary">Sprawdź klasyfikację dróg</button><ol id="road-check-list"></ol></div></details><details class="card nt-accordion" id="advanced-route" hidden><summary><span>Przywróć szkic trasy</span></summary><div class="nt-accordion-body"><p class="hint">Powrót do szkicu usuwa wyznaczone odcinki OSM tylko z bieżącej edycji.</p><button type="button" id="clear-routes" class="secondary">Wróć do szkicu</button></div></details><details class="card nt-accordion" id="save-export-section"><summary><span style="display:flex;align-items:center;gap:8px"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3h13l4 4v14H3V3z"/><path d="M7 3v7h10V3M7 21v-7h10v7"/></svg>Szczegóły eksportu GPX</span></summary><div class="nt-accordion-body"><p id="gpx-export-audit" role="status" class="hint">Eksport nie łączy automatycznie przerw między odcinkami.</p>
+<details class="card nt-accordion" id="road-check-card" hidden aria-label="Kontrola klasyfikacji dróg"><summary><span>Kontrola dróg – test OSM</span><small id="road-check-status" role="status" aria-live="polite"></small></summary><div class="nt-accordion-body"><p class="hint">Kontrola informacyjna etapów samochodowych. Nie zmienia przebiegu ani nie potwierdza prawa przejazdu. NVDB, STFS, szlabany, brody i wymiary pojazdu nie są jeszcze sprawdzane. Limit: 3 kontrole na 15 minut i 400 różnych dróg w jednej kontroli. Tylko publiczne punkty testowe, nie prywatne adresy.</p><button type="button" id="road-check-run" class="secondary">Sprawdź klasyfikację dróg</button><ol id="road-check-list"></ol></div></details><details class="card nt-accordion" id="advanced-route" hidden><summary><span>Przywróć szkic trasy</span></summary><div class="nt-accordion-body"><p class="hint">Powrót do szkicu usuwa wyznaczone odcinki OSM tylko z bieżącej edycji.</p><button type="button" id="clear-routes" class="secondary">Wróć do szkicu</button></div></details><details class="card nt-accordion" id="save-export-section"><summary><span style="display:flex;align-items:center;gap:8px"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3h13l4 4v14H3V3z"/><path d="M7 3v7h10V3M7 21v-7h10v7"/></svg>Szczegóły eksportu GPX</span></summary><div class="nt-accordion-body"><p id="gpx-export-audit" role="status" class="hint">Eksport nie łączy automatycznie przerw między odcinkami.</p>
 <div class="export-actions"><button id="open-my-trips" type="button" class="secondary"><svg class="ui-icon" aria-hidden="true"><use href="#nt-folder"/></svg>Moje trasy</button><div class="export-stack"><button id="export-gpx" type="button" class="secondary"><svg class="ui-icon" aria-hidden="true"><use href="#nt-download"/></svg>Pobierz plik trasy</button><p class="small-note">GPX zawiera tylko wyznaczone odcinki, każdy osobno, oraz punkty wyprawy. Brakujące fragmenty i ręczne szkice nie są śladami.</p></div></div>
  <p id="action-status" role="status" aria-live="polite" aria-atomic="true" hidden></p>
  <a id="gpx-download-fallback" hidden style="color:inherit;text-decoration:underline;overflow-wrap:anywhere" download>Ostatni przygotowany GPX — pobierz ręcznie</a>
@@ -696,7 +719,7 @@ body input,body select,body textarea{font-weight:400}
 <script src="../staging-trips/route-model.js"></script>
 <script src="../staging-trips/routing-core.js?v=20261222-route01"></script>
 <script src="../staging-trips-integrated/integration-model.js?v=20261227-roadref01"></script>
-<script src="../staging-trips-integrated/marker-groups.js"></script><script src="./road-signs.js?v=20261228-roadref02"></script><script src="./road-numbers.js?v=20261228-roadref02"></script><script src="./valhalla-gate.js?v=20261228-limit01b"></script><script src="./overpass-gate.js?v=20261230-roadcheck01"></script><script src="../staging-road-access-audit-20261124/road-access-core.js?v=local-access2"></script><script src="./planner-road-audit.js?v=3"></script><script src="./detour-audit.js?v=1940247e"></script><script src="./nav-core.js?v=20261218-nav01-e2-2-2"></script><script src="./nav-texts.js?v=20261221-nav02a2"></script><script src="./nav-ui.js?v=20261225-nav02c"></script><script src="./nav-motion.js?v=20261225-nav02c"></script><script src="./position-marker.js?v=20261227-nav02f"></script><script src="./nav-orientation.js?v=20261226-nav02e"></script><script src="./nav-marker.js?v=20261225-nav02c"></script><script src="./nav-tiles.js?v=20261225-nav02c1"></script><script src="./map-lead.js?v=20261225-nav02d"></script>
+<script src="../staging-trips-integrated/marker-groups.js"></script><script src="./road-signs.js?v=20261228-roadref02"></script><script src="./road-numbers.js?v=20261228-roadref02"></script><script src="./valhalla-gate.js?v=20261228-limit01b"></script><script src="./overpass-gate.js?v=20261230-roadcheck01"></script><script src="./road-check-rules.js?v=20261231-roadcheck02"></script><script src="./planner-road-audit.js?v=4"></script><script src="./detour-audit.js?v=1940247e"></script><script src="./nav-core.js?v=20261218-nav01-e2-2-2"></script><script src="./nav-texts.js?v=20261221-nav02a2"></script><script src="./nav-ui.js?v=20261225-nav02c"></script><script src="./nav-motion.js?v=20261225-nav02c"></script><script src="./position-marker.js?v=20261227-nav02f"></script><script src="./nav-orientation.js?v=20261226-nav02e"></script><script src="./nav-marker.js?v=20261225-nav02c"></script><script src="./nav-tiles.js?v=20261225-nav02c1"></script><script src="./map-lead.js?v=20261225-nav02d"></script>
 <script>
 'use strict';
 (()=>{
@@ -745,6 +768,8 @@ let spiderOpen=false;
  // ROADCHECK-01 E1: false wyłącza Kontrolę dróg w całości, np. gdy operator serwera zakończy usługę.
  const ROAD_CHECK_ON=true,OVERPASS=window.NordicOverpassGate||null;
  let roadCheckKey=null,roadCheckReport=null,roadCheckOp=null,roadCheckIds=null;
+ // ROADCHECK-01 E1.1: podgląd miejsca z listy na mapie i wynik narysowany na liście. Tylko pamięć strony.
+ let roadPreview=null,roadPreviewLayer=null,roadListShown=null,roadRestore=null;
  let autoAttemptKey=null;
  // ROUTE-01: klucz odcinka → znacznik przebiegu obliczonego w tej sesji. Tylko pamięć strony; część historii Cofnij/Ponów.
  let sessionRouted=Object.create(null);
@@ -847,7 +872,7 @@ function recalculableSegments(all=segments()){
   sessionRouted[s.key]!==R.geometryMark(s.points,s.km)).map(s=>[s.key,s])).values()];
 }
 // UI26-1.1: otwarcie uchwytem prowadzi wprost do „expanded” w aktywnej edycji albo po „Pokaż na mapie”.
-function sheetOpensExpanded(){return routeEditActive()||!!showPointReturnTarget();}
+function sheetOpensExpanded(){return routeEditActive()||!!roadPreview||!!showPointReturnTarget();}
 function nextSheetLevel(level,hasMore,direct=false){
  if(level==='closed')return direct&&hasMore?'expanded':'compact';
  if(level==='compact')return hasMore?'expanded':'closed';
@@ -865,17 +890,19 @@ function syncModeTiles(){
  document.documentElement.style.setProperty('--nt-visible-sheet-height',sheet.getBoundingClientRect().height+'px');
  syncSheetHandle();updateFitVisibility();
 }
-function setDesktopPanel(collapsed){if(!collapsed)window.NTPlannerSearchBridge?.hidePanels?.();const root=el('planner-sheet').parentElement,button=el('nt-desktop-panel-toggle');root.dataset.desktopCollapsed=String(collapsed);button.setAttribute('aria-expanded',String(!collapsed));button.setAttribute('aria-label',collapsed?'Rozwiń panel planera':'Zwiń panel planera');button.title=button.getAttribute('aria-label');updateFitVisibility();}
+function setDesktopPanel(collapsed){if(!collapsed)window.NTPlannerSearchBridge?.hidePanels?.();const root=el('planner-sheet').parentElement,button=el('nt-desktop-panel-toggle');root.dataset.desktopCollapsed=String(collapsed);button.setAttribute('aria-expanded',String(!collapsed));button.setAttribute('aria-label',collapsed?'Rozwiń panel planera':'Zwiń panel planera');button.title=button.getAttribute('aria-label');updateFitVisibility();if(!collapsed)restoreRoadList(endRoadPreview());}
 el('nt-desktop-panel-toggle').addEventListener('click',()=>setDesktopPanel(el('planner-sheet').parentElement.dataset.desktopCollapsed!=='true'));
 function setSheet(level,preserveHeight=false){
  if(level!=='closed')window.NTPlannerSearchBridge?.hidePanels?.();
  if(level!=='closed')showPointReturn=null; // UI26-1.1: każde otwarcie zużywa/unieważnia zapamiętane miejsce
+ const road=level!=='closed'?endRoadPreview():null; // ROADCHECK-01 E1.1: otwarcie panelu kończy podgląd miejsca
  if(level==='expanded'&&window.matchMedia('(min-width:801px)').matches)setDesktopPanel(false);
  const sheet=el('planner-sheet');
  if(!preserveHeight)sheet.style.removeProperty('--nt-sheet-height');
  sheet.dataset.sheet=level;
  syncModeTiles();
  if(!preserveHeight){sheet.scrollTop=0;el('nt-sheet-scroll').scrollTop=0;}
+ if(road)restoreRoadList(road);
 }
 function updatePlannerSections(count,complete,done,choosing,kind,selection){
  el('cancel-pick').hidden=!(count>0&&choosing&&(kind==='stop'||kind==='insert'));
@@ -1906,12 +1933,12 @@ el('test-radius').addEventListener('click',testStrictRadius);
 
 function roadFingerprint(all){return JSON.stringify(all.map(s=>[s.key,s.mode,s.status,s.points]));}
 // ROADCHECK-01 E1: numery dróg i wynik żyją tylko w pamięci strony, dla tej samej trasy, konta i zgody.
-function forgetRoadCheck(){roadCheckIds=null;roadCheckReport=null;}
+function forgetRoadCheck(){endRoadPreview();roadCheckIds=null;roadCheckReport=null;}
 function cancelRoadCheck(){const op=roadCheckOp;roadCheckOp=null;forgetRoadCheck();if(op){op.ctrl.abort();setBusy(false);}renderRoadCheck();}
 function roadCheckLive(op){return roadCheckOp===op&&op.account===accountLibraryId()&&op.epoch===accountEpoch&&op.routeId===currentRouteId&&!accountRouteOwner&&routeConsentInput.checked&&op.key===roadFingerprint(segments());}
 function updateRoadCheckButton(all=segments()){
  const button=el('road-check-run'),v=OVERPASS?.view(),until=!accountRouteOwner&&v?v.blockedUntil:0;
- button.disabled=busy||!all.some(s=>s.mode==='drive'&&s.status==='routed')||!window.NTPlannerRoadAudit||!window.NTRoadAudit||until>Date.now()||!!v?.rejected;
+ button.disabled=busy||!all.some(s=>s.mode==='drive'&&s.status==='routed')||!window.NTPlannerRoadAudit||!window.NordicRoadRules||until>Date.now()||!!v?.rejected;
  button.textContent=v?.rejected?'Wymaga aktualizacji aplikacji':until>Date.now()?'Ponowna kontrola po '+OVERPASS.when(until):'Sprawdź klasyfikację dróg';
 }
 function renderRoadCheck(all=segments()){
@@ -1919,16 +1946,112 @@ function renderRoadCheck(all=segments()){
  el('road-check-card').hidden=!car.length||!ROAD_CHECK_ON;
  const key=accountEpoch+roadFingerprint(all); // także otwarcie innej trasy o tej samej geometrii
  if(roadCheckKey!==key){roadCheckKey=key;forgetRoadCheck();}
+ if(routeReadOnly())endRoadPreview();
  updateRoadCheckButton(all);
- const list=el('road-check-list');list.replaceChildren();
+ const list=el('road-check-list');
+ if(!roadCheckReport||roadListShown!==roadCheckReport){list.replaceChildren();roadListShown=null;}
  if(roadCheckOp){el('road-check-status').textContent=roadCheckOp.text;return;}
  if(!roadCheckReport&&OVERPASS?.view().rejected){el('road-check-status').textContent='Kontrola dróg wymaga aktualizacji aplikacji. Trasa pozostaje bez zmian.';return;}
  if(!roadCheckReport){el('road-check-status').textContent=routed.length?'Nie sprawdzono klasyfikacji. Wyznaczenie trasy nie potwierdza dostępności.':'Brak obliczonych odcinków samochodowych.';return;}
  el('road-check-status').textContent=roadCheckReport.summary;
- for(const row of roadCheckReport.rows){const li=document.createElement('li');li.textContent=row;list.appendChild(li);}
+ if(roadListShown===roadCheckReport)return; // ten sam wynik: rozwinięte grupy i przewinięcie zostają
+ roadListShown=roadCheckReport;drawRoadList(list,roadCheckReport);
 }
+// ---------- ROADCHECK-01 E1.1: lista wyników i podgląd miejsca na mapie ----------
+// Nazwy i warunki pochodzą z OSM: wyłącznie textContent.
+function drawRoadList(list,{rows,data}){
+ const N=window.NordicRoadRules,add=(parent,tag,text='',cls='')=>{const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;parent.appendChild(n);return n;};
+ for(const row of rows)add(list,'li',row);
+ if(!data)return;
+ for(const priority of [1,2,3,4]){
+  const groups=data.groups.filter(g=>g.priority===priority);if(!groups.length)continue;
+  const section=add(list,'li','','nt-road-p'+priority);add(section,'h3',N.PRIORITY[priority]);
+  for(const g of groups){
+   const box=add(section,'details','','nt-road-group');box.open=priority===1; // zakazy i jazda pod prąd zawsze rozwinięte na starcie
+   const head=add(box,'summary',g.road+': '+g.text);
+   add(head,'small','Etap '+g.stage+' · '+N.places(g.places.length)+' · '+N.distance(g.places.reduce((n,p)=>n+p.length,0)));
+   const places=add(box,'ul','','nt-road-places');
+   for(const p of g.places){
+    const li=add(places,'li',N.distance(p.start)+' od początku etapu · odcinek '+N.distance(p.length)),show=add(li,'button','Pokaż na mapie','secondary nt-road-show');
+    show.type='button';show.disabled=document.documentElement.dataset.ntNav==='on';show.setAttribute('aria-label','Pokaż na mapie: '+g.road+', '+N.distance(p.start)+' od początku etapu '+g.stage);
+    show.addEventListener('click',()=>showRoadPlace(g,p,show));
+    const tech=add(li,'details','','nt-road-tech');add(tech,'summary','Dane techniczne');
+    for(const w of p.ways)add(tech,'p','OSM '+w.id+' · zgodnie z rysunkiem drogi: '+(w.forward===null?'nieznane':w.forward?'tak':'nie')+' · otwarty kierunek: '+(w.traversability||'nieznany')+(w.tags.length?' · '+w.tags.join(', '):''));
+   }
+  }
+ }
+ for(const c of data.clear)add(list,'li','Etap '+c.stage+': nie wykryto ograniczeń w danych OSM ('+N.roads(c.ways)+'). Dostępność niezweryfikowana.');
+ if(data.onewayOk)add(list,'li','Jednokierunkowe, zgodnie z trasą: '+N.roads(data.onewayOk)+'.');
+ if(data.causes.length){
+  const box=add(add(list,'li'),'details','','nt-road-group');add(box,'summary','Liczba dróg według przyczyny');const ul=add(box,'ul','','nt-road-places');
+  for(const c of data.causes)add(ul,'li',c.label+': '+c.roads);
+  add(ul,'li','Jedna droga może mieć kilka przyczyn. Droga oznacza tu jeden fragment w danych OSM, więc ta sama szosa bywa liczona wiele razy.');
+ }
+}
+function syncRoadShow(){const off=document.documentElement.dataset.ntNav==='on';for(const b of el('road-check-list').querySelectorAll('.nt-road-show'))b.disabled=off;}
+// Panel chowa się tak jak przy „Pokaż na mapie” z listy punktów (UI26-1). Trasa i zapis pozostają bez zmian: rysowana jest osobna warstwa z kopii punktów.
+function showRoadPlace(group,place,button){
+ if(!map||busy||activeGapDraft||document.documentElement.dataset.ntNav==='on'||routeReadOnly()||!roadCheckReport)return;
+ const s=segments().find(x=>x.key===place.key&&x.mode==='drive'&&x.status==='routed');
+ if(!s||!s.points[place.to])return;
+ if(picking)pick(false);
+ const scroll=el('nt-sheet-scroll').scrollTop,outer=el('planner-sheet').scrollTop;
+ endRoadPreview();showPointReturn=null;map.closePopup();
+ const p={report:roadCheckReport,points:s.points.slice(place.from,place.to+1).map(q=>[q.lat,q.lon]),text:group.road+': '+group.text,scroll,outer,button,token:0};
+ if(window.matchMedia('(max-width:800px)').matches)setSheet('closed');else setDesktopPanel(true);
+ resumeRoadPreview(p);
+ p.token=++showPointToken;armShowPointCancel(p.token);
+ requestAnimationFrame(()=>requestAnimationFrame(()=>fitRoadPreview(p)));
+}
+function resumeRoadPreview(p){
+ if(!map||!p||p.report!==roadCheckReport||document.documentElement.dataset.ntNav==='on'||routeReadOnly())return;
+ roadRestore?.cancel();roadPreview=p;
+ if(!map.getPane('ntRoadPreviewPane')){const pane=map.createPane('ntRoadPreviewPane');pane.style.zIndex='430';pane.style.pointerEvents='none';} // nad trasą, pod tabliczkami i punktami
+ roadPreviewLayer?.remove();
+ roadPreviewLayer=L.layerGroup([L.polyline(p.points,{pane:'ntRoadPreviewPane',color:'#ffffff',weight:13,opacity:.95,interactive:false}),L.polyline(p.points,{pane:'ntRoadPreviewPane',color:'#d9480f',weight:7,opacity:1,interactive:false})]).addTo(map);
+ el('nt-road-preview-text').textContent=p.text;el('nt-road-preview').hidden=false;
+ syncSheetHandle();
+}
+function fitRoadPreview(p){
+ if(roadPreview!==p||showPointToken!==p.token)return;
+ if(showPointCancel)showPointCancel();
+ const a=uncoveredMapRect(),size=map.getSize(),bar=el('nt-road-preview');bar.style.top=a.mapRect.top+a.top+8+'px';
+ let top=bar.getBoundingClientRect().bottom-a.mapRect.top+8;if(a.bottom-top<120)top=a.top;
+ map.fitBounds(L.latLngBounds(p.points),{paddingTopLeft:[a.left+24,top+16],paddingBottomRight:[size.x-a.right+64,size.y-a.bottom+16],maxZoom:16,animate:false});
+}
+// Kończy podgląd i zwraca jego stan. Bez podglądu nic nie robi.
+function endRoadPreview(){
+ const p=roadPreview;if(!p)return null;
+ roadPreview=null;roadPreviewLayer?.remove();roadPreviewLayer=null;el('nt-road-preview').hidden=true;
+ if(showPointToken===p.token){showPointToken++;if(showPointCancel)showPointCancel();}
+ syncSheetHandle();return p;
+}
+// Powrót: ta sama pozycja listy. Grupy nie są przerysowywane, więc pozostają rozwinięte jak przed podglądem. Dotknięcie panelu ma pierwszeństwo (UI26-1.1).
+function restoreRoadList(p){
+ if(!p||p.report!==roadCheckReport)return;
+ const token=++sheetRestoreToken,box=el('nt-sheet-scroll'),sheet=el('planner-sheet'),events=['pointerdown','touchstart','wheel','keydown'];
+ el('road-check-card').open=true;
+ const done=()=>{for(const e of events)box.removeEventListener(e,cancel,true);if(roadRestore===self)roadRestore=null;};
+ const cancel=()=>{if(sheetRestoreToken===token)sheetRestoreToken++;done();};
+ const apply=final=>{
+  if(sheetRestoreToken!==token||sheet.dataset.sheet==='closed'&&window.matchMedia('(max-width:800px)').matches){done();return;}
+  if(p.report!==roadCheckReport){cancel();return;}
+  sheet.scrollTop=p.outer;box.scrollTop=p.scroll;
+  if(!final)return;
+  done();
+  if(p.button.isConnected){
+   const b=box.getBoundingClientRect(),c=p.button.getBoundingClientRect();
+   if(c.bottom>b.bottom)box.scrollTop+=Math.min(c.bottom-b.bottom+8,c.top-b.top-8); // panel niższy niż przed podglądem
+   p.button.focus({preventScroll:true});
+  }
+ };
+ const self={apply,cancel};roadRestore=self;
+ for(const e of events)box.addEventListener(e,cancel,{capture:true,passive:true});
+ requestAnimationFrame(()=>requestAnimationFrame(()=>apply(!sheet.dataset.dragging)));
+}
+el('nt-road-preview-back').addEventListener('click',()=>{if(window.matchMedia('(max-width:800px)').matches)setSheet('expanded');else setDesktopPanel(false);});
 const ROAD_NOTE='Klasyfikacja OSM nie potwierdza prawa przejazdu ani dostępności. Trasa pozostaje bez zmian.';
-function roadCheckResult(summary,rows=[]){roadCheckReport={summary,rows};renderRoadCheck();}
+function roadCheckResult(summary,rows=[],data=null){endRoadPreview();roadCheckReport={summary,rows,data};renderRoadCheck();}
 const roadCheckNone=reason=>roadCheckResult('Wynik niedostępny. '+reason+' Drogi pozostają niesprawdzone. '+ROAD_NOTE);
 function roadCheckQuestion(calls,left,probe){
  return (probe?'Nie wiadomo, czy serwer danych o drogach zakończył przerwę. Sprawdzić mimo to?':'Sprawdzić klasyfikację dróg na trasie?')+
@@ -1951,7 +2074,7 @@ async function runRoadCheck(){
  const live=()=>roadCheckLive(op),check=()=>live()?'':'Przerwano.',show=text=>{if(roadCheckOp===op){op.text=text;el('road-check-status').textContent=text;}};
  // Koniec operacji. Po zmianie trasy, konta lub zgody wynik jest porzucany razem z numerami dróg.
  const finish=(result,...args)=>{if(roadCheckOp!==op)return;if(!live()){cancelRoadCheck();return;}roadCheckOp=null;setBusy(false);if(result)result(...args);else renderRoadCheck();};
- roadCheckReport=null;setBusy(true);renderRoadCheck();
+ endRoadPreview();roadCheckReport=null;setBusy(true);renderRoadCheck();
  try{
   // Najpierw obie bramki. Zablokowany Overpass nie może kosztować ani jednego zapytania do Valhalli.
   let probe=false;
@@ -1969,27 +2092,22 @@ async function runRoadCheck(){
    if(stopped){rows.push(label(s)+': niesprawdzony. '+stopped);continue;}
    show('Ustalanie dróg: '+label(s).toLowerCase()+'…');
    try{
-    const trace=JSON.parse(await gateSend(TRACE_URL,{encoded_polyline:A.encode(s.points,R),costing:R.profile('drive'),shape_match:'edge_walk',filters:{action:'include',attributes:['shape','edge.way_id','edge.begin_shape_index','edge.end_shape_index']}},{timeout:25000,signal:op.ctrl.signal,check,onQueue:own=>show(queueText(own)),onSend:()=>show('Ustalanie dróg: '+label(s).toLowerCase()+'…')}));
+    const trace=JSON.parse(await gateSend(TRACE_URL,{encoded_polyline:A.encode(s.points,R),costing:R.profile('drive'),shape_match:'edge_walk',filters:{action:'include',attributes:['shape','edge.way_id','edge.begin_shape_index','edge.end_shape_index','edge.forward','edge.traversability']}},{timeout:25000,signal:op.ctrl.signal,check,onQueue:own=>show(queueText(own)),onSend:()=>show('Ustalanie dróg: '+label(s).toLowerCase()+'…')}));
     if(!live()){finish();return;}
-    known.set(s.key,A.traceIds(trace,s.points,R));
+    known.set(s.key,A.traceEdges(trace,s.points,R));
    }catch(e){if(!live()){finish();return;}const why=routeErrorText(e);rows.push(label(s)+': niesprawdzony. '+why);if(e.stop)stopped=why;}
   }
-  const traced=routed.filter(s=>known.has(s.key)),ids=A.unique(traced.map(s=>known.get(s.key)));
+  const traced=routed.filter(s=>known.has(s.key)),ids=A.unique(traced.map(s=>known.get(s.key).map(e=>e.id)));
   if(!ids.length){finish(roadCheckNone,'Nie udało się ustalić dróg na trasie. '+(stopped||''));return;}
   if(ids.length>OVERPASS.MAX_WAYS){finish(roadCheckNone,'Trasa ma '+ids.length+' różnych dróg. Limit jednej kontroli to '+OVERPASS.MAX_WAYS+'. Nie wysłano zapytania o drogi, także częściowego. Sprawdź krótszą trasę.');return;}
   show('Sprawdzanie dróg: '+ids.length+'…');
   const data=await OVERPASS.send({ids,verify:text=>A.parseWays(text,ids),check,signal:op.ctrl.signal,probe});
   if(!live()){finish();return;}
-  const status=new Map(A.evaluate(ids,data,window.NTRoadAudit).map(r=>[r.id,r])),count=x=>[...status.values()].filter(r=>r.status===x).length,missing=count('missing');
-  for(const s of traced){
-   const list=known.get(s.key).map(id=>status.get(id)),odd=list.filter(r=>r.status!=='candidate');
-   for(const r of odd)rows.push(label(s)+' · OSM '+r.id+': '+(r.status==='exclude'?'Wykluczenie wg klasyfikacji':r.status==='review'?'Wymaga weryfikacji':'Droga niesprawdzona')+'. '+r.reason);
-   if(!odd.length)rows.push(label(s)+': nie wykryto wykluczeń w klasach OSM ('+list.length+' dróg). Dostępność niezweryfikowana.');
-  }
-  const checked=ids.length-missing,full=!missing&&traced.length===car.length;
-  if(!checked){finish(roadCheckNone,'W odpowiedzi brakuje danych o drogach na tej trasie.');return;}
-  finish(roadCheckResult,(full?'Wynik pełny. ':'Wynik częściowy. Pozostałe drogi są niesprawdzone. ')+'Sprawdzono '+checked+' z '+ids.length+' ustalonych dróg, etapy samochodowe: '+traced.length+' z '+car.length+'. Wykluczenia: '+count('exclude')+', do weryfikacji: '+count('review')+'. '+
-   (data.date?'Dane OSM z '+data.date+'. ':'Data danych OSM nieznana. ')+ROAD_NOTE,rows);
+  const N=window.NordicRoadRules,found=N.report(traced.map(s=>({stage:all.indexOf(s)+1,key:s.key,points:s.points,edges:known.get(s.key)})),data.elements,window.NordicRoadSigns?.roadRef);
+  const full=!found.missing&&traced.length===car.length;
+  if(!found.checked){finish(roadCheckNone,'W odpowiedzi brakuje danych o drogach na tej trasie.');return;}
+  finish(roadCheckResult,(full?'Wynik pełny. ':'Wynik częściowy. Pozostałe drogi są niesprawdzone. ')+'Sprawdzono '+found.checked+' z '+found.total+' ustalonych dróg, etapy samochodowe: '+traced.length+' z '+car.length+'. '+N.summary(found,full)+' '+
+   (data.date?'Dane OSM z '+data.date+'. ':'Data danych OSM nieznana. ')+ROAD_NOTE,rows,found);
  }catch(e){finish(roadCheckNone,e?.name==='NTOverpassError'?e.message:'Nie udało się sprawdzić dróg.');}
 }
 el('road-check-run').addEventListener('click',()=>{void runRoadCheck();});
@@ -3324,7 +3442,7 @@ function releaseSheetLevel(height,collapsedHeight){
  if(typeof ResizeObserver!=='undefined')new ResizeObserver(syncModeTiles).observe(sheet);
  window.addEventListener('resize',syncModeTiles);
  syncModeTiles();
- let gestureCtx=null,pointerId=null,beginY=0,beginHeight=0,beginLevel='closed',beginCap='',minHeight=0,maxHeight=0,currentHeight=0,dragged=false,suppressClick=false;
+ let gestureCtx=null,gestureRoad=null,pointerId=null,beginY=0,beginHeight=0,beginLevel='closed',beginCap='',minHeight=0,maxHeight=0,currentHeight=0,dragged=false,suppressClick=false;
  handle.addEventListener('pointerdown',event=>{
   if(event.button!==0||pointerId!==null)return;
   pointerId=event.pointerId;beginY=event.clientY;beginLevel=sheet.dataset.sheet;
@@ -3347,6 +3465,7 @@ function releaseSheetLevel(height,collapsedHeight){
    sheet.style.setProperty('--nt-sheet-height',Math.max(minHeight,beginHeight)+'px');
    const ret=beginLevel==='closed'?showPointReturnTarget():null;
    gestureCtx=ret?{ret,open:el('point-list-section').open,edit:routeEditActive(),restore:null}:null;
+   gestureRoad=beginLevel==='closed'?roadPreview:null;
    setSheet('expanded',true);
    if(gestureCtx)gestureCtx.restore=restoreShowPointReturn(ret);
   }
@@ -3378,6 +3497,12 @@ function releaseSheetLevel(height,collapsedHeight){
    if(sheet.dataset.sheet==='closed')abandonGestureReturn(ctx);
    else requestAnimationFrame(()=>ctx.restore.apply(true));
   }
+  // ROADCHECK-01 E1.1: niedokończone otwieranie wraca do podglądu; po otwarciu wraca miejsce na liście.
+  const road=wasDragged?gestureRoad:null;gestureRoad=null;
+  if(road){
+   if(sheet.dataset.sheet==='closed')resumeRoadPreview(road);
+   else requestAnimationFrame(()=>roadRestore?.apply(true));
+  }
   if(handle.hasPointerCapture(event.pointerId))handle.releasePointerCapture(event.pointerId);
  }
  handle.addEventListener('pointerup',finishGesture);
@@ -3388,7 +3513,7 @@ function releaseSheetLevel(height,collapsedHeight){
   if(suppressClick&&event.detail!==0){suppressClick=false;return;}
   suppressClick=false;
   const level=sheet.dataset.sheet,ret=level==='closed'?showPointReturnTarget():null;
-  setSheet(nextSheetLevel(level,sheetHasMore(),level==='closed'&&(routeEditActive()||!!ret)));
+  setSheet(nextSheetLevel(level,sheetHasMore(),level==='closed'&&(routeEditActive()||!!ret||!!roadPreview)));
   if(ret&&sheet.dataset.sheet==='expanded')restoreShowPointReturn(ret);
  });
 })();
@@ -4304,10 +4429,10 @@ function navPosition(p){
  navLoopStart();
 }
 function enterNavMode(){
- cancelMapTap();closeOsmDetail();closeOsmSpiderfy();map.closePopup();
+ cancelMapTap();closeOsmDetail();closeOsmSpiderfy();map.closePopup();endRoadPreview();
  window.NTPlannerSearchBridge?.hidePanels?.();
  el('save-toast').hidden=true;
- document.documentElement.dataset.ntNav='on';
+ document.documentElement.dataset.ntNav='on';syncRoadShow();
  NAV.maxZoom=map.getMaxZoom();
  // Limit zoomu tylko w trybie nawigacji (przywracany przy zakończeniu). Zejście z wyższego zoomu bez animacji,
  // aby zdarzenie zoomstart było synchroniczne i oznaczone jako programowe (nie stan D).
@@ -4341,7 +4466,7 @@ function exitNavMode(){
  if(NAV.maxZoom!==null){map.setMaxZoom(NAV.maxZoom);NAV.maxZoom=null;}
  if(NAV.bounce!==undefined&&NAV.bounce!==null){map.options.bounceAtZoomLimits=NAV.bounce;NAV.bounce=null;}
  NAV.panel.hide();
- delete document.documentElement.dataset.ntNav;
+ delete document.documentElement.dataset.ntNav;syncRoadShow();
  document.documentElement.style.removeProperty('--nt-nav-dock-h');
  map.invalidateSize({pan:false,animate:false});
 }
