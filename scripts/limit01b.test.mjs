@@ -42,5 +42,5 @@ test('kontakt operatora: zatwierdzony adres, klikalny, raz w każdym widoku; ża
 });
 test('kopie docs/ identyczne; odświeżone adresy plików', () => {
   for (const f of ['index.html', 'planner.html', 'valhalla-gate.js']) assert.equal(read('docs/' + APP + f), read(APP + f), f);
-  assert.ok(index.includes('v=20261231-roadcheck02"')); assert.ok(planner.includes('valhalla-gate.js?v=20261228-limit01b"'));
+  assert.ok(index.includes('v=20261231-roadcheck03"')); assert.ok(planner.includes('valhalla-gate.js?v=20261228-limit01b"'));
 });

@@ -50,9 +50,9 @@ test('potwierdzony kierunek usuwa tylko ostrzeżenie o jednokierunkowości; zaka
   for (const [t, c] of extra) { assert.deepEqual(codes({ ...t, oneway: 'yes' }, FF), [c]); assert.deepEqual(codes({ ...t, oneway: 'yes' }, BF).sort(), [c, 'against'].sort()); assert.deepEqual(codes({ ...t, oneway: 'yes' }, NONE).sort(), [c, 'direction_unknown'].sort()); }
   assert.deepEqual(codes({ highway: 'track', access: 'private', oneway: 'yes', smoothness: 'impassable', '4wd_only': 'yes', seasonal: 'winter' }, BF), ['forbidden', 'against', 'impassable', 'fourwd', 'seasonal', 'track']);
 });
-test('C. nieprzejezdna i 4×4: ograniczenia techniczne, nie zakazy; inne wartości i E1.2 bez zmian', () => {
+test('C. nieprzejezdna i 4×4: ograniczenia techniczne, nie zakazy; inne wartości bez zmian; wymiary i bród: kontrakt E1.2', () => {
   for (const [t, c] of [[{ smoothness: 'impassable' }, 'impassable'], [{ '4wd_only': 'yes' }, 'fourwd']]) { const [r] = N.assess(road(t), F2).reasons; assert.deepEqual([r.code, r.kind, r.priority], [c, 'technical', 2]); assert.doesNotMatch(r.text, /[Zz]akaz|Twój|Twoje/); }
-  assert.deepEqual(codes({ smoothness: 'very_bad', '4wd_only': 'no' }), []); assert.deepEqual(codes({ maxheight: '2', maxwidth: '1.8', maxweight: '2', ford: 'yes' }), [], 'wymiary i brody: E1.2');
+  assert.deepEqual(codes({ smoothness: 'very_bad', '4wd_only': 'no' }), []); assert.deepEqual(codes({ maxheight: '2', maxwidth: '1.8', maxweight: '2', ford: 'yes' }), ['ford', 'height', 'width', 'weight'], 'od E1.2 ostrzegają');
 });
 test('E1: stare powody nadal działają: ścieżka, droga gruntowa, klasa, brak danych', () => {
   assert.deepEqual(codes({ highway: 'footway', motor_vehicle: 'yes' }), ['path_conflict']); assert.deepEqual(codes({ highway: 'footway', access: 'yes' }), ['path']); assert.deepEqual(codes({ highway: 'track', access: 'yes' }), ['track']); assert.deepEqual(codes({ highway: 'track', motor_vehicle: 'yes' }), []); assert.deepEqual(codes({ footway: 'sidewalk' }), ['path']); assert.deepEqual(codes({ highway: 'constructor' }), ['class_unknown']);
@@ -105,7 +105,7 @@ test('ta sama droga przejechana w obu kierunkach: dwa osobne wyniki; potwierdzon
 test('długa trasa E4 (dane sztuczne): 102 jednokierunkowe drogi → bez danych 1 miejsce i 102 drogi w szczegółach, z danymi 1 wiersz informacyjny', () => {
   const t = Object.fromEntries(Array.from({ length: 156 }, (_, i) => [i + 1, i < 102 ? { highway: 'motorway', oneway: 'yes', ref: 'E 4' } : { highway: 'primary', ref: '226' }])), ids = Object.keys(t).map(Number);
   let r = rep([stage(ids.map((i) => [i, NONE]))], t); assert.deepEqual([r.total, r.attention, r.places, r.groups.length, r.groups[0].priority, r.groups[0].places[0].ways.length], [156, 102, 1, 1, 3, 102]);
-  r = rep([stage(ids.map((i) => [i, i <= 102 ? FF : F2]))], t); assert.deepEqual([r.attention, r.onewayOk, r.groups.length, r.clear], [0, 102, 0, [{ stage: 1, ways: 156 }]]); assert.equal(N.summary(r, true), 'Nie wykryto ograniczeń w danych OSM.');
+  r = rep([stage(ids.map((i) => [i, i <= 102 ? FF : F2]))], t); assert.deepEqual([r.attention, r.onewayOk, r.groups.length, r.clear], [0, 102, 0, [{ stage: 1, ways: 156 }]]); assert.equal(N.summary(r, true), 'Nie wykryto ograniczeń w sprawdzanych oznaczeniach dróg OSM.');
 });
 test('grupowanie nie gubi ostrzeżeń: 2000 losowych tras, każdy powód każdego fragmentu jest w dokładnie jednym miejscu', () => {
   let seed = 7; const rnd = (n) => { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.floor(seed / 65536) % n; }, X = [{ highway: 'primary' }, ...Object.values(T), { highway: 'track', access: 'private', oneway: 'yes' }, null, { highway: 'service', 'access:conditional': 'no @ x', '4wd_only': 'yes' }], E = [NONE, FF, BF, F2];
