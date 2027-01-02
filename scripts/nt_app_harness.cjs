@@ -17,6 +17,8 @@ catch (_) {
 const ROOT = path.join(__dirname, '..');
 const APP = '/staging-account-edit-preview-20261204/index.html';
 const ORIGIN = 'https://nordic.test';
+// REG-01: NT_TERMS=1 uruchamia te same testy z włączoną bramką regulaminu i kontami, które już go zaakceptowały.
+const TERMS = process.env.NT_TERMS === '1', CONFIG = 'registration:false,termsRequired:false';
 
 function leafletDir() {
   const tries = [];
@@ -68,6 +70,8 @@ const FAKE_SUPABASE = `(function(){
   return p;
  }
  async function run(st){
+  if(st.table==='terms_acceptances'&&st.op==='select')return {data:[{user_id:st.f.user_id,version:'1.0'}],error:null};
+  if(st.table==='terms_current'&&st.op==='select')return {data:{version:'1.0',lang:'pl',url:'regulamin-1.0-pl.html'},error:null};
   if(st.table==='saved_routes'&&st.op==='select'&&st.f.route_id!==undefined){
    // getVersioned(): jedna trasa z revision (etap 4c).
    const owner=st.f.user_id,id=st.f.route_id;S.getCalls.push(owner+'|'+id);
@@ -146,6 +150,10 @@ function createHarness(browser) {
         const file = path.normalize(path.join(ROOT, decodeURIComponent(url.pathname)));
         if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) return route.fulfill({ status: 404, body: '' });
         if (plannerHold && url.pathname.endsWith('/planner.html')) await plannerHold.promise;
+        if (TERMS && url.pathname === APP) {
+          const html = fs.readFileSync(file, 'utf8'); if (html.split(CONFIG).length !== 2) throw Error('REG-01: brak przełączników w index.html');
+          return route.fulfill({ status: 200, contentType: TYPES['.html'], body: html.replace(CONFIG, 'registration:true,termsRequired:true') });
+        }
         return route.fulfill({ status: 200, contentType: TYPES[path.extname(file)] || 'application/octet-stream', body: fs.readFileSync(file) });
       }
       if (url.hostname === 'cdn.jsdelivr.net') {
@@ -200,9 +208,21 @@ function createHarness(browser) {
     await page.evaluate((u) => window.__ntFake.signIn(u), user);
     await page.waitForFunction((id) => window.NTPrivateRouteLibrary.account() === id, user.id);
   };
-  const switchDirect = async (page, user) => {
+  // Zmiana konta bez wylogowania. Z bramką regulaminu (NT_TERMS=1) planer poprzedniego konta musi się zamknąć i wyładować.
+  // Jeśli był otwarty, otwieramy czysty planer nowego konta, żeby dalsze kontrole nadal wykrywały spóźnione skutki poprzedniej sesji.
+  // reopen: false = test sam otwiera planer (np. gdy jego ładowanie jest wstrzymane).
+  const reopenPlanner = async (page) => {
+    await page.evaluate(() => { if (!window.NTPlannerLibraryEntry.plan()) throw Error('planer nie otworzył się dla nowego konta'); });
+    await plannerReady(page); await page.waitForTimeout(300);
+  };
+  const plannerOpen = (page) => page.evaluate(() => !document.getElementById('nt-integrated-route-overlay').hidden);
+  const switchDirect = async (page, user, { reopen = true } = {}) => {
+    const open = TERMS && await plannerOpen(page);
     await page.evaluate((u) => window.__ntFake.switchDirect(u), user);
     await page.waitForFunction((id) => window.NTPrivateRouteLibrary.account() === id, user.id);
+    if (!TERMS) return;
+    if (await page.evaluate(() => !document.getElementById('nt-integrated-route-overlay').hidden || /planner\.html/.test(document.getElementById('nt-integrated-route-iframe').src))) throw Error('REG-01: planer poprzedniego konta nie został zamknięty i wyładowany');
+    if (open && reopen) await reopenPlanner(page);
   };
   const reveal = (page) => page.evaluate(() => {
     document.getElementById('nt-library-details').open = true;
@@ -243,7 +263,7 @@ function createHarness(browser) {
       tx.oncomplete = () => { db.close(); if (c) { const b = new BroadcastChannel('nt-valhalla-v1'); b.postMessage(0); setTimeout(() => { b.close(); resolve(out); }, 150); } else resolve(out); }; tx.onerror = () => reject(tx.error); };
   }), change || null);
   const endPause = async (page) => { for (let i = 0; i < 60 && (await gate(page))?.open; i++) await new Promise((r) => setTimeout(r, 50)); /* błąd połączenia zapisuje się po ok. 1 s */ await page.evaluate(() => localStorage.removeItem('nt-valhalla-gate-pause-v1')); return gate(page, { pauseUntil: 0, pauseCause: '' }); };
-  return { newApp, gate, endPause, signIn, switchDirect, reveal, openPanel, names, layerOpen, settle, background, errors, foreign,
+  return { newApp, gate, endPause, signIn, switchDirect, reopenPlanner, TERMS, reveal, openPanel, names, layerOpen, settle, background, errors, foreign,
     plannerFrame, plannerState, plannerReady,
     setPlannerHold(v) { plannerHold = v; } };
 }

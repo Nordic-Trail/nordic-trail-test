@@ -1,0 +1,9 @@
+-- REG-01. 3 z 3: publikacja ZATWIERDZONEJ wersji regulaminu. Szablon: nie zadziała, dopóki nie podstawisz wartości.
+-- sha256: skrót pliku regulamin-<wersja>-<język>.html dokładnie w opublikowanej postaci.
+-- Kolejny język tej samej wersji: dodać następny wiersz do terms_versions. terms_release zmienia się raz dla wszystkich języków.
+begin;
+insert into public.terms_versions (version, lang, url, sha256)
+values ('<WERSJA>', 'pl', 'regulamin-<WERSJA>-pl.html', '<SHA256>');
+insert into public.terms_release (version) values ('<WERSJA>')
+  on conflict (only_row) do update set version = excluded.version;
+commit;

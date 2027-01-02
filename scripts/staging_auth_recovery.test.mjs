@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import test from 'node:test';
+import {createRequire} from 'node:module';
+const passwordRules=createRequire(import.meta.url)('../staging-account-edit-preview-20261204/password-rules.js');
 
 const root='staging-account-edit-preview-20261204';
 const login=fs.readFileSync(root+'/index.html','utf8');
@@ -28,7 +30,7 @@ function mock(hash){
  const el=id=>{if(!els.has(id))els.set(id,{value:'',type:'password',hidden:id==='recovery',textContent:'',disabled:false,events:{},setAttribute(){},addEventListener(n,f){this.events[n]=f;}});return els.get(id);};
  let event,timeout,updated=0,signedOut=0,cleared=0,options;
  const auth={onAuthStateChange(f){event=f;},async updateUser(){updated++;return {error:null};},async signOut(o){assert.equal(o.scope,'local');signedOut++;}};
- const context={document:{getElementById:el},window:{supabase:{createClient(_u,_k,o){options=o;return {auth};}},addEventListener(){}},location:{hash,pathname:'/recovery.html'},history:{replaceState(){cleared++;}},URLSearchParams,setTimeout(f){timeout=f;return 1;},clearTimeout(){timeout=null;}};
+ const context={document:{getElementById:el},window:{NTPasswordRules:passwordRules,supabase:{createClient(_u,_k,o){options=o;return {auth};}},addEventListener(){}},location:{hash,pathname:'/recovery.html'},history:{replaceState(){cleared++;}},URLSearchParams,setTimeout(f){timeout=f;return 1;},clearTimeout(){timeout=null;}};
  vm.runInNewContext(scripts(recovery).at(-1),context);
  return {el,fire:(type,session)=>event?.(type,session),expire:()=>timeout?.(),get updated(){return updated;},get signedOut(){return signedOut;},get cleared(){return cleared;},get options(){return options;}};
 }
@@ -58,13 +60,15 @@ test('password mismatch rejected; matching password updates once and signs out r
  assert.equal(m.el('new-password').value,'');
 });
 
-test('registration preview cannot submit data or create an account',()=>{
+// REG-01: rejestracja istnieje w kodzie, ale działa wyłącznie przy obu przełącznikach. Pełny przebieg: reg01_registration.test.mjs.
+test('registration is switched off by default and the form stays a preview until both switches are on',()=>{
  const form=login.match(/<form id="nt-register-form"[^>]*>[\s\S]*?<\/form>/)?.[0];
  assert.ok(form);
  assert.match(form,/<button[^>]*id="nt-register-submit"[^>]*disabled/);
- assert.match(form,/<input[^>]*id="nt-register-terms"[^>]*disabled/);
- assert.match(login,/el\('nt-register-form'\)\.addEventListener\('submit',event=>event\.preventDefault\(\)\)/);
- assert.doesNotMatch(login,/\.auth\.signUp\s*\(/);
+ assert.doesNotMatch(form,/type="checkbox"/,'regulamin: po pierwszym logowaniu, nie w formularzu');
+ assert.match(login,/REGISTRATION_OPEN=TERMS_REQUIRED&&window\.NTAccountConfig\?\.registration===true/);
+ assert.match(login,/if\(!REGISTRATION_OPEN\|\|[^\n]*\)return;[\s\S]{0,900}?\.auth\.signUp\(/);
+ assert.equal(login.split('.auth.signUp(').length,2);
 });
 test('routing preference remains separate from registration',()=>{
  const form=login.match(/<form id="nt-register-form"[^>]*>[\s\S]*?<\/form>/)?.[0];
@@ -77,7 +81,8 @@ test('routing preference remains separate from registration',()=>{
 });
 test('registration preview clears credentials and leaves ordinary login available',()=>{
  const block=login.slice(login.indexOf('  function clearRegistrationPreview(){'),login.indexOf('  function setActiveUser(user){'));
- assert.match(block,/\['nt-register-email','nt-register-password','nt-register-repeat'\]\)el\(id\)\.value=''/);
+ assert.match(block,/el\('nt-register-email'\)\.value=''/);
+ assert.match(block,/el\('password'\)\.value=''/);
  assert.match(block,/show\('login-form',!visible\)/);
  assert.match(block,/show\('nt-register-form',visible\)/);
  assert.match(login,/el\('nt-account-dialog'\)\.addEventListener\('close',resetLoginDisplay\)/);

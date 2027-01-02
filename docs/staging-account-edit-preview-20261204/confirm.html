@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="pl" data-nt-ui="recovery">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; connect-src https://bairmdubhnodwplioxld.supabase.co; base-uri 'none'; object-src 'none'; form-action 'none'; frame-src 'none'">
+<title>Ustaw hasło – NORDIC TRAIL STAGING</title>
+<style>
+:root{color-scheme:light;font:16px system-ui,sans-serif;background:#ecefeb;color:#263029}body{margin:0;padding:24px 16px}main{max-width:440px;margin:6vh auto;background:white;border:1px solid #d5dad5;border-radius:16px;padding:24px;box-sizing:border-box}h1{font-size:23px;margin-top:8px}label{display:block;font-weight:600;margin:16px 0 6px}input,button{box-sizing:border-box;width:100%;font:inherit;padding:12px;border:1px solid #8a948a;border-radius:8px}button{background:#526353;color:white;min-height:44px;margin-top:16px}button.secondary{background:white;color:#344d3a}button:disabled{opacity:.55}a{color:#344d3a}p{line-height:1.5} [hidden]{display:none!important}
+</style>
+<link rel="stylesheet" href="../library-b4.3/nt-ui-surfaces.css?v=ui24-1">
+</head>
+<body><main>
+<p>NORDIC TRAIL · STAGING</p>
+<h1>Ustaw hasło</h1>
+<p id="status" role="status" aria-live="polite">Sprawdzanie linku…</p>
+<form id="set-password" novalidate hidden>
+<div id="fields">
+<label for="new-password">Nowe hasło</label>
+<input id="new-password" type="password" autocomplete="new-password" required>
+<label for="repeat-password">Powtórz nowe hasło</label>
+<input id="repeat-password" type="password" autocomplete="new-password" required>
+<p>Użyj co najmniej 12 znaków.</p>
+<button type="button" class="secondary" id="toggle-password" aria-pressed="false">Pokaż hasło</button>
+</div>
+<button type="submit" id="confirm">Potwierdź adres i ustaw hasło</button>
+</form>
+<p><a href="./index.html" id="back">Przejdź do logowania</a></p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.min.js" referrerpolicy="no-referrer"></script>
+<script src="./password-rules.js?v=reg01"></script>
+<script>
+(function(){
+'use strict';
+// REG-01E: link z wiadomości „Ustaw hasło” ma postać confirm.html#token_hash=…&type=recovery. Służy nowym kontom i resetowi hasła.
+// Tylko type=recovery: serwer usuwa wtedy hasło wpisane przed potwierdzeniem adresu. Link rejestracyjny (email, signup) tego nie robi, więc go nie przyjmujemy.
+// Token zużywa dopiero wysłanie formularza z poprawnym hasłem, nie samo otwarcie strony.
+// Ta strona musi pozostać dostępna także po wyłączeniu rejestracji: prowadzą do niej linki już wysłane i wysłane ponownie.
+const el=id=>document.getElementById(id);
+const status=message=>{el('status').textContent=message;};
+const params=new URLSearchParams(location.hash.slice(1));
+let token=params.get('type')==='recovery'&&/^[A-Za-z0-9_-]{16,256}$/.test(params.get('token_hash')||'')?params.get('token_hash'):null;
+if(location.hash||location.search)history.replaceState(null,'',location.pathname);
+const AGAIN='W aplikacji wybierz „Nie pamiętam hasła”, aby dostać nowy.';
+const temporary=error=>!error.status||error.status===429||error.status>=500;
+// Kolejność jest stała: client → account (link sprawdzony) → saved (zapis hasła potwierdzony) → wylogowanie → koniec.
+let client=null,account=null,saved=false,busy=false;
+const rejected=new Set();
+const clearPasswords=()=>{el('new-password').value='';el('repeat-password').value='';};
+const close=message=>{token=null;account=null;rejected.clear();clearPasswords();el('set-password').hidden=true;status(message);};
+if(!token){status('Link jest niepełny lub nieważny. '+AGAIN);return;}
+if(!window.supabase||!window.NTPasswordRules){status('Nie udało się wczytać strony. Sprawdź Internet i otwórz link z wiadomości ponownie.');return;}
+status('Wpisz i powtórz hasło. Link zadziała jeden raz.');
+el('set-password').hidden=false;
+el('toggle-password').addEventListener('click',()=>{
+ const show=el('new-password').type==='password';
+ for(const id of ['new-password','repeat-password'])el(id).type=show?'text':'password';
+ el('toggle-password').textContent=show?'Ukryj hasło':'Pokaż hasło';
+ el('toggle-password').setAttribute('aria-pressed',String(show));
+});
+// true = adres potwierdzony, a konto ustalone z odpowiedzi na ten link.
+async function verify(){
+ if(account)return true;
+ // Osobny klient: nic nie zapisuje i nie dzieli sesji z aplikacją. Konto otwarte w innej karcie pozostaje bez zmian.
+ client=client||window.supabase.createClient("https://bairmdubhnodwplioxld.supabase.co","sb_publishable_uV5trmiT47sowjIgGkOU8w_IWNH8uCM",{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'nt-staging-confirm-only'}});
+ const {data,error}=await client.auth.verifyOtp({token_hash:token,type:'recovery'});
+ if(error&&temporary(error)){status('Nie udało się teraz sprawdzić linku. Hasło nie jest ustawione. Odczekaj chwilę i spróbuj ponownie.');return false;}
+ if(error||!data?.user?.id||!data.session?.access_token){close('Link wygasł albo został już użyty. '+AGAIN);return false;}
+ token=null;account={id:data.user.id,access:data.session.access_token};
+ el('confirm').textContent='Ustaw hasło';
+ return true;
+}
+// true = serwer potwierdził zapis nowego hasła tego konta. Nic innego nie jest dowodem: same_password oznacza, że serwer niczego nie zmienił.
+async function save(password){
+ if(saved)return true;
+ const {data,error}=await client.auth.updateUser({password});
+ if(!error&&data?.user?.id===account.id){saved=true;clearPasswords();el('fields').hidden=true;return true;}
+ if(error?.code==='same_password'){rejected.add(password);clearPasswords();status('To hasło jest już ustawione na tym koncie. Wpisz inne.');}
+ else if(error?.code==='weak_password')status('Serwer odrzucił to hasło. Wybierz inne, trudniejsze do odgadnięcia.');
+ else if(!error||temporary(error))status('Nie potwierdzono zapisu hasła. Spróbuj ponownie. Nie używaj poprzedniego hasła.');
+ else close('Nie potwierdzono zapisu hasła, a tego linku nie można użyć ponownie. '+AGAIN);
+ return false;
+}
+// Po nieudanym auth.signOut biblioteka gubi sesję, a kolejne wywołanie udaje sukces bez żądania. Dlatego token trzymamy sami i za każdym razem wysyłamy prawdziwe żądanie.
+async function signOutEverywhere(){
+ const {data}=await client.auth.getSession();
+ const {error}=await client.auth.admin.signOut(data?.session?.access_token||account.access,'global');
+ return !error||error.code==='session_not_found'||error.name==='AuthSessionMissingError';
+}
+el('set-password').addEventListener('submit',async event=>{
+ event.preventDefault();
+ if(busy||!token&&!account)return;
+ const password=el('new-password').value;
+ if(!saved){
+  const problem=window.NTPasswordRules.problem(password,el('repeat-password').value)||(rejected.has(password)?'To hasło jest już ustawione na tym koncie. Wpisz inne.':'');
+  if(problem){status(problem);return;}
+ }
+ busy=true;el('confirm').disabled=true;status('Zapisywanie…');
+ try{
+  if(!await verify()||!await save(password))return;
+  if(await signOutEverywhere()){close('Konto gotowe. Zaloguj się nowym hasłem.');return;}
+  el('confirm').textContent='Spróbuj ponownie';
+  status('Hasło zapisane. Nie potwierdzono wylogowania. Spróbuj ponownie.');
+ }catch(_){
+  if(saved)el('confirm').textContent='Spróbuj ponownie';
+  status(saved?'Hasło zapisane. Nie potwierdzono wylogowania. Spróbuj ponownie.':account?'Nie potwierdzono zapisu hasła. Spróbuj ponownie. Nie używaj poprzedniego hasła.':'Błąd połączenia. Hasło nie jest ustawione. Spróbuj ponownie.');
+ }
+ finally{busy=false;el('confirm').disabled=false;}
+});
+window.addEventListener('pagehide',clearPasswords);
+})();
+</script>
+</body></html>

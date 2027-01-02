@@ -406,7 +406,9 @@ const VISIBLE = (i) => {
     await t.context.close();
   });
 
-  for (const change of ['trasa', 'konto', 'tryb edycji']) {
+  // Z bramką regulaminu (NT_TERMS=1) zmiana konta wyładowuje planer razem z panelem i nasłuchami (sprawdza to h.switchDirect), więc wariant „konto” nie ma czego mierzyć.
+  const gateOff = (x) => !(h.TERMS && x === 'konto');
+  for (const change of ['trasa', 'konto', 'tryb edycji'].filter(gateOff)) {
     await check('UI26-1.2 telefon 390: zmiana (' + change + ') W TRAKCIE nieudanego gestu → stary zapis i stan sekcji nie są przywracane', async () => {
       const t = await setup(VIEWS.p390, 20);
       await t.enterEdit();
@@ -448,7 +450,7 @@ const VISIBLE = (i) => {
   const sentinel = (t) => t.f().evaluate(() => { document.getElementById('nt-sheet-scroll').scrollTop = 0; });
   const after = (t) => t.f().evaluate(() => { const s = document.getElementById('planner-sheet'); return { sheet: s.dataset.sheet, height: Math.round(s.getBoundingClientRect().height), scroll: document.getElementById('nt-sheet-scroll').scrollTop, listeners: window.__ntL.size }; });
 
-  for (const change of [null, 'trasa', 'konto', 'tryb edycji']) {
+  for (const change of [null, 'trasa', 'konto', 'tryb edycji'].filter(gateOff)) {
     await check('UI26-1.3 telefon 390, gest 100 px zakończony w expanded' + (change ? ', zmiana (' + change + ') w trakcie → brak przywrócenia starej pozycji, nasłuchy usunięte' : ' bez zmiany kontekstu (kontrola pozytywna) → pozycja przywrócona, górna krawędź karty 15 widoczna'), async () => {
       const t = await setup(VIEWS.p390, 20);
       await t.enterEdit();
@@ -475,7 +477,7 @@ const VISIBLE = (i) => {
     });
   }
 
-  for (const change of [null, 'trasa', 'konto', 'tryb edycji']) {
+  for (const change of [null, 'trasa', 'konto', 'tryb edycji'].filter(gateOff)) {
     await check('UI26-1.3 telefon 390, jedno dotknięcie uchwytu' + (change ? ', zmiana (' + change + ') przed opóźnionym przywróceniem → brak przywrócenia, nasłuchy usunięte' : ' (kontrola pozytywna z wstrzymaną klatką) → pozycja przywrócona'), async () => {
       const t = await setup(VIEWS.p390, 20);
       await t.enterEdit();

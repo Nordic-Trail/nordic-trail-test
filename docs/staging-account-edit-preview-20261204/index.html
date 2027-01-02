@@ -450,6 +450,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline-color:#F7F
 #nt-account-dialog .card{padding:0;border:0;background:none;margin:12px 0 0}
 #nt-account-dialog input{background:#20372a;color:#fff}
 #nt-account-dialog button[type="submit"]{background:#626e36;color:#fff}
+#nt-account-dialog a{color:#fff}
 #nt-account-dialog [hidden]{display:none!important}
 #nt-point-saved-dialog{box-sizing:border-box;width:min(440px,calc(100% - 24px));max-width:none;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow:auto;border:1px solid #c3d3c8;border-radius:16px;background:#435b55;color:#f7f9f6;padding:18px;box-shadow:0 12px 40px #0008}
 #nt-point-saved-dialog::backdrop{background:rgba(9,24,17,.62)}
@@ -693,7 +694,7 @@ body:has(#nt-library-layer:not([hidden])) #workspace{visibility:hidden}
 <button type="button" id="refresh-btn" class="secondary">Odśwież punkty społeczności</button>
 <p class="status" id="map-status" role="status">Najpierw połącz ze STAGING.</p>
 <details id="public-list-details"><summary>Lista punktów społeczności</summary><ul id="points"></ul></details>
-<p class="hint"><a href="../staging-reports/">Zgłoszenia zmian i historia — otwórz panel STAGING</a></p>
+<p class="hint" hidden><a href="../staging-reports/">Zgłoszenia zmian i historia — otwórz panel STAGING</a></p>
 <p class="hint">Dotknij pustego miejsca na mapie, aby dodać testowy punkt. Publiczne są tylko zatwierdzone punkty; nowe zapisywane są jako prywatne szkice.</p>
 </div></details></section>
 <section class="card" id="admin-queue-card" hidden>
@@ -709,7 +710,7 @@ body:has(#nt-library-layer:not([hidden])) #workspace{visibility:hidden}
 </section>
 <section class="card" id="nt-about-app"><details><summary class="nt-workspace-summary">O aplikacji</summary>
 <details><summary>Informacje o NORDIC TRAIL</summary><p class="hint">STAGING — wersja testowa planowania wypraw, przeglądania map i zapisywania punktów oraz tras. Dane i przebieg tras wymagają weryfikacji w terenie.</p></details>
-<details><summary>Regulamin aplikacji</summary><p class="hint">Dokument w przygotowaniu. Rejestracja nowych kont pozostaje nieaktywna.</p></details>
+<details><summary>Regulamin aplikacji</summary><p class="hint" id="nt-about-terms">Dokument w przygotowaniu. Rejestracja nowych kont pozostaje nieaktywna.</p></details>
 <details><summary>Polityka prywatności</summary><p class="hint">Pełna polityka prywatności jest w przygotowaniu. Poniżej: lokalizacja, odbiorcy danych oraz ustawienie obliczania tras online.</p><h3 class="nt-privacy-heading">Lokalizacja i mapa</h3><p class="hint">Aplikacja nie zapisuje historii ruchu GPS. Bieżące odczyty lokalizacji służą wyświetlaniu pozycji na mapie i prowadzeniu po trasie. Jeśli wybierzesz punkt trasy w miejscu swojej pozycji, jego współrzędne staną się częścią trasy: mogą trafić do lokalnej kopii roboczej, zapisu na urządzeniu lub koncie oraz do serwera obliczającego trasę po włączeniu obliczeń online.</p><p class="hint">Pobieranie map ujawnia dostawcy adres IP i wyświetlany obszar. Podczas nawigacji mapa przesuwa się za Tobą, więc dostawca widzi też kolejne obszary przejazdu.</p><p class="hint">Po zakończeniu nawigacji lub wylogowaniu mapa może pozostać ustawiona na okolicy ostatniej pozycji.</p><h3 class="nt-privacy-heading">Odbiorcy danych</h3><ul class="nt-privacy-recipients hint"><li><strong>OpenStreetMap Foundation – kafle mapy</strong> (przez sieć CDN): adres IP, dane przeglądarki, adres strony aplikacji i wyświetlany obszar mapy.</li><li><strong>FOSSGIS – serwer Valhalla</strong> (obliczanie tras, kontrola drogi i numery dróg, tylko po zgodzie): współrzędne punktów trasy, rodzaj podróży, pełna geometria odcinka, adres IP, dane przeglądarki i adres witryny aplikacji (bez ścieżki i parametrów). FOSSGIS może zapisywać zapytania w dziennikach serwera. <a href="https://www.fossgis.de/datenschutzerkl%C3%A4rung" target="_blank" rel="noopener noreferrer">Polityka prywatności FOSSGIS</a></li><li><strong>Overpass – dresel.systems</strong> (kontrola drogi, tylko po zgodzie; operator: Christian Dresel, Niemcy): numery odcinków dróg na trasie, z których można odtworzyć jej przybliżony przebieg, adres IP, dane przeglądarki i adres witryny aplikacji (bez ścieżki i parametrów). Serwer przechowuje treść zapytań i adresy IP przez 14 dni. Połączenia IPv4 idą przez zewnętrznego pośrednika: widzi on adres IP i czas połączenia, ale nie treść. Zasady jego dzienników nie są znane. <a href="https://ovp.dresel.systems/impressum.html#datenschutz" target="_blank" rel="noopener noreferrer">Polityka prywatności serwera</a></li><li><strong>Supabase</strong> (konto i zapis, projekt testowy): dane logowania, zapisane trasy i punkty.</li><li><strong>jsDelivr</strong> (biblioteki aplikacji) i <strong>GitHub Pages</strong> (strona aplikacji): adres IP i dane przeglądarki przy wczytywaniu aplikacji.</li></ul></details>
 <details id="nt-routing-privacy"><summary>Ustawienia prywatności i zgód</summary><label style="display:flex;align-items:center;justify-content:flex-start;gap:10px;margin:12px 0;font-size:14px"><input type="checkbox" id="nt-main-route-consent" autocomplete="off" disabled style="width:22px;min-width:22px;max-width:22px;height:22px;min-height:22px;flex:0 0 22px;margin:0;padding:0;align-self:center"><span>Zgadzam się na obliczenia online, w tym na wysłanie pełnej geometrii odcinków trasy do serwera Valhalla/FOSSGIS przy kontroli drogi i dodawaniu numerów dróg, na wysłanie numerów odcinków dróg do serwera Overpass (dresel.systems) przy kontroli drogi, oraz na zapamiętanie wyboru w tej przeglądarce.</span></label><p id="nt-main-consent-status" role="status" class="hint"></p><p class="hint">W tej wersji testowej planowanie bez obliczeń online pozostaje lokalnym szkicem. Po wyrażeniu zgody współrzędne punktów i rodzaj podróży są wysyłane do publicznego demonstracyjnego serwera Valhalla/FOSSGIS; kontrola drogi wysyła geometrię obliczonego odcinka do serwera Valhalla/FOSSGIS, a numery odcinków dróg do serwera Overpass (dresel.systems). Z tych numerów można odtworzyć przybliżony przebieg trasy. Dodawanie numerów dróg wysyła do serwera Valhalla/FOSSGIS pełną geometrię odcinków samochodowych, czyli cały przebieg trasy od punktu do punktu. Nazwy punktów i dane konta nie są wysyłane do serwera routingu. Operator może otrzymać dane połączenia, np. adres IP.</p><p class="hint">Wybór jest zapamiętywany lokalnie w tej przeglądarce i można go wycofać w każdej chwili. Bez zgody odcinki nie są obliczane online. Trasy mogą być zapisane lokalnie lub na koncie, zależnie od wybranej funkcji. Nie używaj prywatnych adresów ani danych w testach. To informacja o routingu, a nie kompletna polityka prywatności aplikacji.</p></details>
 <details><summary>Licencje i źródła danych</summary><p class="hint">Obliczanie tras: Valhalla, serwer FOSSGIS e.V. Dane: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a> (ODbL). <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener noreferrer">Popraw mapę</a>. Pełny wykaz źródeł i licencji jest w przygotowaniu.</p></details>
@@ -767,18 +768,29 @@ body:has(#nt-library-layer:not([hidden])) #workspace{visibility:hidden}
 </form>
 <button type="button" class="secondary" id="nt-register-open" aria-controls="nt-register-form" aria-expanded="false">Utwórz konto</button>
 <form id="nt-register-form" hidden autocomplete="off">
-<p class="hint">Podgląd STAGING – rejestracja nieaktywna. Nie wpisuj prawdziwych danych.</p>
+<p class="hint" id="nt-register-closed">Podgląd STAGING – rejestracja nieaktywna. Nie wpisuj prawdziwych danych.</p>
+<div id="nt-register-fields">
 <label for="nt-register-email">Adres e-mail</label><input id="nt-register-email" type="email" autocomplete="off" maxlength="254" required>
-<label for="nt-register-password">Hasło</label><input id="nt-register-password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>
-<label for="nt-register-repeat">Powtórz hasło</label><input id="nt-register-repeat" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>
-<button type="button" class="secondary" id="nt-register-toggle" aria-pressed="false">Pokaż hasło</button>
-<p class="hint">Hasło musi zawierać co najmniej 12 znaków.</p>
-<label style="display:flex;align-items:center;gap:10px"><input id="nt-register-terms" type="checkbox" disabled style="width:22px;min-width:22px;height:22px;margin:0">Akceptuję regulamin aplikacji</label>
-<p class="hint">Regulamin i polityka prywatności – w przygotowaniu.</p>
+<p class="hint">Hasło ustawisz po otwarciu linku, który wyślemy na ten adres.</p>
+<p class="hint" id="nt-register-documents">Regulamin i polityka prywatności – w przygotowaniu.</p>
 <button type="submit" id="nt-register-submit" disabled>Utwórz konto</button>
+</div>
+<p class="status" id="nt-register-status" role="status" aria-live="polite" hidden></p>
 <button type="button" class="secondary" id="nt-register-back">Masz już konto? Zaloguj się</button>
 </form>
 <p class="status" id="login-status" role="status">Nie jesteś zalogowany.</p>
+<button type="button" class="secondary" id="nt-confirm-resend" hidden>Wyślij link ponownie</button>
+</section>
+<section class="card" id="nt-terms-card" hidden>
+<p id="nt-terms-email"></p>
+<div id="nt-terms-form" hidden>
+<p>Aby korzystać z konta, przeczytaj i zaakceptuj <a id="nt-terms-link" target="_blank" rel="noopener noreferrer">regulamin aplikacji</a>. Informacje o danych znajdziesz w <a href="./prywatnosc.html" target="_blank" rel="noopener noreferrer">polityce prywatności</a>.</p>
+<label style="display:flex;align-items:center;justify-content:flex-start;gap:10px;min-height:44px"><input id="nt-terms-check" type="checkbox" autocomplete="off" style="width:22px;min-width:22px;height:22px;min-height:22px;flex:0 0 22px;margin:0;padding:0">Akceptuję regulamin aplikacji</label>
+<button type="button" id="nt-terms-accept" disabled>Akceptuję i przechodzę dalej</button>
+</div>
+<p class="status" id="nt-terms-status" role="status" aria-live="polite" hidden></p>
+<button type="button" id="nt-terms-retry" hidden>Spróbuj ponownie</button>
+<button type="button" class="secondary" id="nt-terms-logout">Wyloguj się</button>
 </section>
 <section class="card" id="account-card" hidden>
 
@@ -854,6 +866,13 @@ body:has(#nt-library-layer:not([hidden])) #workspace{visibility:hidden}
 <script src="./library-adapter.js?v=4d"></script>
 <script src="../library-b4.3/library-panel.js?v=ui24-3"></script>
 <script src="./library-integration.js?v=ui24-3"></script>
+<script src="./account-terms.js?v=reg01"></script>
+<script>
+// REG-01: dwa przełączniki. Rejestracja w aplikacji działa tylko razem z wymaganym regulaminem.
+// Włączyć dopiero po zatwierdzeniu dokumentów i migracji; pilnuje tego scripts/reg01_registration.test.mjs.
+// Wycofanie: registration:false, termsRequired:true (bramka, confirm.html i ponowne wysłanie linku zostają).
+window.NTAccountConfig=Object.freeze({registration:false,termsRequired:false});
+</script>
 <script>
 'use strict';
 (function(){
@@ -911,6 +930,11 @@ body:has(#nt-library-layer:not([hidden])) #workspace{visibility:hidden}
   let markers=null,map=null;
   let privatePointMarker=null,privatePointRequest=0;
   let librarySession=0,libraryUi=null;
+  // REG-01: konto zalogowane, ale jeszcze bez potwierdzonej akceptacji regulaminu. Do tego czasu activeUser pozostaje null,
+  // więc nie działają trasy, punkty, planer, moderacja ani administracja. Tożsamość obiektu pending odrzuca spóźnione odpowiedzi.
+  const TERMS_REQUIRED=window.NTAccountConfig?.termsRequired!==false,REGISTRATION_OPEN=TERMS_REQUIRED&&window.NTAccountConfig?.registration===true;
+  let pending=null,acceptedId=null;
+  const accountTerms=window.NTAccountTerms?.create({client:()=>db,lang:'pl'})||null;
   let activeUser=null,selectedPoint=null,selectionMarker=null,writingDraft=false,submittingDraft=false,movingPoint=false,editingDraft=null;
   // Reuse the main map session; the planner must pass the expected account ID.
   if(window.NTCreateRouteLibrary){
@@ -997,9 +1021,9 @@ body:has(#nt-library-layer:not([hidden])) #workspace{visibility:hidden}
     const signedIn=!!activeUser;
     const entry=el('nt-account-entry');
     entry.disabled=!db||loggingOut;entry.dataset.signedIn=String(signedIn);
-    el('nt-account-entry-label').textContent=signedIn?'Jesteś zalogowany':'Zaloguj się';
+    el('nt-account-entry-label').textContent=signedIn?'Jesteś zalogowany':pending?'Dokończ logowanie':'Zaloguj się';
     el('nt-account-entry-icon').setAttribute('d',signedIn?'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M7 12l3 3 7-7':'M20 21v-2a7 7 0 0 0-7-7h-2a7 7 0 0 0-7 7v2M12 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8');
-    el('nt-account-dialog-title').textContent=signedIn?'Moje konto':'Logowanie';
+    el('nt-account-dialog-title').textContent=signedIn?'Moje konto':pending?'Regulamin':'Logowanie';
     if(!signedIn)el('account-email').textContent='';
   }
   window.NTPlannerAccess=Object.freeze({
@@ -1008,13 +1032,16 @@ body:has(#nt-library-layer:not([hidden])) #workspace{visibility:hidden}
       if(loggingOut)return false;
       if(db&&activeUser)return true;
       if(!db){message('map-action-status','Połączenie ze STAGING jest niedostępne. Odśwież stronę i spróbuj ponownie.',true);return false;}
-      show('login-card',true);show('account-card',false);syncAccountEntry();
-      message('login-status','Zaloguj się, aby korzystać z planera i Mojej biblioteki.');
+      showAccountCards();syncAccountEntry();
+      if(!pending)message('login-status','Zaloguj się, aby korzystać z planera i Mojej biblioteki.');
       const dialog=el('nt-account-dialog');
       if(!dialog.open)dialog.showModal();
       return false;
     }
   });
+  function showAccountCards(){
+    show('login-card',!activeUser&&!pending);show('nt-terms-card',!activeUser&&!!pending);show('account-card',!!activeUser);
+  }
   function closeAccountDialog(){
     const dialog=el('nt-account-dialog');
     el('password').value='';
@@ -1023,7 +1050,7 @@ body:has(#nt-library-layer:not([hidden])) #workspace{visibility:hidden}
   el('nt-account-entry').addEventListener('click',()=>{
     if(!db||loggingOut)return;
     clearLogoutNotice();
-    show('login-card',!activeUser);show('account-card',!!activeUser);
+    showAccountCards();
     syncAccountEntry();
     const dialog=el('nt-account-dialog');
     if(!dialog.open)dialog.showModal();
@@ -1043,6 +1070,7 @@ body:has(#nt-library-layer:not([hidden])) #workspace{visibility:hidden}
     show('nt-forgot-password',true);
     show('login-status',true);
     show('login-form',true);
+    show('nt-confirm-resend',false);
     el('nt-forgot-password').setAttribute('aria-expanded','false');
   }
   el('nt-account-dialog').addEventListener('close',resetLoginDisplay);
@@ -1055,6 +1083,7 @@ body:has(#nt-library-layer:not([hidden])) #workspace{visibility:hidden}
   let resetBusy=false,resetEpoch=0;
   function showResetRequest(visible){
     ++resetEpoch;
+    show('nt-confirm-resend',false);
     show('login-form',!visible);
     show('nt-reset-request-form',visible);
     show('nt-register-open',!visible);
@@ -1089,17 +1118,16 @@ body:has(#nt-library-layer:not([hidden])) #workspace{visibility:hidden}
     }finally{resetBusy=false;el('nt-reset-send').disabled=false;}
   });
   function clearRegistrationPreview(){
-    for(const id of ['nt-register-email','nt-register-password','nt-register-repeat'])el(id).value='';
-    for(const id of ['nt-register-password','nt-register-repeat'])el(id).type='password';
-    el('nt-register-terms').checked=false;
-    el('nt-register-toggle').textContent='Pokaż hasło';
-    el('nt-register-toggle').setAttribute('aria-pressed','false');
+    el('nt-register-email').value='';
+    show('nt-register-fields',true);show('nt-register-status',false);
+    el('nt-register-status').textContent='';
     el('nt-register-open').setAttribute('aria-expanded','false');
   }
   function showRegistrationPreview(visible){
-    if(visible&&activeUser)return;
+    if(visible&&(activeUser||pending))return;
     ++resetEpoch;
     clearRegistrationPreview();
+    show('nt-confirm-resend',false);
     el('password').value='';
     show('nt-reset-request-form',false);
     el('nt-reset-email').value='';
@@ -1116,14 +1144,129 @@ body:has(#nt-library-layer:not([hidden])) #workspace{visibility:hidden}
   }
   el('nt-register-open').addEventListener('click',()=>showRegistrationPreview(true));
   el('nt-register-back').addEventListener('click',()=>showRegistrationPreview(false));
-  el('nt-register-toggle').addEventListener('click',()=>{
-    const visible=el('nt-register-password').type==='password';
-    for(const id of ['nt-register-password','nt-register-repeat'])el(id).type=visible?'text':'password';
-    el('nt-register-toggle').textContent=visible?'Ukryj hasło':'Pokaż hasło';
-    el('nt-register-toggle').setAttribute('aria-pressed',String(visible));
+  // REG-01: rejestracja. Przy wyłączonym przełączniku formularz jest podglądem i niczego nie wysyła.
+  if(REGISTRATION_OPEN){
+    show('nt-register-closed',false);
+    el('nt-register-email').autocomplete='email';
+    el('nt-register-submit').disabled=false;
+    const note=el('nt-register-documents');note.textContent='Po pierwszym logowaniu poprosimy o akceptację dokumentu: ';
+    const link=(href,text)=>{const a=document.createElement('a');a.href=href;a.target='_blank';a.rel='noopener noreferrer';a.textContent=text;return a;};
+    note.append(link('./regulamin.html','regulamin'),'. Zobacz też: ',link('./prywatnosc.html','polityka prywatności'),'.');
+  }
+  if(TERMS_REQUIRED){
+    const about=el('nt-about-terms'),a=document.createElement('a');a.href='./regulamin.html';a.target='_blank';a.rel='noopener noreferrer';a.textContent='Otwórz obowiązujący regulamin';about.replaceChildren(a);
+  }
+  let registering=false,resendBusy=false,resendEmail='';
+  function offerResend(email,label='Wyślij link ponownie'){resendEmail=email;el('nt-confirm-resend').textContent=label;show('nt-confirm-resend',true);}
+  function registrationError(error){
+    if(error.status===429)return 'Zbyt wiele prób. Odczekaj minutę i spróbuj ponownie.';
+    if(String(error.message||'').includes('NT_INVITE_ONLY'))return 'Rejestracja jest teraz dostępna tylko dla zaproszonych testerów.';
+    if(error.code==='signup_disabled')return 'Rejestracja jest teraz wyłączona.';
+    if(error.code==='email_address_invalid'||error.code==='validation_failed')return 'Sprawdź adres e-mail.';
+    if(!error.status)return 'Błąd połączenia. Odczekaj minutę i spróbuj ponownie.';
+    return 'Nie udało się utworzyć konta. Spróbuj później.';
+  }
+  // REG-01E: hasło zastępcze. Nikt go nie poznaje; znika, gdy właściciel skrzynki potwierdzi adres linkiem do ustawienia hasła.
+  function throwawayPassword(){return 'Aa1!'+btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(33))));}
+  // REG-01E: jedyny link, który aplikacja wysyła. Nie zastępować linkiem rejestracyjnym (auth.resend): potwierdza adres, ale zostawia hasło wpisane przez obcą osobę.
+  function sendPasswordLink(email){return db.auth.resetPasswordForEmail(email,{redirectTo:new URL('./recovery.html',location.href).href});}
+  el('nt-register-form').addEventListener('submit',async event=>{
+    event.preventDefault();
+    if(!REGISTRATION_OPEN||!db||activeUser||pending||registering||el('nt-register-fields').hidden)return;
+    const email=el('nt-register-email').value.trim();
+    const epoch=resetEpoch,visible=()=>epoch===resetEpoch&&!el('nt-register-form').hidden;
+    registering=true;el('nt-register-submit').disabled=true;
+    message('nt-register-status','Tworzenie konta…');
+    try{
+      const {data,error}=await db.auth.signUp({email,password:throwawayPassword()});
+      if(!error&&data?.session){
+        // Serwer nie wymaga potwierdzenia adresu: błąd konfiguracji. Nie wpuszczamy takiej sesji.
+        await db.auth.signOut({scope:'local'});
+        if(visible())message('nt-register-status','Rejestracja jest chwilowo niedostępna. Spróbuj później.',true);
+        return;
+      }
+      // Odmowa: prośba o link nie wychodzi. Istniejący adres dostaje ten sam komunikat i link: nie ujawniamy, czy konto istnieje.
+      if(error&&!['user_already_exists','email_exists'].includes(error.code)){if(visible())message('nt-register-status',registrationError(error),true);return;}
+      let sent=false;
+      try{sent=!(await sendPasswordLink(email)).error;}catch(_){}
+      if(!visible())return;
+      el('nt-register-email').value='';
+      show('nt-register-fields',false);
+      if(sent)message('nt-register-status','Sprawdź skrzynkę. Otwórz wiadomość „Ustaw hasło” i kliknij link. Sprawdź też spam.');
+      else message('nt-register-status','Nie wysłano linku do ustawienia hasła. Odczekaj minutę i spróbuj ponownie.',true);
+      offerResend(email,sent?undefined:'Spróbuj ponownie');
+    }catch(_){if(visible())message('nt-register-status','Błąd połączenia. Odczekaj minutę i spróbuj ponownie.',true);}
+    finally{registering=false;el('nt-register-submit').disabled=false;}
   });
-  // UI-only preview. Registration stays disabled until legal copy and provider configuration are reviewed.
-  el('nt-register-form').addEventListener('submit',event=>event.preventDefault());
+  // Ponowne wysłanie działa także po wyłączeniu rejestracji (konta oczekujące na potwierdzenie).
+  el('nt-confirm-resend').addEventListener('click',async()=>{
+    if(!db||activeUser||pending||resendBusy||!resendEmail)return;
+    const target=el('nt-register-form').hidden?'login-status':'nt-register-status',epoch=resetEpoch,button=el('nt-confirm-resend');
+    resendBusy=true;button.disabled=true;
+    try{
+      const {error}=await sendPasswordLink(resendEmail);
+      if(epoch!==resetEpoch)return;
+      if(error)message(target,'Nie udało się teraz wysłać linku. Odczekaj minutę i spróbuj ponownie.',true);
+      else{button.textContent='Wyślij link ponownie';message(target,'Wysłaliśmy link do ustawienia hasła. Sprawdź też spam.');}
+    }catch(_){if(epoch===resetEpoch)message(target,'Błąd połączenia. Spróbuj ponownie.',true);}
+    finally{resendBusy=false;button.disabled=false;}
+  });
+  // REG-01: bramka regulaminu. true = konto może stać się aktywne.
+  function renderTerms(){
+    const state=pending?.state;
+    el('nt-terms-email').textContent=pending?.user.email||'';
+    show('nt-terms-form',state==='required'||state==='saving');
+    show('nt-terms-retry',state==='error');
+    el('nt-terms-check').disabled=state!=='required';
+    el('nt-terms-accept').disabled=state!=='required'||!el('nt-terms-check').checked;
+    if(pending?.document)el('nt-terms-link').href='./'+pending.document.url;else el('nt-terms-link').removeAttribute('href');
+    showAccountCards();syncAccountEntry();
+  }
+  function termsMessage(value,isError=false){if(value)message('nt-terms-status',value,isError);else show('nt-terms-status',false);}
+  function clearPending(){pending=null;el('nt-terms-check').checked=false;termsMessage('');renderTerms();}
+  async function termsGate(user){
+    if(acceptedId===user.id){if(pending)clearPending();return true;}
+    // Powrót do karty nie może przerwać czytania ani zaznaczania zgody.
+    if(pending?.user.id===user.id&&(pending.state==='required'||pending.state==='saving'))return false;
+    const own=pending={user,state:'checking',document:null};
+    el('nt-terms-check').checked=false;
+    termsMessage('Sprawdzanie konta…');renderTerms();
+    const result=accountTerms?await accountTerms.check(user.id):{state:'error',document:null};
+    if(pending!==own)return false;
+    if(result.state==='accepted'){acceptedId=user.id;clearPending();return true;}
+    own.state=result.state;own.document=result.document;
+    termsMessage(result.state==='error'?'Nie udało się sprawdzić akceptacji regulaminu. Funkcje konta są na razie niedostępne.':'',true);
+    renderTerms();
+    const dialog=el('nt-account-dialog');
+    if(result.state==='required'&&!dialog.open)dialog.showModal();
+    return false;
+  }
+  el('nt-terms-check').addEventListener('change',renderTerms);
+  el('nt-terms-retry').addEventListener('click',()=>{if(pending?.state==='error')void updateSession();});
+  el('nt-terms-accept').addEventListener('click',async()=>{
+    const own=pending;
+    if(!own||own.state!=='required'||!el('nt-terms-check').checked||!accountTerms)return;
+    own.state='saving';termsMessage('Zapisywanie akceptacji…');renderTerms();
+    const result=await accountTerms.accept(own.user.id,own.document);
+    if(pending!==own)return;
+    if(result.state==='accepted'){acceptedId=own.user.id;await updateSession();return;}
+    const changed=result.state==='required'&&result.document.version!==own.document.version;
+    own.state='required';if(changed){own.document=result.document;el('nt-terms-check').checked=false;}
+    termsMessage(changed?'Regulamin został zmieniony. Przeczytaj nową wersję i zaakceptuj ją.':'Nie potwierdzono zapisu akceptacji. Spróbuj ponownie.',true);
+    renderTerms();
+  });
+  el('nt-terms-logout').addEventListener('click',async()=>{
+    if(!db||loggingOut||!pending)return;
+    loggingOut=true;++seq;acceptedId=null;clearLogoutNotice();clearPending();
+    let confirmed=false;
+    try{
+      const result=await db.auth.signOut({scope:'local'});
+      if(!result.error){const current=await db.auth.getSession();confirmed=!current.error&&!current.data?.session;}
+    }catch(_){confirmed=false;}
+    finally{loggingOut=false;syncAccountEntry();}
+    await updateSession();
+    showLogoutNotice(confirmed&&!activeUser&&!pending);
+  });
   function closePointSavedDialog(){
     const dialog=el('nt-point-saved-dialog');
     if(dialog.open)dialog.close();
@@ -1194,7 +1337,10 @@ body:has(#nt-library-layer:not([hidden])) #workspace{visibility:hidden}
     entry.marker.openPopup();
     return true;
   }
+  // REG-01: panel zgłoszeń nie widzi sesji aplikacji (inne klucze), więc odnośniki są ukryte do czasu jego naprawy (osobne zadanie).
+  const REPORTS_AVAILABLE=false;
   function addReportLink(container,p){
+    if(!REPORTS_AVAILABLE)return;
     if(!['gate','closed'].includes(p.kind)||!(/^[1-9][0-9]*$/.test(String(p.id))))return;
     const link=document.createElement('a');
     link.href='../staging-reports/?point='+encodeURIComponent(String(p.id));
@@ -1868,11 +2014,18 @@ body:has(#nt-library-layer:not([hidden])) #workspace{visibility:hidden}
       if(request!==seq)return;
       const user=response.data&&response.data.user;
       if(!user){
+        if(pending)clearPending();
         setActiveUser(null);clearSelection();el('my-points').replaceChildren();clearAdminQueue();
         el('moderation-result').hidden=true;
         show('draft-card',false);show('login-card',true);show('account-card',false);
         message('login-status','Nie jesteś zalogowany.');
         return;
+      }
+      if(TERMS_REQUIRED&&activeUser?.id!==user.id){
+        // Inne konto w tej samej karcie = najpierw koniec poprzedniej sesji (dane A znikają, planer się zamyka), dopiero potem bramka dla B.
+        if(activeUser){setActiveUser(null);show('draft-card',false);}
+        clearSelection();el('my-points').replaceChildren();clearAdminQueue();el('moderation-result').hidden=true;
+        if(!(await termsGate(user))||request!==seq)return;
       }
       const changed=activeUser?.id!==user.id;
       if(changed){clearSelection();el('my-points').replaceChildren();clearAdminQueue();el('moderation-result').hidden=true;}
@@ -1882,7 +2035,7 @@ body:has(#nt-library-layer:not([hidden])) #workspace{visibility:hidden}
       void loadMyPoints(user,request);
       await checkRole(user);
     }catch(_error){
-      if(request===seq){setActiveUser(null);clearSelection();el('my-points').replaceChildren();clearAdminQueue();el('moderation-result').hidden=true;show('draft-card',false);show('login-card',true);show('account-card',false);message('login-status','Nie udało się sprawdzić sesji.',true);}
+      if(request===seq){if(pending)clearPending();setActiveUser(null);clearSelection();el('my-points').replaceChildren();clearAdminQueue();el('moderation-result').hidden=true;show('draft-card',false);show('login-card',true);show('account-card',false);message('login-status','Nie udało się sprawdzić sesji.',true);}
     }
   }
   function connect(key){
@@ -1895,6 +2048,7 @@ body:has(#nt-library-layer:not([hidden])) #workspace{visibility:hidden}
       show('setup-card',false);
       show('login-card',true);
       db.auth.onAuthStateChange((event,session)=>{
+        if(event==='SIGNED_OUT')acceptedId=null;
         if(event==='SIGNED_OUT'||(activeUser&&session?.user?.id!==activeUser.id))setActiveUser(null);
         if(['SIGNED_IN','SIGNED_OUT','USER_UPDATED','INITIAL_SESSION'].includes(event))
           queueMicrotask(()=>{void updateSession();});
@@ -1906,15 +2060,16 @@ body:has(#nt-library-layer:not([hidden])) #workspace{visibility:hidden}
   el('setup-form').addEventListener('submit',event=>{event.preventDefault();connect(el('public-key').value.trim());});
   el('login-form').addEventListener('submit',async event=>{
     event.preventDefault();
-    if(!db||loggingIn||loggingOut||activeUser)return;
+    if(!db||loggingIn||loggingOut||activeUser||pending)return;
     clearLogoutNotice();
     const email=el('email').value.trim(),password=el('password').value;
     el('password').value='';
-    loggingIn=true;el('login-btn').disabled=true;
+    loggingIn=true;acceptedId=null;el('login-btn').disabled=true;show('nt-confirm-resend',false);
     message('login-status','Logowanie do STAGING...');
     try{
       const result=await db.auth.signInWithPassword({email,password});
-      if(result.error)message('login-status','Logowanie nie powiodło się. Sprawdź e-mail i hasło.',true);
+      if(result.error?.code==='email_not_confirmed'){message('login-status','Adres e-mail nie jest potwierdzony. Wyślij link, aby go potwierdzić i ustawić hasło.',true);offerResend(email,'Wyślij link');}
+      else if(result.error)message('login-status','Logowanie nie powiodło się. Sprawdź e-mail i hasło.',true);
       else await updateSession();
     }catch(_error){message('login-status','Błąd połączenia podczas logowania.',true);}
     finally{loggingIn=false;el('login-btn').disabled=false;}

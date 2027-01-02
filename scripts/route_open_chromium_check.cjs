@@ -330,9 +330,14 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await direct(page, { source: 'account', routeId: 'acc-1', owner: A.id });
     await page.waitForFunction(() => window.__ntFake.getHolds.length === 1);
     await switchDirect(page, B); await switchDirect(page, A);
+    // Z bramką planer zamyka się przy zmianie konta: niezapisana wyprawa czeka w kopii roboczej, a spóźniona odpowiedź jej nie rusza.
+    if (h.TERMS) { await frame(page).waitForFunction(() => document.getElementById('working-recovery-dialog').open); await setConfirm(page, true); }
     await page.evaluate(() => { window.__ntFake.holdGet = false; window.__ntFake.releaseGet(); }); await sleep(500);
     assert.equal((await asked(page)).length, 0, 'bez pytania po zmianie sesji');
-    let st = await plannerState(page);
+    assert.notEqual((await plannerState(page)).routeId, 'acc-1', 'polecenie poprzedniej sesji odrzucone');
+    if (h.TERMS) await frame(page).evaluate(() => document.getElementById('working-recover').click());
+    let st = await waitState(page, (x) => x.name === 'Niezapisana wyprawa' && x.dirty, 'niezapisana wyprawa przetrwała zmianę konta');
+    if (h.TERMS) await trackPlannerStorage(page); // nowa ramka planera: bez tego dalsze kontrole „brak zapisu” niczego by nie sprawdzały
     assert.equal(st.waypoints, before.waypoints); assert.equal(st.dirty, true);
     // (b) Okno planera otwarte w trakcie pobierania.
     await page.evaluate(() => { window.__ntFake.holdGet = true; });

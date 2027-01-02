@@ -148,11 +148,14 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     assert.deepEqual((await background(page)).inert, before.inert);
   });
 
+  // Z bramką regulaminu zmiana konta zamyka panel i usuwa dane poprzedniego konta; bez niej panel zostaje otwarty dla nowego konta.
+  const panelAfterSwitch = async () => { if (!h.TERMS) return; assert.equal(await layerOpen(page), false, 'zmiana konta zamyka panel'); assert.deepEqual(await names(page), [], 'dane poprzedniego konta usunięte'); await openPanel(page); };
   await check('6. bezpośrednia zmiana A → B przy otwartym panelu: spóźniona odpowiedź A nie zmienia interfejsu', async () => {
     await page.evaluate((b) => { window.__ntFake.routes[b] = [window.mkRoute('b-1', 'Trasa Bartka', 59.4)]; window.__ntFake.holdOwners.add('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'); }, B.id);
     await openPanel(page);
     await page.waitForFunction(() => window.__ntFake.holds.length === 1);
     await switchDirect(page, B);
+    await panelAfterSwitch();
     await page.waitForFunction(() => [...document.querySelectorAll('#nt-library-layer .lp__name')].some((n) => n.textContent === 'Trasa Bartka'));
     assert.equal(await layerOpen(page), true, 'panel otwarty dla nowego konta');
     await page.evaluate(() => window.__ntFake.release());
@@ -164,13 +167,13 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   });
 
   await check('7. A → B → A: odpowiedź z pierwszej sesji A (nawet spóźniona) jest odrzucana', async () => {
-    await switchDirect(page, A);
+    await switchDirect(page, A); await panelAfterSwitch();
     await page.waitForFunction(() => window.__ntFake.holds.length === 1);   // nowe pobranie A czeka
     await page.evaluate(() => { window.__ntFake.holdOwners.add('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'); });
-    await switchDirect(page, B);
+    await switchDirect(page, B); await panelAfterSwitch();
     await page.waitForFunction(() => window.__ntFake.holds.length === 2);
     await page.evaluate((id) => { window.__ntFake.routes[id] = [window.mkRoute('acc-9', 'Trasa Anny po zmianie', 59.6)]; }, A.id);
-    await switchDirect(page, A);
+    await switchDirect(page, A); await panelAfterSwitch();
     await page.waitForFunction(() => window.__ntFake.holds.length === 3);
     await page.evaluate(() => window.__ntFake.release(true));  // najnowsza odpowiedź najpierw, stare później
     await page.waitForFunction(() => [...document.querySelectorAll('#nt-library-layer .lp__name')].some((n) => n.textContent === 'Trasa Anny po zmianie'));
@@ -218,8 +221,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       await page.waitForSelector('#nt-library-layer .lp__name');
       await page.locator('#nt-library-layer .lp__more').first().click();
       await page.waitForFunction(() => !document.getElementById('nt-integrated-route-overlay').hidden);
-      for (const u of path) await switchDirect(page, u);
-      release(); h.setPlannerHold(null);
+      for (const u of path) await switchDirect(page, u, { reopen: false });
+      release(); h.setPlannerHold(null); if (h.TERMS) await h.reopenPlanner(page);
       await page.waitForFunction(() => { try { return !!document.getElementById('nt-integrated-route-iframe').contentWindow.NTPlannerSearchBridge; } catch (_) { return false; } }, null, { timeout: 15000 });
       await sleep(600);
       const st = await plannerState(page);

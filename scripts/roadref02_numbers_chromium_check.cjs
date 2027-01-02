@@ -149,7 +149,8 @@ let passed = 0, total = 0;
   });
   await check('trasa lokalna (bez właściciela): A→B→A przerywa operację, trasa otwarta i bez zmian; numery da się dodać', async () => {
     const x = await open(line(1), { local: true, answer: (n) => (n === 1 ? 'hold' : 'ok') }); await x.click('add-road-numbers'); await x.until(async () => x.held.length === 1, 'zapytanie');
-    await h.switchDirect(x.page, B); await h.switchDirect(x.page, A); await x.held[0](); await sleep(500); let s = await x.state(); assert.deepEqual([s.stop, s.signs, s.dirty, s.run], [false, 0, false, true]); assert.match(s.status, /konto/);
+    await h.switchDirect(x.page, B); await h.switchDirect(x.page, A); await x.held[0](); await sleep(500); let s = await x.state();
+    if (h.TERMS) { /* planer zamknął się przy zmianie konta: spóźniona odpowiedź nie trafia do czystego planera */ assert.deepEqual([(await h.plannerState(x.page)).routeId, s.stop, s.signs, s.dirty, x.sent.length], [null, false, 0, false, 1]); await x.context.close(); return; } assert.deepEqual([s.stop, s.signs, s.dirty, s.run], [false, 0, false, true]); assert.match(s.status, /konto/);
     s = await x.add(); assert.match(s.status, /1 z 1/); assert.ok(s.dirty); await x.context.close();
   });
   await check('zamknięcie planera w trakcie: anulowanie zamiast blokady, bez pytania o zapis; trasa bez zmian', async () => {

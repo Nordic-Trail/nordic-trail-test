@@ -350,10 +350,17 @@ const VIEWS = [
     await t.page.evaluate(FAKE_DEVICE, true);
     await t.open('Konto Gnesta', 'acc-1'); await t.start(); await t.travel(NAVPTS, { to: 5 });
     await keepWatchers()(t);
-    await h.switchDirect(t.page, B); await sleep(350);
-    const s = await plan(t); assertEndedIdle(s, 'zmiana konta'); assert.equal(s.loc.state, 'none'); assert.equal(s.loc.hasTimer, false);
+    if (h.TERMS) { // planer zostaje wyładowany jak przy wylogowaniu: GPS i Wake Lock muszą być zwolnione
+      await t.page.evaluate(() => { const w = document.getElementById('nt-integrated-route-iframe').contentWindow; window.__keep = { geo: w.__geo, wake: w.__wake }; });
+      assert.ok(await t.page.evaluate(() => window.__keep.geo.watchers.size > 0 && window.__keep.wake.sentinels.some((x) => !x.released)), 'przed zmianą GPS i Wake Lock działają');
+      await h.switchDirect(t.page, B, { reopen: false }); await sleep(350);
+      assert.deepEqual(await t.page.evaluate(() => [window.__keep.geo.watchers.size, window.__keep.wake.sentinels.every((x) => x.released)]), [0, true], 'zmiana konta: GPS i Wake Lock zwolnione');
+    } else {
+      await h.switchDirect(t.page, B); await sleep(350);
+      const s = await plan(t); assertEndedIdle(s, 'zmiana konta'); assert.equal(s.loc.state, 'none'); assert.equal(s.loc.hasTimer, false);
+      await assertLateIgnored(t, t.f(), s, 'zmiana konta');
+    }
     const m = await mainLoc(t); assert.equal(m.state, 'none'); assert.equal(m.hasTimer, false);
-    await assertLateIgnored(t, t.f(), s, 'zmiana konta');
     // oczekujący celownik mapy głównej → zmiana konta → spóźniona odpowiedź
     await h.signIn(t.page, A); await sleep(250);
     await mainLocate(t, null);
@@ -482,7 +489,7 @@ const VIEWS = [
       await t.end(); await sleep(300);
       await mark('nawigacja + zamknięcie planera', async () => { await t.start(); await t.travel(NAVPTS, { to: 8 }); await t.page.click('#nt-close-planner-btn'); await sleep(800); });
       await t.open('Konto Gnesta', 'acc-1');
-      await mark('nawigacja + zmiana konta', async () => { await t.start(); await t.travel(NAVPTS, { to: 6 }); await grab(); await h.switchDirect(t.page, B); await sleep(800); });
+      await mark('nawigacja + zmiana konta', async () => { await t.start(); await t.travel(NAVPTS, { to: 6 }); await grab(); await h.switchDirect(t.page, B, { reopen: false }); await sleep(800); });
       await h.signIn(t.page, A); await sleep(300);
       await t.open('Konto Gnesta', 'acc-1');
       await mark('nawigacja + wylogowanie', async () => { await t.start(); await t.travel(NAVPTS, { to: 6 }); await grab(); await t.page.evaluate(() => window.__ntFake.signOutRemote()); await sleep(800); });
